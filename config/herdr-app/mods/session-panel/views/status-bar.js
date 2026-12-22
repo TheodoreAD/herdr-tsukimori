@@ -1,15 +1,15 @@
-// The bar across the bottom: on the left how the focused session stands (branch, model, context, cache), on
-// the right the account (who needs you, the limits). It shows what was last known for a terminal at once and
+// The bar across the bottom: on the left how the focused session stands (branch, toolchains, model, context,
+// cache), on the right the account (who needs you, the limits). It shows what was last known for a terminal at once and
 // reads again behind it, no more often than the panel reads.
 
 import { h_flex } from "gpui-base";
 import { div, image, svg } from "gpui-kit";
-import { agents, checking, focused, keys, panes, run, settings, shared, spaces, terminals, theme, window } from "herdr";
+import { agents, checking, focused, panes, run, settings, shared, spaces, terminals, theme, window } from "herdr";
 import { nextWaiting, waitingAgents } from "../core/need-you.js";
-import { fitBar, shortcutLabel, withModel } from "../core/status-bar.js";
+import { fitBar, withModel } from "../core/status-bar.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "../shared/polling.js";
 import { monoFont } from "./glyphs.js";
-import { cachePill, contextPill, gitPill, limitWindow, modelPill, pill, timeLeft } from "./pills.js";
+import { cachePill, contextPill, gitPill, limitWindow, modelPill, pill, timeLeft, toolchainsPill } from "./pills.js";
 import { errorText, panel, whole } from "./ui.js";
 
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -158,19 +158,11 @@ export class StatusBar {
     cx.notify();
   }
 
-  /** @returns {string} the keys that open the command palette, with what they are for */
-  hint() {
-    const bound = keys().find((key) => key.section === "global" && key.action === "app.palette");
-    const label = shortcutLabel(bound?.keys ?? "", window()?.platform === "macos");
-    return label ? `${label}  commands` : "commands";
-  }
-
   render() {
     const t = theme();
     const { machine, standing: f } = this.focusedStanding();
     const waiting = this.waiting();
     const need = waiting.length === 0 ? null : `${waiting.length} ${waiting.length === 1 ? "needs" : "need"} you`;
-    const hint = this.hint();
     const changes = [
       f.ahead ? `↑${f.ahead}` : "",
       f.behind ? `↓${f.behind}` : "",
@@ -182,6 +174,7 @@ export class StatusBar {
       machine: machine ?? undefined,
       branch: f.branch,
       changes: changes.map((change) => change.length),
+      tools: [f.python, f.node, f.rust, f.go].flatMap((version) => (version ? [version] : [])),
       model: f.model,
       effort: f.effort,
       fast: f.fast,
@@ -189,7 +182,6 @@ export class StatusBar {
       cache: f.cache_expires ? timeLeft(f.cache_expires) : undefined,
       need: need ?? undefined,
       limits: this.limits.map((program) => program.windows.map((window) => timeLeft(window.resets))),
-      hint,
     });
 
     const session = h_flex().id("sb-session").flex_1().min_w(0).gap(6).items_center().overflow_hidden();
@@ -203,6 +195,7 @@ export class StatusBar {
       );
     for (const box of [
       gitPill(t, f, { changes: shown.changes, shrink: true }),
+      shown.tools ? toolchainsPill(t, f) : null,
       shown.model ? modelPill(t, f, { effort: shown.effort }) : null,
       shown.context ? contextPill(t, f) : null,
       shown.cache ? cachePill(t, f) : null,
@@ -221,17 +214,6 @@ export class StatusBar {
           .child(need),
       );
     if (shown.limits) for (const program of this.limits) account.child(programPill(t, program, shown.resets));
-    if (shown.hint)
-      account.child(
-        div()
-          .id("palette")
-          .flex_none()
-          .text_color(t.dim)
-          .cursor_pointer()
-          .hover((s) => s.text_color(t.foreground))
-          .on_click(() => run("app.palette"))
-          .child(hint),
-      );
 
     const bar = h_flex()
       .id("status-bar")

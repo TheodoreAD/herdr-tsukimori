@@ -1,7 +1,6 @@
-// The header's two rows: what the session did and where it stands, then what it runs on and what is
-// running out. The service's `facts` says what is known; the rest simply isn't there. Where the layout has
-// the status bar, how the session stands and how much is left are there instead (views/pills.js draws
-// them in both places).
+// The header's pills: what the session did, on one row. The service's `facts` says what is known; the rest
+// simply isn't there. Without the status bar in the layout there is a second row for how the session stands
+// and how much is left, which are the bar's otherwise (views/pills.js draws them in both places).
 //
 // Everything stands in a pill with what it belongs to. Numbers have one colour and their units a
 // fainter one, so colour is left to mean something: in a glyph, the model's name and git.
@@ -9,8 +8,8 @@
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { fact, monoFont } from "./glyphs.js";
-import { cachePill, contextPill, gitPill, group, limitWindow, modelPill, pill } from "./pills.js";
-import { duration, figure, input, kindColor, price, timeColor, tint, total, valueColor, whole } from "./ui.js";
+import { cachePill, contextPill, gitPill, group, limitWindow, modelPill, pill, toolchainsPill } from "./pills.js";
+import { duration, figure, fresh, kindColor, price, timeColor, tint, total, valueColor, whole } from "./ui.js";
 
 /** @typedef {import("herdr").HexColour} Colour */
 /** @typedef {import("./types.js").Theme} Theme */
@@ -86,38 +85,22 @@ function done(row, t, d) {
   row.child(box);
 }
 
+// Where it works, what it runs on and what is running out, a pill each: the branch, the toolchains, the model,
+// the context filling, the cache cooling, the limits draining.
 /**
- * @param {Element} row
  * @param {Theme} t
  * @param {Facts} f
+ * @returns {Element}
  */
-function toolchains(row, t, f) {
-  const known = /** @type {[name: "python" | "node" | "rust" | "go", color: Colour, what: string][]} */ ([
-    ["python", t.ansi3, "The project's Python"],
-    ["node", t.ansi2, "Node"],
-    ["rust", t.ansi1, "Rust"],
-    ["go", t.ansi6, "Go"],
-  ]).filter(([name]) => f[name]);
-  if (!known.length) return;
-  const box = pill(t, "p-toolchains");
-  for (const [name, color, what] of known) box.child(fact(`st-${name}`, name, f[name], what, valueColor(t), color));
-  row.child(box);
-}
-
-// What it runs on and what is running out, a pill each: the model, the context filling, the cache cooling, the
-// limits draining.
-/**
- * @param {Element} row
- * @param {Theme} t
- * @param {Facts} f
- */
-function standing(row, t, f) {
-  for (const box of [modelPill(t, f), contextPill(t, f), cachePill(t, f)]) if (box) row.child(box);
+function standing(t, f) {
+  const row = line("st-standing");
+  for (const box of [gitPill(t, f), toolchainsPill(t, f), modelPill(t, f), contextPill(t, f), cachePill(t, f)])
+    if (box) row.child(box);
   const limits = /** @type {const} */ (["five_hour", "seven_day"]).filter((name) => f.limits?.[name]);
-  if (!limits.length) return;
+  if (!limits.length) return row;
   const box = pill(t, "p-limits");
   for (const name of limits) box.child(limitWindow(t, { key: `st-${name}`, name, ...f.limits[name] }));
-  row.child(box);
+  return row.child(box);
 }
 
 // What the model has read, and what it has written. Each kind of input has a colour of its own.
@@ -141,49 +124,32 @@ function tokens(row, t, k) {
       .child(div().w(6).h(6).rounded(3).bg(color))
       .child(figure(whole(n), value))
       .child(div().text_color(t.dim).child(word));
-  row
-    .child(
-      pill(t, "s-input")
-        .flex_shrink(1)
-        .min_w(0)
-        .flex_wrap()
-        .child(fact("s-in", "up", figure(whole(input(k)), value), "Tokens read, cached or not", value, t.dim))
-        .child(
-          kind(
-            "s-cached",
-            tint(t.ansi4, "70") ?? t.dim,
-            k.read,
-            "cached",
-            "Read back from the prompt cache, the cheap way",
-          ),
-        )
-        .child(kind("s-stored", t.ansi5, k.write, "stored", "Read and saved to the prompt cache, for later calls"))
-        .child(kind("s-new", t.ansi3, k.in, "new", "Read at full price and not cached")),
-    )
-    .child(
-      pill(t, "s-output").child(
-        fact("s-out", "down", figure(whole(k.out), value), "Tokens written by the model", value, t.ansi2),
-      ),
-    );
+  const cached = tint(t.ansi4, "70") ?? t.dim;
+  row.child(
+    pill(t, "p-tokens")
+      .flex_shrink(1)
+      .min_w(0)
+      .flex_wrap()
+      .child(fact("s-in", "up", figure(whole(fresh(k)), value), "Tokens in: stored and new together", value, t.dim))
+      .child(fact("s-out", "down", figure(whole(k.out), value), "Tokens written by the model", value, t.ansi2))
+      .child(kind("s-stored", t.ansi5, k.write, "stored", "Read and saved to the prompt cache, for later calls"))
+      .child(kind("s-new", t.ansi3, k.in, "new", "Read at full price and not cached"))
+      .child(kind("s-cached", cached, k.read, "cached", "Read back from the prompt cache at every call, cheaply")),
+  );
 }
 
 /**
  * @param {Theme} t
  * @param {import("./types.js").SessionData} d
- * @param {{ standingShown?: boolean }} [options] false leaves out what the status bar shows: git, the model,
- *   the context, the cache and the limits
+ * @param {{ standingShown?: boolean }} [options] false leaves out what the status bar shows: git, the
+ *   toolchains, the model, the context, the cache and the limits
  */
 export function headerRows(t, d, { standingShown = true } = {}) {
   const f = d.facts ?? {};
   const work = line("st-work");
   spent(work, t, f);
   done(work, t, d);
-  const branch = standingShown ? gitPill(t, f) : null;
-  if (branch) work.child(branch);
-  toolchains(work, t, f);
-  const spend = line("st-spend");
-  if (standingShown) standing(spend, t, f);
-  tokens(spend, t, d.tokens);
+  tokens(work, t, d.tokens);
   return v_flex()
     .id("session-status")
     .flex_none()
@@ -195,5 +161,5 @@ export function headerRows(t, d, { standingShown = true } = {}) {
     .font_family(monoFont())
     .text_size(10.5)
     .child(work)
-    .child(spend);
+    .when(standingShown, (el) => el.child(standing(t, f)));
 }

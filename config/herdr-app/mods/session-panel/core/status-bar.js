@@ -1,6 +1,6 @@
 // What the status bar says and what of it fits: the focused session's facts from what Claude Code told a
-// status line script, the account's limits program by program, the keys that open the command palette, and
-// which parts a narrow bar leaves out. Pure, so each is a table of cases.
+// status line script, the account's limits program by program, and which parts a narrow bar
+// leaves out. Pure, so each is a table of cases.
 
 import { isRecord } from "../shared/json.js";
 import { limitsOf } from "./facts.js";
@@ -24,6 +24,10 @@ import { asRecord } from "./python.js";
  * @property {number} [dirty]
  * @property {number} [added]
  * @property {number} [removed]
+ * @property {string} [python]
+ * @property {string} [node]
+ * @property {string} [rust]
+ * @property {string} [go]
  */
 
 /** @typedef {{ name: "five_hour" | "seven_day", used: number, resets: number }} LimitWindow */
@@ -100,54 +104,13 @@ export function programLimits(newest, now) {
     : [{ key: "claude", name: "Claude", icon: "icons/claude.svg", tint: false, windows }];
 }
 
-const KEY_NAMES = new Map([
-  ["escape", "Esc"],
-  ["pageup", "Page Up"],
-  ["pagedown", "Page Down"],
-]);
-const HELD = /** @type {const} */ (["control", "alt", "shift", "platform", "function"]);
-const HELD_AS = new Map([
-  ["ctrl", "control"],
-  ["alt", "alt"],
-  ["shift", "shift"],
-  ["fn", "function"],
-  ["cmd", "platform"],
-  ["super", "platform"],
-  ["win", "platform"],
-]);
-const PC = { control: "Ctrl", alt: "Alt", shift: "⇧", platform: "Super", function: "Fn" };
-const MAC = { control: "⌃", alt: "⌥", shift: "⇧", platform: "⌘", function: "Fn" };
-
-/**
- * A key binding as a person reads it: `secondary-shift-p` is `Ctrl ⇧ P`, on a Mac `⌘⇧P`.
- * @param {string} binding as keys.json writes it, strokes apart by spaces
- * @param {boolean} mac
- * @returns {string} empty when nothing is bound
- */
-export function shortcutLabel(binding, mac) {
-  const strokes = binding.split(/\s+/u).filter(Boolean);
-  return strokes
-    .map((stroke) => {
-      // A `-` between two characters parts the stroke; one at its end is the minus key.
-      const parts = stroke.split(/(?<=.)-(?=.)/u);
-      const key = parts.pop() ?? "";
-      const held = new Set(
-        parts.map((part) => (part === "secondary" ? (mac ? "platform" : "control") : HELD_AS.get(part.toLowerCase()))),
-      );
-      // A capital letter is the letter with shift.
-      if (/^[A-Z]$/u.test(key)) held.add("shift");
-      const name = KEY_NAMES.get(key.toLowerCase()) ?? `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-      return [...HELD.filter((mod) => held.has(mod)).map((mod) => (mac ? MAC : PC)[mod]), name].join(mac ? "" : " ");
-    })
-    .join(", ");
-}
-
 /**
  * What the bar has to show, as the lengths of its words.
  * @typedef {object} BarContent
  * @property {string} [machine]
  * @property {string} [branch]
  * @property {number[]} [changes] the length of each count beside the branch
+ * @property {string[]} [tools] the version of each toolchain
  * @property {string} [model]
  * @property {string} [effort]
  * @property {boolean} [fast]
@@ -155,14 +118,13 @@ export function shortcutLabel(binding, mac) {
  * @property {string} [cache] the time left, as drawn
  * @property {string} [need] the whole of "3 need you"
  * @property {string[][]} [limits] for each program, the time to each window's reset as drawn
- * @property {string} [hint]
  */
 
 /**
  * The parts that can be left out, the first to go first. The branch is never left out, only cut short.
  */
 export const DROP_ORDER = /** @type {const} */ ([
-  "hint",
+  "tools",
   "cache",
   "resets",
   "effort",
@@ -202,6 +164,8 @@ export function barWidth(c, shown) {
     const changes = shown.changes ? (c.changes ?? []).reduce((sum, length) => sum + PART + length * CHAR, 0) : 0;
     pills.push(PILL + MARK + Math.min(c.branch.length, NAME_KEPT) * CHAR + changes);
   }
+  if (shown.tools && c.tools?.length)
+    pills.push(PILL + c.tools.reduce((sum, version) => sum + MARK + wide(version), 0) + PART * (c.tools.length - 1));
   if (shown.model && c.model !== undefined) {
     const effort = shown.effort && c.effort !== undefined ? PART + MARK + wide(c.effort) : 0;
     pills.push(PILL + wide(c.model) + effort + (c.fast ? PART + MARK : 0));
@@ -214,7 +178,6 @@ export function barWidth(c, shown) {
       const each = windows.map((resets) => PART + 2 * MARK + (shown.resets ? 3 + wide(resets) : 0));
       pills.push(PILL + MARK + each.reduce((sum, width) => sum + width, 0));
     }
-  if (shown.hint && c.hint !== undefined) pills.push(wide(c.hint));
   return EDGE + MIDDLE + pills.reduce((sum, width) => sum + width, 0) + BETWEEN * Math.max(0, pills.length - 1);
 }
 

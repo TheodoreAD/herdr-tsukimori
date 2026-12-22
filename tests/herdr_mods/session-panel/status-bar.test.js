@@ -10,7 +10,6 @@ import {
   fitBar,
   programLimits,
   savedStanding,
-  shortcutLabel,
   withModel,
 } from "../../../config/herdr-app/mods/session-panel/core/status-bar.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
@@ -66,27 +65,16 @@ test("the limits are a list of programs, without a window that has reset", () =>
   assert.deepEqual(programLimits(null, 200), []);
 });
 
-for (const { binding, mac, expected } of [
-  { binding: "secondary-shift-p", mac: false, expected: "Ctrl ⇧ P" },
-  { binding: "secondary-shift-p", mac: true, expected: "⇧⌘P" },
-  { binding: "ctrl-K cmd-p", mac: false, expected: "Ctrl ⇧ K, Super P" },
-  { binding: "ctrl--", mac: false, expected: "Ctrl -" },
-  { binding: "", mac: false, expected: "" },
-]) {
-  test(`a binding as read: ${binding || "none"} ${mac ? "on a Mac" : ""}`, () =>
-    assert.equal(shortcutLabel(binding, mac), expected));
-}
-
 const FULL = {
   branch: "feature/a-branch-name-that-goes-on-and-on",
   changes: [2, 3, 3],
+  tools: ["3.14", "24.2.0"],
   model: "opus-5-6",
   effort: "high",
   context: "120k",
   cache: "4m",
   need: "3 need you",
   limits: [["2h05m", "3d4h"]],
-  hint: "Ctrl ⇧ P  commands",
 };
 
 test("parts leave a narrowing bar in one order, and what stays fits", () => {
@@ -97,13 +85,13 @@ test("parts leave a narrowing bar in one order, and what stays fits", () => {
     for (const part of DROP_ORDER) if (!shown[part] && !gone.includes(part)) gone.push(part);
     if (DROP_ORDER.some((part) => shown[part])) assert.ok(barWidth(FULL, shown) <= width, `at ${width}`);
   }
-  assert.deepEqual(gone, ["hint", "cache", "resets", "effort", "changes", "context", "model", "limits", "need"]);
+  assert.deepEqual(gone, ["tools", "cache", "resets", "effort", "changes", "context", "model", "limits", "need"]);
 });
 
 for (const { width, left } of [
   { width: 1200, left: [] },
-  { width: 700, left: ["hint", "cache"] },
-  { width: 500, left: ["hint", "cache", "resets", "effort", "changes"] },
+  { width: 700, left: ["tools", "cache"] },
+  { width: 500, left: ["tools", "cache", "resets", "effort", "changes"] },
 ]) {
   test(`at ${width} px the bar leaves out ${left.join(", ") || "nothing"}`, () => {
     const shown = fitBar(width, FULL);
@@ -216,6 +204,23 @@ test("without Claude Code in the terminal no session is looked for, and git answ
 
   assert.equal("standing" in status && status.standing.branch, "on-/plain");
   assert.equal(listed, 0);
+});
+
+test("the bar reads the project's toolchains once for some minutes, however often it is asked", async () => {
+  const fake = createFakeHost({
+    files: { "/work/.venv/pyvenv.cfg": "home = /x\nversion_info = 3.14.1\n", "/work/package.json": "{}" },
+    run: (command) => (command === "node" ? answer("v24.2.0\n") : command === "git" ? answer("") : undefined),
+  });
+  const service = createPanelService(fake.host);
+
+  const first = await service.status({ claude: false, folder: "/work" });
+  const second = await service.status({ claude: false, folder: "/work/" });
+
+  for (const status of [first, second]) {
+    assert.ok("standing" in status);
+    assert.deepEqual([status.standing.python, status.standing.node], ["3.14", "24.2.0"]);
+  }
+  assert.equal(fake.runs.filter(([command]) => command === "node").length, 1);
 });
 
 test("two who ask at once share one look at the processes and one run of git per folder", async () => {

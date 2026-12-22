@@ -230,6 +230,10 @@ export const money = (usd) => (usd < 0.01 ? "<$0.01" : usd < 10 ? `$${usd.toFixe
 // Everything the model read, cached or not.
 /** @param {import("./types.js").Tokens} tokens */
 export const input = (tokens) => tokens.in + tokens.write + tokens.read;
+// What the model was sent that the cache did not hold: the part of the input to weigh against the output. The
+// rest is the same conversation, read back at every call.
+/** @param {import("./types.js").Tokens} tokens */
+export const fresh = (tokens) => tokens.in + tokens.write;
 /** @param {import("./types.js").Tokens} tokens */
 export const total = (tokens) => input(tokens) + tokens.out;
 

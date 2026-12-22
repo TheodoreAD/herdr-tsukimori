@@ -1,4 +1,4 @@
-// The bar: the + for a new tab, the "Go to" field in the middle, then (to the right) the panel buttons,
+// The bar: the + for a new tab, the "Go to" field and the command palette in the middle, then (to the right) the panel buttons,
 // the ⋮, and the window's own buttons where the layout has to draw them. Every decision it makes is in
 // core/ and flows/; this draws the result and turns the pointer's events into the calls those need.
 //
@@ -14,7 +14,7 @@ import { aim, CLICK_GUARD_MS, dropOf, moveDrag, pressButton, previewLeft, previe
 import { isPanelShown } from "../core/layout-tree.js";
 import { menuAnchor, menuHeight } from "../core/overflow.js";
 import { parseRememberPanels } from "../core/panel-memory.js";
-import { SEARCH_LABEL, searchText } from "../core/search.js";
+import { COMMANDS_ACTION, COMMANDS_LABEL, commandsWidth, SEARCH_LABEL, searchText } from "../core/search.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { runButton, runCommand } from "../flows/actions.js";
 import { hideButton, placeButton } from "../flows/arrange.js";
@@ -271,7 +271,9 @@ export class ToolbarView {
         }),
       )
       .child(div().flex_1().min_w(0))
-      .when(model.search.kind !== "none", (el) => el.child(this.search(model, t)).child(div().flex_1().min_w(0)))
+      .when(model.search.kind !== "none", (el) => el.child(this.search(model, t)))
+      .when(model.search.kind === "field" && model.search.commands, (el) => el.child(this.commands(model, t)))
+      .when(model.search.kind !== "none", (el) => el.child(div().flex_1().min_w(0)))
       .child(this.toolbar(model, t, drag))
       .children(
         model.controls.map((control) =>
@@ -330,6 +332,43 @@ export class ToolbarView {
             .flex_none()
             .text_size(11)
             .child(model.shortcut ?? ""),
+        ),
+      );
+  }
+
+  /**
+   * The button beside the field, which opens Herdr's command palette.
+   * @param {import("../flows/toolbar-model.js").ToolbarModel} model
+   * @param {import("../flows/host-type.js").Theme} t
+   * @returns {Element}
+   */
+  commands({ commandsShortcut }, t) {
+    return h_flex()
+      .id("commands")
+      .w(commandsWidth(commandsShortcut))
+      .h(BUTTON_HEIGHT)
+      .flex_none()
+      .px(9)
+      .items_center()
+      .justify_between()
+      .rounded(7)
+      .bg(t.hover)
+      .text_size(11)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .tooltip("Run a command")
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+      .on_click((_event, cx) => {
+        cx.stop_propagation();
+        if (!this.clickIsStale()) runCommand(this.host, COMMANDS_LABEL, COMMANDS_ACTION);
+      })
+      .child(COMMANDS_LABEL)
+      .when(commandsShortcut !== null, (el) =>
+        el.child(
+          div()
+            .id("commands-shortcut")
+            .child(commandsShortcut ?? ""),
         ),
       );
   }

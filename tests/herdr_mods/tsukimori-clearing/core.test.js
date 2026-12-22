@@ -1,0 +1,238 @@
+// Who stands where in the clearing, how the stag walks and what the festival's programme is.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { actAt, NIGHT, night } from "../../../config/herdr-app/mods/tsukimori-clearing/core/festival.js";
+import { arrange, groves, tally } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
+import { STRIDE } from "../../../config/herdr-app/mods/tsukimori-clearing/core/sprites.js";
+import {
+  grown,
+  isOver,
+  isStill,
+  plan,
+  stagAt,
+  TICK_MS,
+} from "../../../config/herdr-app/mods/tsukimori-clearing/core/walk.js";
+import { agent, space } from "./support/fake-host.js";
+
+const NOTHING = { terminals: [], published: undefined, models: undefined };
+const SPIRIT = 30; // pixels: the width of a creature
+
+test("a space with agents is a grove, in the sidebar's order, and one without is not there", () => {
+  const all = groves({
+    ...NOTHING,
+    agents: [agent("t1", "b"), agent("t2", "a")],
+    spaces: [space("a", "river"), space("empty", "empty"), space("b", "atlas")],
+  });
+  assert.deepEqual(
+    all.map(({ name, sessions }) => [name, sessions.map((one) => one.address)]),
+    [
+      ["river", ["t2"]],
+      ["atlas", ["t1"]],
+    ],
+  );
+});
+
+test("a session that another one started stands after it, whatever space it works in", () => {
+  const [first, ...others] = groves({
+    ...NOTHING,
+    agents: [agent("t1", "a"), agent("t2", "a"), agent("t3", "b")],
+    spaces: [space("a", "river"), space("b", "atlas")],
+    terminals: [
+      { address: "t3", parent: "t1" },
+      { address: "t9", parent: "t1" }, // has no agent
+      { address: "t2", parent: "gone" }, // its starter has been closed
+    ],
+  });
+  assert.deepEqual(others, []);
+  assert.deepEqual(
+    first?.sessions.map((one) => [one.address, one.starter, one.home]),
+    [
+      ["t1", null, "river"],
+      ["t3", "agent t1", "atlas"],
+      ["t2", null, "river"],
+    ],
+  );
+});
+
+test("two sessions that name each other as their starter both show, once", () => {
+  const all = groves({
+    ...NOTHING,
+    agents: [agent("t1", "a"), agent("t2", "a")],
+    spaces: [space("a", "river")],
+    terminals: [
+      { address: "t1", parent: "t2" },
+      { address: "t2", parent: "t1" },
+    ],
+  });
+  assert.deepEqual(
+    all.flatMap((grove) => grove.sessions.map((one) => one.address)),
+    ["t1", "t2"],
+  );
+});
+
+test("a named tab names the session, and otherwise its title without the mark before it", () => {
+  const all = groves({
+    ...NOTHING,
+    agents: [
+      agent("t1", "a", { title: "✳ Fix the login" }),
+      agent("t2", "a", { title: "zsh" }),
+      agent("t3", "a", { title: "" }),
+    ],
+    spaces: [space("a", "river", [{ id: "tab-t2", name: "Release notes", named: true }])],
+  });
+  assert.deepEqual(
+    all[0]?.sessions.map((one) => one.name),
+    ["Fix the login", "Release notes", "Claude"],
+  );
+});
+
+test("three subagents are drawn and the rest are a number; one without a model runs on its session's", () => {
+  const some = Array.from({ length: 5 }, (_, i) => ({ id: `s${i}`, name: `Reader ${i}`, model: i === 0 ? "haiku" : null }));
+  const [grove] = groves({
+    ...NOTHING,
+    agents: [agent("t1", "a")],
+    spaces: [space("a", "river")],
+    published: { t1: some },
+    models: { t1: { model: "opus", effort: "medium" } },
+  });
+  const session = grove?.sessions[0];
+  assert.equal(session?.more, 2);
+  assert.deepEqual(
+    session?.helpers.map((one) => one.runs),
+    [
+      { model: "haiku", effort: null },
+      { model: "opus", effort: "medium" },
+      { model: "opus", effort: "medium" },
+    ],
+  );
+});
+
+/** @param {number} spaces @param {number} each */
+const crowd = (spaces, each) =>
+  groves({
+    ...NOTHING,
+    agents: Array.from({ length: spaces * each }, (_, i) => agent(`t${i}`, `s${i % spaces}`)),
+    spaces: Array.from({ length: spaces }, (_, i) => space(`s${i}`, `space ${i}`)),
+  });
+
+for (const [left, right] of /** @type {const} */ ([
+  [20, 780],
+  [80, 720],
+  [190, 610],
+])) {
+  test(`between ${left} and ${right} everybody is inside, nobody on another, and who has no room is counted`, () => {
+    for (const [spaces, each] of /** @type {const} */ ([
+      [1, 1],
+      [6, 2],
+      [3, 7],
+      [12, 1],
+      [2, 20],
+      [9, 9],
+    ])) {
+      const { signs, places, hidden } = arrange(crowd(spaces, each), left, right);
+      const what = `${spaces} spaces of ${each}`;
+      assert.equal(places.length + hidden, spaces * each, what);
+      for (const { x } of places) assert.ok(x - SPIRIT / 2 >= left && x + SPIRIT / 2 <= right, `${what}: ${x}`);
+      const all = [...places, ...signs];
+      for (const [i, one] of all.entries())
+        for (const other of all.slice(i + 1))
+          assert.ok(Math.abs(one.x - other.x) >= SPIRIT || Math.abs(one.y - other.y) >= SPIRIT, `${what}: on each other`);
+    }
+  });
+}
+
+test("fourteen sessions in six spaces all have a place in half a window", () => {
+  assert.equal(arrange(crowd(6, 2), 190, 610).hidden, 0);
+});
+
+test("one that needs you stands further forward than anybody in its row", () => {
+  const all = crowd(1, 5);
+  const third = all[0]?.sessions[2];
+  assert.ok(third);
+  third.status = "blocked";
+  const { places } = arrange(all, 20, 780);
+  const y = places.map((place) => place.y);
+  assert.equal(Math.max(...y), places[2]?.y);
+  assert.equal(y.filter((one) => one === places[2]?.y).length, 1);
+});
+
+test("the count in the bar is by state", () => {
+  const all = crowd(2, 2);
+  const one = all[1]?.sessions[0];
+  assert.ok(one);
+  one.status = "blocked";
+  assert.deepEqual(tally(all), { working: 3, blocked: 1, done: 0, idle: 0 });
+});
+
+for (const right of [true, false]) {
+  test(`the stag comes in from one side, rests in the middle and leaves by the other, going ${right ? "right" : "left"}`, () => {
+    const walk = plan(70, 730, 344, right);
+    const first = stagAt(walk, 0);
+    assert.ok(first && (right ? first.x < 0 : first.x >= 730));
+    let rested = 0;
+    let tick = 0;
+    let before = first;
+    for (; ; tick++) {
+      const at = stagAt(walk, tick);
+      if (at === null) break;
+      assert.ok(right ? at.x >= before.x : at.x <= before.x);
+      if (at.resting) {
+        rested += 1;
+        assert.ok(Math.abs(at.x + 37 - 400) <= STRIDE);
+      }
+      before = at;
+    }
+    assert.ok(rested > 0);
+    const last = stagAt(walk, tick - 1);
+    assert.ok(last && (right ? last.x > 720 : last.x + 74 < 80));
+  });
+
+  test(`flowers grow only where he has trodden, going ${right ? "right" : "left"}`, () => {
+    const walk = plan(70, 730, 344, right);
+    assert.ok(walk.patches.length > 40);
+    for (const patch of walk.patches) {
+      assert.equal(grown(walk, patch, patch.born - 1), -1);
+      const at = stagAt(walk, patch.born);
+      // One beside the track may spring up a little later, when he has gone on.
+      if (at !== null) assert.ok(patch.x >= at.x - 60 && patch.x <= at.x + 134, `${patch.x} with him at ${at.x}`);
+    }
+  });
+}
+
+test("in the end nothing is left, and between two changes the view may sleep", () => {
+  const walk = plan(70, 730, 344, true);
+  const state = (/** @type {number} */ tick) =>
+    JSON.stringify([stagAt(walk, tick), walk.patches.map((patch) => grown(walk, patch, tick))]);
+  let tick = 0;
+  while (!isOver(walk, tick) && tick < 5000) {
+    if (isStill(walk, tick) && isStill(walk, tick + 1)) assert.equal(state(tick), state(tick + 1), `at ${tick}`);
+    tick += 1;
+  }
+  assert.ok(tick < 5000);
+  assert.ok(walk.patches.every((patch) => grown(walk, patch, tick) < 0));
+});
+
+test("every creature does all four things in a night", () => {
+  /** @type {Map<string, Set<string>>} */
+  const did = new Map();
+  for (let second = 0; second < NIGHT; second++)
+    for (const { name, state } of night(second).actors) did.set(name, (did.get(name) ?? new Set()).add(state));
+  assert.equal(did.size, 16);
+  for (const [name, states] of did) assert.equal(states.size, 4, name);
+});
+
+test("the stag is through before the dance begins", () => {
+  const walk = plan(70, 730, 344, true);
+  let ticks = 0;
+  while (stagAt(walk, ticks) !== null) ticks += 1;
+  const start = Array.from({ length: NIGHT }, (_, i) => i).find((second) => actAt(second).act === "stag") ?? 0;
+  assert.ok(actAt(start).left * 1000 >= ticks * TICK_MS);
+});
+
+test("in a narrow scene the festival moves closer, and only who sits on a bough may be out of it", () => {
+  for (const half of [400, 330, 220, 180])
+    for (let second = 0; second < NIGHT; second += 3)
+      for (const { name, x } of night(second, half).actors)
+        if (name !== "owl" && name !== "bird")
+          assert.ok(Math.abs(x - 400) + SPIRIT / 2 <= half + 8, `${name} at ${x} with ${half}`);
+});

@@ -9,6 +9,7 @@ import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
 import { pendingRestore } from "./pending.js";
+import { createQuestions } from "./questions.js";
 import { restoreSessions } from "./restore.js";
 import { saveSnapshot } from "./save.js";
 import { createSubagents } from "./subagents.js";
@@ -53,6 +54,7 @@ export function createCommands(host, settings) {
   const agentSessions = createAgentSessions(host);
   const models = createModels(host);
   const subagents = createSubagents(host);
+  const questions = createQuestions(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings),
@@ -66,12 +68,16 @@ export function createCommands(host, settings) {
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
     pending: () => pendingRestore(host, settings, { once: true }),
     /**
-     * What the other mods are told of each agent's session.
+     * What the other mods are told of each agent's session, and what the user was asked.
      * @param {readonly string[]} agents the addresses of the terminals with an agent in them
      */
     agents: async (agents) => {
       const sessions = await agentSessions.read(agents);
-      return { models: await models.read(sessions), subagents: await subagents.read(sessions) };
+      return {
+        models: await models.read(sessions),
+        subagents: await subagents.read(sessions),
+        questions: await questions.read(sessions),
+      };
     },
     /** @returns {Promise<string[]>} */
     list: () => listSnapshots(host, settings),

@@ -14,6 +14,7 @@ import { findPanel, pixelSize } from "../../../config/herdr-app/mods/tsukimori-s
 import { agentOrder, isQuiet, planSpacesTab, tabIconOf, treeLines } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/lists.js";
 import { isLoading, isRebuilt, loginCommand, machineGroups, parseMachines, readRepairs, reconnectCommands } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/machines.js";
 import { describeBadge, describeFailure, describeNotice, entryFailed, entryFound } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-entry.js";
+import { needsYou } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/needs-you.js";
 import { selectPullRequests } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-select.js";
 import { PR_STATES, prState } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-status.js";
 import { addProject, assignSpace, groupByProject, nameProblem, projectOf, readProjects, reconcileProjects, removeProject, renameProject, toggleProject } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/projects.js";
@@ -197,8 +198,17 @@ function projectGroups(rows, state) {
   return { groups: out.groups.map((group) => ({ id: group.project.id, folded: group.folded, rows: group.rows.map((row) => row.space.id) })), projectOfRow: out.projectOfRow, headOfRow: out.headOfRow };
 }
 
+/** @param {unknown} published @param {readonly { title: string }[]} agents @param {boolean} dialogs */
+const needs = (published, agents, dialogs) =>
+  needsYou(published, /** @type {never} */ (agents), { dialogs, nameOf: (agent) => agent.title, since: () => undefined });
+
 /** @type {FunctionTable} */
 export const coreFunctions = {
+  // needs-you.js
+  needsYou: needs,
+  needsYouIds: (/** @type {unknown} */ published, /** @type {{ title: string }[]} */ agents, /** @type {boolean} */ dialogs) =>
+    needs(published, agents, dialogs).map((need) => `${need.id}: ${need.under}`),
+
   // settings.js
   parseDuration,
   loadSettings: settingsOrIssues,

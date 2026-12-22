@@ -8,7 +8,7 @@
 // command, the state folder) are read from herdr-sessions.json in the app's folder.
 //
 // It also tells the other mods, under the shared keys below, which model and effort the session in each
-// terminal runs on, which the forest spirits show, and which subagents run in it.
+// terminal runs on, which the forest spirits show, which subagents run in it, and what agents asked the user.
 //
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
 // commands, and the dialog it opens, with props { dialog: true, text, title, restorable }.
@@ -37,6 +37,7 @@ const NAMING_OFF = "naming-off";
 const AGENTS_EVERY_MS = 5_000;
 const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
 const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
+const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -149,8 +150,8 @@ export default class HerdrSessions extends View {
   }
 
   /**
-   * Tells the other mods what each agent runs on, and its subagents. Setting a shared value draws every mod again, so only a
-   * change is told.
+   * Tells the other mods what each agent runs on, its subagents, and what waits for the user. Setting a shared
+   * value draws every mod again, so only a change is told.
    * @param {Cx} cx
    */
   publishAgents(cx) {
@@ -162,6 +163,7 @@ export default class HerdrSessions extends View {
         for (const [key, value] of /** @type {const} */ ([
           [MODELS_KEY, told.models],
           [SUBAGENTS_KEY, told.subagents],
+          [QUESTIONS_KEY, told.questions],
         ]))
           if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
       } catch (error) {

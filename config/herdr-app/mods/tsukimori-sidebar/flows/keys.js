@@ -24,6 +24,8 @@ export const AGENT_MODELS_KEY = "tsukimori.agent-models";
 
 /** The subagents that run in each agent's session, by address (read here, written by herdr-sessions). */
 export const SUBAGENTS_KEY = "tsukimori.subagents";
+/** The questions agents put on the user's list (read here, written by herdr-sessions). */
+export const QUESTIONS_KEY = "tsukimori.questions";
 /** What the spirits are dealt by: the forest mod changes it at a shake of the seed spirit (read here). */
 export const SPIRIT_SALT_KEY = "tsukimori.spirit-salt";
 

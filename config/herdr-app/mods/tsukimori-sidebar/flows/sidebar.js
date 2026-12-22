@@ -84,7 +84,6 @@ import { createPrRefresher } from "./pr-refresh.js";
  * @property {TabsPlan} plan
  * @property {string[]} order the agents' addresses in next-agent's order
  * @property {"manual" | "recent"} spacesSort
- * @property {string} agentsSort
  * @property {ProjectState} projectState
  * @property {string | null} shownTab the tab the focused terminal is in
  * @property {(space: HostSpace) => boolean} quiet
@@ -289,7 +288,6 @@ export function createSidebar(host, initial) {
         plan,
         order: agentOrder(drawn, plan),
         spacesSort: mode,
-        agentsSort: agents.byPriority ? "priority" : agentsSortId(),
         projectState: projects,
         shownTab: focus?.tab ?? null,
         quiet: (space) => isQuiet(space, plan, focus?.tab),
@@ -299,14 +297,6 @@ export function createSidebar(host, initial) {
 
     // ---- what a person changes
 
-    /** @param {string} id @returns {void} */
-    setSpacesSort(id) {
-      host.setShared(SPACES_SORT_KEY, spaceSortOf(id, settings.spacesSort).id);
-    },
-    /** @param {string} id @returns {void} */
-    setAgentsSort(id) {
-      host.setShared(AGENTS_SORT_KEY, agentSortOf(id, settings.agentsSort).id);
-    },
     /** @param {boolean} value whether a row is held down: the order then stands still */
     press(value) {
       pressed = value;

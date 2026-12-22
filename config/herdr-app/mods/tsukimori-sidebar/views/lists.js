@@ -1,21 +1,24 @@
-// The lists block: Spaces (each space with its tabs and agents beneath it as a tree), Agents (gathered
-// by the chosen sort) and Projects, behind a row of tabs. A layout may also place the spaces or the agents
-// alone, by `props.view`. One class serves all three, because the spaces tab draws agents, and the agents
-// and spaces share one state (flows/sidebar.js) that the views do not copy.
+// The lists block: Spaces (each space with its tabs and agents beneath it as a tree) and Agents (gathered
+// by the chosen sort), whichever tab is chosen. The tabs are on the sidebar's top row (views/top-row.js);
+// this draws them itself in a layout without that row, and when the row has no room for them. A layout may
+// also place the spaces or the agents alone, by `props.view`. One class serves all three, because the
+// spaces tab draws agents, and the agents and spaces share one state (flows/sidebar.js) that the views do
+// not copy.
 
 import { h_flex, v_flex } from "gpui-base";
+import { hasView } from "../core/layout-tree.js";
 import { treeLines } from "../core/lists.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
-import { SPACE_SORTS } from "../core/sorting.js";
-import { LISTS_TAB_KEY } from "../flows/keys.js";
-import { readSettings } from "../flows/settings-file.js";
+import { readTab } from "../core/top-row.js";
+import { LISTS_TAB_KEY, TAB_KEY } from "../flows/keys.js";
+import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { createSidebar } from "../flows/sidebar.js";
 import { AgentsPanel } from "./agents.js";
-import { ProjectsPanel } from "./projects-tab.js";
 import { Puff } from "./puff.js";
+import { RowParts } from "./row-parts.js";
 import { createRunner } from "./runner.js";
 import { SpacesPanel } from "./spaces.js";
-import { badge, iconButton, nested, TEXT } from "./ui.js";
+import { nested, TEXT } from "./ui.js";
 
 /** @import { AsyncContext, Context, Element } from "gpui-kit" */
 /** @import { Host, Theme } from "../flows/host-type.js" */
@@ -23,7 +26,6 @@ import { badge, iconButton, nested, TEXT } from "./ui.js";
 
 /** How often the sidebar looks at the world for work to start, in ms. */
 const TICK_MS = 250;
-const TABS = /** @type {const} */ (["spaces", "agents", "projects"]);
 
 export class ListsView {
   /**
@@ -34,17 +36,13 @@ export class ListsView {
     this.host = host;
     this.mode = mode;
     this.sidebar = createSidebar(host, DEFAULT_SETTINGS);
-    const saved = host.recall(LISTS_TAB_KEY);
-    /** @type {(typeof TABS)[number]} */
-    this.tab = TABS.find((tab) => tab === saved) ?? "spaces";
+    this.parts = new RowParts(host);
     this.orderKey = "";
     this.puff = new Puff(host);
     /** @type {SpacesPanel | undefined} */
     this.spaces = undefined;
     /** @type {AgentsPanel | undefined} */
     this.agents = undefined;
-    /** @type {ProjectsPanel | undefined} */
-    this.projects = undefined;
   }
 
   /** @param {AsyncContext} cx */
@@ -53,9 +51,9 @@ export class ListsView {
     const runner = createRunner(cx);
     this.spaces = new SpacesPanel(host, this.sidebar, runner);
     this.agents = new AgentsPanel(host, this.sidebar, this.puff);
-    this.projects = new ProjectsPanel(this.sidebar, cx);
     // A check loads the mod and runs init for real: what follows reads files and starts timers.
     if (host.checking()) return;
+    this.takeOverTab();
     cx.spawn(async (inner) => {
       this.sidebar.useSettings(await readSettings(host));
       this.sidebar.tick(runner);
@@ -64,14 +62,11 @@ export class ListsView {
     cx.timer.every(TICK_MS, () => this.sidebar.tick(runner));
   }
 
-  /**
-   * @param {(typeof TABS)[number]} tab
-   * @param {Context} cx
-   */
-  pick(tab, cx) {
-    this.tab = tab;
-    this.host.keep(LISTS_TAB_KEY, tab);
-    cx.notify();
+  /** The tab was kept in local storage once: it becomes the shared one, so the top row agrees. */
+  takeOverTab() {
+    if (this.host.shared(TAB_KEY) !== null) return;
+    const saved = this.host.recall(LISTS_TAB_KEY);
+    if (saved !== null) this.host.setShared(TAB_KEY, readTab(saved));
   }
 
   /**
@@ -116,88 +111,36 @@ export class ListsView {
   }
 
   /**
+   * @returns {"full" | "tabs" | "toggle" | null} what stands above the list: the whole row in a layout
+   *   without the `top` view (the prop `tabs` overrides), else what that view has no room for
+   */
+  header() {
+    const { host } = this;
+    const { tabs } = host.props();
+    const own = typeof tabs === "boolean" ? tabs : !hasView(host.layout(), MOD_NAME, "top");
+    return own ? "full" : this.parts.plan().under;
+  }
+
+  /**
+   * @param {"full" | "tabs" | "toggle"} what
    * @param {Theme} t
    * @param {SidebarModel} model
    * @returns {Element}
    */
-  tabBar(t, model) {
-    /**
-     * @param {(typeof TABS)[number]} id
-     * @param {string} label
-     * @param {number | null} count
-     */
-    const tab = (id, label, count) =>
-      h_flex()
-        .id(`lists-tab-${id}`)
-        .px(10)
-        .h(24)
-        .gap(5)
-        .justify_center()
-        .items_center()
-        .rounded(6)
-        .cursor_pointer()
-        .text_size(TEXT.label)
-        .font_medium()
-        .text_color(this.tab === id ? t.foreground : t.dim)
-        .when(this.tab === id, (el) => el.bg(t.selected))
-        .when(this.tab !== id, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)))
-        .on_click((_event, cx) => this.pick(id, cx))
-        .child(label)
-        .when(count !== null, (el) => el.child(badge(count ?? 0, t)));
-    return h_flex()
+  headerRow(what, t, model) {
+    const row = h_flex()
+      .id("lists-header")
       .px(8)
       .py(6)
       .mb(4)
       .border_b(1)
       .border_color(t.border)
       .flex_none()
-      .gap(6)
-      .items_center()
-      .child(
-        h_flex()
-          .flex_1()
-          .gap(2)
-          .child(tab("spaces", "Spaces", null))
-          .child(tab("agents", "Agents", model.agents.count))
-          .child(tab("projects", "Projects", null)),
-      )
-      .children(
-        this.tab === "spaces"
-          ? this.spaceButtons(t, model)
-          : this.tab === "agents"
-            ? (this.agents?.sortButtons(t, model.agentsSort) ?? [])
-            : [],
-      );
-  }
-
-  /**
-   * @param {Theme} t
-   * @param {SidebarModel} model
-   * @returns {Element[]} the order of the spaces, and a new space
-   */
-  spaceButtons(t, model) {
-    return [
-      ...SPACE_SORTS.map((sort) =>
-        iconButton({
-          id: `spaces-sort-${sort.id}`,
-          icon: sort.icon,
-          label: `${sort.label} order`,
-          theme: t,
-          muted: model.spacesSort !== sort.id,
-          onClick: (cx) => {
-            this.sidebar.setSpacesSort(sort.id);
-            cx.notify();
-          },
-        }),
-      ),
-      iconButton({
-        id: "new-space",
-        icon: "plus",
-        label: "New space",
-        theme: t,
-        onClick: () => this.host.run("space.new"),
-      }),
-    ];
+      .gap(4)
+      .items_center();
+    if (what === "toggle") return row.justify_center().child(this.parts.foldButton(t, true));
+    row.child(this.parts.tabs(t, model.agents.count));
+    return what === "full" ? row.children(this.parts.buttons(t)) : row;
   }
 
   /**
@@ -211,9 +154,8 @@ export class ListsView {
     const model = this.sidebar.build();
     const spaces = this.spaces;
     const agents = this.agents;
-    const projects = this.projects;
     const root = v_flex().id("tsukimori-sidebar-lists").size_full().min_h(0).bg(t.chrome).text_size(TEXT.body);
-    if (spaces === undefined || agents === undefined || projects === undefined) return root;
+    if (spaces === undefined || agents === undefined) return root;
     if (this.mode === "agents") {
       this.publish(model.agents.list.map((agent) => agent.address));
       return root.child(agents.render(model, t));
@@ -231,12 +173,13 @@ export class ListsView {
       this.publish(model.order);
       return root.child(drawSpaces());
     }
-    root.child(this.tabBar(t, model));
-    if (this.tab === "agents") {
+    const header = this.header();
+    if (header === null) root.pt(4);
+    else root.child(this.headerRow(header, t, model));
+    if (this.parts.tab() === "agents") {
       this.publish(model.agents.list.map((agent) => agent.address));
       return root.child(agents.render(model, t));
     }
-    if (this.tab === "projects") return root.child(projects.render(t));
     this.publish(model.order);
     return root.child(drawSpaces());
   }

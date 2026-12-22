@@ -73,13 +73,11 @@ async function sidebar(t, { view = "lists", checking = false, seed = () => {} } 
 
 // ---- the lists
 
-test("the lists view has the three tabs, and shows the spaces first", async (t) => {
+test("in a layout without the top row the lists draw the tabs and buttons, and show the spaces first", async (t) => {
   const { render } = await sidebar(t);
-  const tree = render();
-  const ids = idsOf(tree);
-  assert.ok(["lists-tab-spaces", "lists-tab-agents", "lists-tab-projects"].every((id) => ids.includes(id)));
-  assert.ok(ids.includes("space-api"));
-  assert.ok(!ids.includes("agents-list"));
+  const ids = idsOf(render());
+  assert.ok(["lists-tab-spaces", "lists-tab-agents", "list-options", "new-space", "space-api"].every((id) => ids.includes(id)));
+  assert.ok(!ids.includes("agents-list") && !ids.includes("sidebar-fold"));
 });
 
 test("a space row is its name and the branch, and a click shows the space", async (t) => {
@@ -296,7 +294,7 @@ test("pinning an agent asks Herdr, and the last tab chosen is remembered", async
   assert.equal(byId(render(), "logo-t1"), undefined, "in the logo's place");
   fire(byId(render(), "pin-t1"), "on_click", {}, world.cx);
   assert.deepEqual(fake.ran, [{ name: "terminal.pin", args: { terminal: "t1", pinned: true } }]);
-  assert.equal(fake.world.storage.get("lists-tab"), "agents");
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.tab"), "agents");
 });
 
 test("what the agents list is called follows the setting: the tab's name, or the terminal's title", async (t) => {
@@ -325,32 +323,140 @@ test("next-agent follows the order the list draws, once per change", async (t) =
 
 // ---- projects
 
-test("a project added in the Projects tab becomes a heading in the list, and the space can be dropped on it", async (t) => {
-  const { render, tick, fake, world, part } = await sidebar(t);
-  await tick();
-  fire(byId(render(), "lists-tab-projects"), "on_click", {}, world.cx);
-  const panel = /** @type {{ part: { projects: { adding: { type: (text: string) => void } } } }} */ (/** @type {unknown} */ (part)).part.projects;
-  panel.adding.type("Work");
-  fire(byId(render(), "project-add-button"), "on_click", {}, world.cx);
-  const stored = /** @type {{ projects: { id: string, name: string }[] }} */ (fake.world.shared.get("tsukimori-sidebar.projects"));
-  assert.deepEqual(stored.projects.map((project) => project.name), ["Work"]);
-  fire(byId(render(), "lists-tab-spaces"), "on_click", {}, world.cx);
-  const tree = render();
-  const project = stored.projects[0]?.id ?? "";
-  assert.ok(idsOf(tree).includes(`project-${project}`));
-  fire(byId(tree, "space-api"), "on_mouse_down:left", {}, world.cx);
-  fire(byId(tree, `project-${project}`), "on_mouse_up:left", {}, world.cx);
-  const after = /** @type {{ assigned: { space: string, project: string }[] }} */ (fake.world.shared.get("tsukimori-sidebar.projects"));
-  assert.deepEqual(after.assigned.map((entry) => [entry.space, entry.project]), [["api", project]]);
+// ---- the top row and its menu
+
+/**
+ * A layout with the sidebar's width, the top row and the lists, as Estro places them.
+ * @param {number} width
+ */
+const estro = (width) => ({
+  id: "root",
+  children: [
+    {
+      id: "sidebar",
+      size: { px: width },
+      children: [
+        { id: "sidebar-top", content: { mod: MOD_NAME, props: { view: "top" } } },
+        { id: "sidebar-lists", content: { mod: MOD_NAME, props: { view: "lists" } } },
+      ],
+    },
+  ],
 });
 
-test("a project name already taken is refused with the reason", async (t) => {
-  const { render, world, part } = await sidebar(t);
-  fire(byId(render(), "lists-tab-projects"), "on_click", {}, world.cx);
-  const panel = /** @type {{ part: { projects: { adding: { type: (text: string) => void } } } }} */ (/** @type {unknown} */ (part)).part.projects;
-  panel.adding.type("main");
-  fire(byId(render(), "project-add-button"), "on_click", {}, world.cx);
-  assert.match(textOf(render()), /That project exists/u);
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {string} view
+ * @param {{ width?: number, mac?: boolean, more?: (fake: ReturnType<typeof createFakeHost>) => void }} [how]
+ */
+const placed = (t, view, { width = 268, mac = false, more = () => {} } = {}) =>
+  sidebar(t, {
+    view,
+    seed: (f) => {
+      f.world.layout = estro(width);
+      if (mac) f.world.window = { platform: "macos", active: true };
+      more(f);
+    },
+  });
+
+const rowIds = (/** @type {import("./support/view-world.js").Node} */ tree) =>
+  idsOf(tree).filter((id) => /^(sidebar-fold|lists-tab-.*|list-options|new-space)$/u.test(id));
+const ROW = ["sidebar-fold", "lists-tab-spaces", "lists-tab-agents", "list-options", "new-space"];
+
+test("the top row has the fold button, the tabs with the agents counted, the menu and the +, and the lists none of them", async (t) => {
+  const top = await placed(t, "top", { more: (f) => (f.world.agents = [agent("t1")]) });
+  assert.deepEqual(rowIds(top.render()), ROW);
+  assert.equal(textOf(byId(top.render(), "lists-tab-agents") ?? ""), "Agents 1");
+  fire(byId(top.render(), "new-space"), "on_click", {}, { ...top.world.cx });
+  assert.deepEqual(top.fake.ran, [{ name: "space.new", args: undefined }]);
+  const lists = await placed(t, "lists");
+  assert.equal(byId(lists.render(), "lists-header"), undefined);
+});
+
+test("a tab picked on the top row is the one the lists show", async (t) => {
+  const top = await placed(t, "top");
+  fire(byId(top.render(), "lists-tab-agents"), "on_click", {}, top.world.cx);
+  const lists = await placed(t, "lists", { more: (f) => (f.world.shared = top.fake.world.shared) });
+  assert.ok(idsOf(lists.render()).includes("agents-list"));
+});
+
+test("the tab kept in local storage is taken over once, and the Projects tab becomes Spaces", async (t) => {
+  const kept = async (/** @type {string} */ saved, /** @type {string | undefined} */ shared) => {
+    const { fake } = await sidebar(t, {
+      seed: (f) => {
+        f.world.storage.set("lists-tab", saved);
+        if (shared !== undefined) f.world.shared.set("tsukimori-sidebar.tab", shared);
+      },
+    });
+    return fake.world.shared.get("tsukimori-sidebar.tab");
+  };
+  assert.equal(await kept("agents", undefined), "agents");
+  assert.equal(await kept("projects", undefined), "spaces");
+  assert.equal(await kept("agents", "spaces"), "spaces");
+});
+
+test("beside macOS' window buttons the tabs have no room, and the lists draw them under the row", async (t) => {
+  const top = await placed(t, "top", { mac: true });
+  assert.deepEqual(rowIds(top.render()), ["sidebar-fold", "list-options", "new-space"]);
+  const lists = await placed(t, "lists", { mac: true });
+  assert.deepEqual(rowIds(lists.render()), ["lists-tab-spaces", "lists-tab-agents"]);
+});
+
+test("on a rail the top row is the fold button alone, which brings back the width it had", async (t) => {
+  const top = await placed(t, "top");
+  fire(byId(top.render(), "sidebar-fold"), "on_click", {}, top.world.cx);
+  assert.deepEqual(top.fake.ran, [{ name: "layout.resize", args: { id: "sidebar", px: 44 } }]);
+  assert.equal(top.fake.world.shared.get("sidebar.collapsed"), true);
+  top.fake.world.layout = estro(44);
+  assert.deepEqual(rowIds(top.render()), ["sidebar-fold"]);
+  fire(byId(top.render(), "sidebar-fold"), "on_click", {}, top.world.cx);
+  assert.deepEqual(top.fake.ran[1], { name: "layout.resize", args: { id: "sidebar", px: 268 } });
+  assert.equal(top.fake.world.shared.get("sidebar.collapsed"), false);
+});
+
+test("the menu opens under its button, and centered when the button's place is not known", async (t) => {
+  /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/flows/host-type.js").OverlaySpec[]} */
+  const opened = [];
+  const { render, world } = await placed(t, "top", {
+    more: (f) => {
+      f.host.openOverlay = (spec) => {
+        opened.push(spec);
+        return "overlay-1";
+      };
+    },
+  });
+  fire(byId(render(), "list-options"), "on_click", {}, world.cx);
+  fire(byId(render(), "list-options"), "on_mouse_down:left", { bounds: { x: 200, y: 8, width: 22, height: 22 } }, world.cx);
+  fire(byId(render(), "list-options"), "on_click", {}, world.cx);
+  assert.deepEqual(
+    opened.map((spec) => [spec.kind, /** @type {{ at?: unknown }} */ (spec).at, spec.props]),
+    [
+      ["dialog", undefined, { view: "menu", tab: "spaces" }],
+      ["popup", { x: 0, y: 36 }, { view: "menu", tab: "spaces" }],
+    ],
+  );
+});
+
+test("the menu ticks the current order, and a choice is kept and closes it", async (t) => {
+  const { render, fake, world } = await sidebar(t, {
+    seed: (f) => (f.world.props = { view: "menu", tab: "agents", overlay: "overlay-3" }),
+  });
+  const ticked = () =>
+    idsOf(render()).filter((id) => id.startsWith("order-") && /check\.svg/u.test(JSON.stringify(byId(render(), id), (_key, value) => (value instanceof Map ? [...value] : value))));
+  assert.deepEqual(ticked(), ["order-priority"]);
+  fire(byId(render(), "order-project"), "on_click", {}, world.cx);
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.agents-sort"), "project");
+  assert.deepEqual(ticked(), ["order-project"]);
+  assert.deepEqual(fake.closed, ["overlay-3"]);
+});
+
+test("New project in the menu shows Spaces and asks the list for a name field", async (t) => {
+  const { render, fake, world } = await sidebar(t, {
+    seed: (f) => (f.world.props = { view: "menu", tab: "agents", overlay: "overlay-3" }),
+  });
+  fire(byId(render(), "new-project"), "on_click", {}, world.cx);
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.tab"), "spaces");
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.new-project"), fake.world.now);
+  assert.deepEqual(fake.closed, ["overlay-3"]);
 });
 
 // ---- managing projects on their headings

@@ -10,7 +10,7 @@ import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
 import { detectForge, parseRemoteUrl } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/forge.js";
 import { ghFailure, ghStartFailure, listArgs, normaliseGithubPr, parseGhList } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/github.js";
-import { findPanel, pixelSize } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/layout-tree.js";
+import { findPanel, hasView, pixelSize } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/layout-tree.js";
 import { agentOrder, isQuiet, planSpacesTab, tabIconOf, treeLines } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/lists.js";
 import { isLoading, isRebuilt, loginCommand, machineGroups, parseMachines, readRepairs, reconnectCommands } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/machines.js";
 import { paneLine, shortFolder, strayFolder } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pane-line.js";
@@ -24,6 +24,7 @@ import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsuk
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
 import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { menuAnchor, readTab, rowPlan, sidebarToggle } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 
@@ -353,4 +354,9 @@ export const coreFunctions = {
   // layout-tree.js
   findPanel,
   pixelSize,
+  hasView,
+  readTab,
+  rowPlan,
+  sidebarToggle,
+  menuAnchor,
 };

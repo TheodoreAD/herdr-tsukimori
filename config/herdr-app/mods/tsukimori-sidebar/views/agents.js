@@ -1,18 +1,19 @@
-// The agents list: every agent as a row with its spirit, its tab's name and how long ago it changed, the
-// live sub-agents beneath it, and the rows cut into headings by the chosen sort (priority, space, main
+// The agents list: every agent as a row with its spirit, its tab's name, how many agents it started, how long
+// ago it changed and its program's logo, the live sub-agents beneath it, and the rows cut into headings by the chosen sort (priority, space, main
 // space or project). The same rows draw an agent under its space in the Spaces tab, and a tab that has
 // no agent as a row of its own. What is listed, in what order and under what name is core/agents.js.
 
 import { h_flex, v_flex } from "gpui-base";
-import { div, image, svg } from "gpui-kit";
+import { div } from "gpui-kit";
 import { formatAge, kidStatus, leadPane, rowName, topMemberStatus, topSubStatus } from "../core/agents.js";
 import { tabIconOf } from "../core/lists.js";
 import { subAgents } from "../core/terminals.js";
 import { MOD_ICONS_KEY, PANE_HEADS_KEY } from "../flows/keys.js";
-import { badge, icon, iconButton, nested, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
+import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
 /** @import { AgentFacts, Group, TabFacts } from "../core/agents.js" */
+/** @import { TerminalFacts } from "../core/terminals.js" */
 /** @import { Host, HostSpace, Theme } from "../flows/host-type.js" */
 /** @import { SidebarModel } from "../flows/sidebar.js" */
 /** @import { createSidebar } from "../flows/sidebar.js" */
@@ -35,6 +36,8 @@ export class AgentsPanel {
     this.sidebar = sidebar;
     /** @type {Set<string>} the headings someone folded */
     this.folded = new Set();
+    /** @type {string | null} the agent whose row the pointer is on, which offers its pin */
+    this.hovered = null;
   }
 
   /**
@@ -48,12 +51,49 @@ export class AgentsPanel {
   }
 
   /**
+   * The end of a row, two columns that line up down the list: the time since the agent changed, or the pin of a
+   * pinned one; then its program's logo, or under the pointer the button that pins it.
+   * @param {AgentFacts} agent
+   * @param {string} age
+   * @param {Theme} t
+   * @returns {Element[]}
+   */
+  rowEnd(agent, age, t) {
+    const pin = () =>
+      iconButton({
+        id: `pin-${agent.address}`,
+        icon: agent.pinned ? "pin-off" : "pin",
+        label: agent.pinned ? "Unpin" : "Pin to the top",
+        theme: t,
+        muted: !agent.pinned,
+        size: 12,
+        onClick: () => this.host.run("terminal.pin", { terminal: agent.address, pinned: !agent.pinned }),
+      });
+    const { icon: file, tint } = agent.program;
+    const logo = () =>
+      h_flex()
+        .id(`logo-${agent.address}`)
+        .size(ROW_HEIGHT - 4)
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .opacity(agent.focused ? 1 : 0.7)
+        .child(programPicture(file === null ? null : { icon: file, tint }, 12, t.muted));
+    return [
+      agent.pinned ? pin() : div().flex_none().text_size(TEXT.caption).text_color(t.dim).child(age),
+      !agent.pinned && this.hovered === agent.address ? pin() : logo(),
+    ];
+  }
+
+  /**
    * @param {AgentFacts} agent
    * @param {SidebarModel} model
    * @param {Theme} t
+   * @param {ReadonlyMap<string, readonly TerminalFacts[]>} [beneath] the sub-agents that get a row beneath their
+   *   parent: all of them, or in the Spaces tab those that have no tab of their own
    * @returns {Element[]} the agent's row, then a row for each live sub-agent beneath it
    */
-  agentRows(agent, model, t) {
+  agentRows(agent, model, t, beneath = model.agents.children) {
     const view = model.agents;
     const nameBy = this.sidebar.settings().agentName;
     const since = this.sidebar.agentSince(agent.address);
@@ -72,6 +112,11 @@ export class AgentsPanel {
       .text_color(agent.focused ? t.foreground : t.muted)
       .when(agent.focused, (el) => el.bg(t.selected))
       .when(!agent.focused, (el) => el.hover((s) => s.bg(t.hover)))
+      .on_hover((over, cx) => {
+        if (!over && this.hovered !== agent.address) return;
+        this.hovered = over ? agent.address : null;
+        cx.notify();
+      })
       .on_click((_event, cx) => {
         this.show(agent);
         cx.notify();
@@ -85,29 +130,21 @@ export class AgentsPanel {
           .tooltip(`${agent.program.name ?? "Agent"} · ${agent.space_name}`)
           .child(rowName(agent, view.label(agent), nameBy)),
       )
-      .when(top !== null && top !== "idle", (el) =>
+      .when(top !== null, (el) =>
         el.child(
           div()
+            .id(`started-${agent.address}`)
+            .flex_none()
             .text_size(TEXT.caption)
-            .text_color(t[top ?? "dim"] ?? t.dim)
+            .text_color((top === "idle" ? undefined : t[top ?? "dim"]) ?? t.dim)
+            .tooltip(`${subs.length} started by this session`)
             .child(`+${subs.length}`),
         ),
       )
-      .when(age !== "", (el) => el.child(div().text_size(TEXT.caption).text_color(t.dim).child(age)))
-      .child(
-        iconButton({
-          id: `pin-${agent.address}`,
-          icon: agent.pinned ? "pin-off" : "pin",
-          label: agent.pinned ? "Unpin" : "Pin to the top",
-          theme: t,
-          muted: !agent.pinned,
-          size: 12,
-          onClick: () => this.host.run("terminal.pin", { terminal: agent.address, pinned: !agent.pinned }),
-        }),
-      );
+      .children(this.rowEnd(agent, age, t));
     return [
       row,
-      ...subs.map(({ t: kid, lines }) =>
+      ...subAgents(beneath, agent.address).map(({ t: kid, lines }) =>
         nested(
           lines,
           h_flex()
@@ -171,16 +208,7 @@ export class AgentsPanel {
         this.host.run("tab.select", { id: tab.id });
         cx.notify();
       })
-      .child(
-        picture === null
-          ? div().size(14).flex_none()
-          : picture.tint
-            ? svg(picture.icon)
-                .size(14)
-                .flex_none()
-                .text_color(lit ? t.foreground : t.muted)
-            : image(picture.icon).size(14).flex_none(),
-      )
+      .child(programPicture(picture, 14, lit ? t.foreground : t.muted))
       .child(div().flex_1().min_w(0).truncate().child(tab.name));
   }
 
@@ -219,7 +247,7 @@ export class AgentsPanel {
   }
 
   /**
-   * The pinned agents, for the top of the Spaces tab.
+   * The pinned agents, for the top of the Spaces tab, where an agent that has a tab is not beneath its parent.
    * @param {SidebarModel} model
    * @param {Theme} t
    * @returns {Element[]}
@@ -229,7 +257,9 @@ export class AgentsPanel {
     if (pinned === undefined) return [];
     return [
       this.heading(pinned, t),
-      ...(this.folded.has(pinned.id) ? [] : pinned.members.flatMap((agent) => this.agentRows(agent, model, t))),
+      ...(this.folded.has(pinned.id)
+        ? []
+        : pinned.members.flatMap((agent) => this.agentRows(agent, model, t, model.agents.tabless))),
     ];
   }
 

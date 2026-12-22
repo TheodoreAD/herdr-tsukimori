@@ -5,7 +5,7 @@
 const tab = (/** @type {string} */ id, settled = false) => ({ id, name: id, named: false, settled });
 const SPACE = { id: "s1", name: "One", tabs: [tab("t1"), tab("t2"), tab("t3", true)] };
 const ag = (/** @type {string} */ address, /** @type {string} */ tabId, /** @type {object} */ over = {}) => ({ address, tab: tabId, space: "s1", focused: false, ...over });
-const VIEW = { groups: [], model: [ag("a1", "t1"), ag("a2", "t1")] };
+const VIEW = { groups: [], all: [ag("a1", "t1"), ag("a2", "t1")] };
 const MAIN = { tree: null, kids: 0 };
 
 /** @type {GoldenCase[]} */
@@ -15,39 +15,39 @@ export const cases = [
     fn: "treeSummary",
     args: [VIEW, SPACE, MAIN],
     expect: [
-      { what: "a1", lines: "·", subLines: "·" },
-      { what: "a2", lines: "·", subLines: "·" },
-      { what: "tab t2", lines: "·", subLines: "·" },
+      { what: "a1", lines: "", subLines: "·" },
+      { what: "a2", lines: "", subLines: "·" },
+      { what: "tab t2", lines: "", subLines: "·" },
     ],
   },
   {
-    name: "a main space with worktrees indents its own tabs the same, with no line of its own to carry on",
+    name: "a main space with worktrees draws its own tabs the same, with no line of its own to carry on",
     fn: "treeSummary",
     args: [VIEW, SPACE, { tree: null, kids: 1 }],
     expect: [
-      { what: "a1", lines: "·", subLines: "·" },
-      { what: "a2", lines: "·", subLines: "·" },
-      { what: "tab t2", lines: "·", subLines: "·" },
+      { what: "a1", lines: "", subLines: "·" },
+      { what: "a2", lines: "", subLines: "·" },
+      { what: "tab t2", lines: "", subLines: "·" },
     ],
   },
-  { name: "a worktree that is not the last lets its line pass by its tabs, which add only an indent", fn: "treeSummary", args: [{ groups: [], model: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "├─", kids: 0 }], expect: [{ what: "tab t2", lines: "│·", subLines: "│·" }] },
-  { name: "the last worktree has no line to pass, so its tabs sit in blank columns", fn: "treeSummary", args: [{ groups: [], model: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "└─", kids: 0 }], expect: [{ what: "tab t2", lines: "··", subLines: "··" }] },
+  { name: "a worktree that is not the last lets its line pass by its tabs, and only a sub-agent is indented", fn: "treeSummary", args: [{ groups: [], all: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "├─", kids: 0 }], expect: [{ what: "tab t2", lines: "│", subLines: "│·" }] },
+  { name: "the last worktree has no line to pass, so its tabs sit in a blank column", fn: "treeSummary", args: [{ groups: [], all: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "└─", kids: 0 }], expect: [{ what: "tab t2", lines: "·", subLines: "··" }] },
   {
     name: "a pinned agent is not under its space, and its tab does not show as a plain tab either",
     fn: "treeSummary",
-    args: [{ groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("a1", "t1")] }], model: [ag("a1", "t1")] }, { id: "s1", name: "One", tabs: [tab("t1")] }, MAIN],
+    args: [{ groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("a1", "t1")] }], all: [ag("a1", "t1")] }, { id: "s1", name: "One", tabs: [tab("t1")] }, MAIN],
     expect: [],
   },
   {
     name: "next-agent follows the pinned agents, then each drawn space in turn",
     fn: "orderOf",
     args: [
-      { groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("p", "tp", { space: "s0" })] }], model: [ag("p", "tp", { space: "s0" }), ag("a1", "t1"), ag("a2", "t2")] },
+      { groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("p", "tp", { space: "s0" })] }], all: [ag("p", "tp", { space: "s0" }), ag("a1", "t1"), ag("a2", "t2")] },
       [{ space: SPACE }],
     ],
     expect: ["p", "a1", "a2"],
   },
-  { name: "the space holding the focused agent leaves the lit row to it", fn: "quiet", args: [{ groups: [], model: [ag("a1", "t1", { focused: true })] }, SPACE, null], expect: true },
+  { name: "the space holding the focused agent leaves the lit row to it", fn: "quiet", args: [{ groups: [], all: [ag("a1", "t1", { focused: true })] }, SPACE, null], expect: true },
   { name: "so does the space whose plain tab is the shown one", fn: "quiet", args: [VIEW, SPACE, "t2"], expect: true },
   { name: "a shown tab that has an agent does not", fn: "quiet", args: [VIEW, SPACE, "t1"], expect: false },
   { name: "a space with nothing shown is lit itself", fn: "quiet", args: [VIEW, SPACE, "elsewhere"], expect: false },

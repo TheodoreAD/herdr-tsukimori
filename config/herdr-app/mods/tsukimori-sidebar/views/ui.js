@@ -3,10 +3,11 @@
 // scales a mod's sizes by the zoom itself.
 
 import { h_flex } from "gpui-base";
-import { div, svg } from "gpui-kit";
+import { div, image, svg } from "gpui-kit";
 import { creature } from "./creature.js";
 
 /** @import { Element } from "gpui-kit" */
+/** @import { TabIcon } from "../core/lists.js" */
 /** @import { Theme } from "../flows/host-type.js" */
 
 export const TEXT = { body: 12.5, label: 11.5, caption: 10.5 };
@@ -24,6 +25,20 @@ export const NAME_WIDTH = 190;
  */
 export function icon(name, size = 14) {
   return svg(`mods/tsukimori-sidebar/icons/${name}.svg`).size(size).flex_none();
+}
+
+/**
+ * A program's picture: a one-colour glyph in the text's colour, or an image in its own.
+ * @param {TabIcon | null} picture none leaves its room empty, so rows still line up
+ * @param {number} size
+ * @param {`#${string}`} colour
+ * @returns {Element}
+ */
+export function programPicture(picture, size, colour) {
+  if (picture === null) return div().size(size).flex_none();
+  return picture.tint
+    ? svg(picture.icon).size(size).flex_none().text_color(colour)
+    : image(picture.icon).size(size).flex_none();
 }
 
 /**

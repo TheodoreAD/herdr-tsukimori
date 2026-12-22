@@ -232,6 +232,38 @@ test("the spaces tab shows each space's tabs and agents beneath it, with the spi
   assert.ok(typeof mark === "object" && mark.calls.has("frames"), "the mark is the spirit: its frames cycle natively");
 });
 
+test("a session another one started has one row, in its own space, and its starter counts it", async (t) => {
+  const { render, tick, world } = await sidebar(t, {
+    seed: (fake) => {
+      fake.addPane(fake.addSpace("second"));
+      fake.world.agents = [agent("t1"), agent("t2", { space: "second", space_name: "second", tab: "second-t1", pane: "p2" })];
+      fake.world.terminals = [
+        { address: "t2", parent: "t1", state: "live", status: "working" },
+        { address: "t3", parent: "t1", state: "live", status: "working", name: "helper" },
+      ];
+    },
+  });
+  await tick();
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("group-second") < ids.indexOf("agent-t2"), "beneath the space it works in");
+  assert.equal(ids.includes("sub-t2"), false);
+  assert.ok(ids.includes("sub-t3"), "a sub-agent without a tab has no other place");
+  assert.equal(textOf(byId(render(), "started-t1") ?? ""), "+2");
+  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  assert.ok(idsOf(render()).includes("sub-t2"), "the agents tab shows who started whom");
+});
+
+test("a pinned agent shows its pin in place of the time, beside its logo", async (t) => {
+  const { render, tick } = await sidebar(t, {
+    seed: (fake) => {
+      fake.world.agents = [agent("t1", { pinned: true })];
+    },
+  });
+  await tick();
+  const ids = idsOf(render());
+  assert.ok(ids.includes("pin-t1") && ids.includes("logo-t1"));
+});
+
 test("the agents tab lists them under their priority, and a click shows the agent", async (t) => {
   const { render, tick, fake, world } = await sidebar(t, {
     seed: (fake) => {
@@ -259,6 +291,9 @@ test("pinning an agent asks Herdr, and the last tab chosen is remembered", async
   });
   await tick();
   fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  assert.equal(byId(render(), "pin-t1"), undefined, "the pin is offered only under the pointer");
+  fire(byId(render(), "agent-t1"), "on_hover", true, world.cx);
+  assert.equal(byId(render(), "logo-t1"), undefined, "in the logo's place");
   fire(byId(render(), "pin-t1"), "on_click", {}, world.cx);
   assert.deepEqual(fake.ran, [{ name: "terminal.pin", args: { terminal: "t1", pinned: true } }]);
   assert.equal(fake.world.storage.get("lists-tab"), "agents");

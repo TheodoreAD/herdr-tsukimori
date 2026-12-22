@@ -84,7 +84,9 @@ test("what is missing or wrong in a record is left out", () => {
   assert.deepEqual(found, {
     kind: "open",
     session: null,
-    question: { id: "a", text: "Which port?", choices: ["80"], recommended: null, blocks: null, otherwise: null, from: null, file: null, at: null },
+    question: { id: "a", title: null, text: "Which port?", choices: ["80"], recommended: null, blocks: null, otherwise: null, from: null, file: null, at: null },
   });
+  const titled = questionOf('{"id": "a", "state": "open", "question": "Which port?", "title": " The\\n port "}');
+  assert.equal(titled.kind === "open" && titled.question.title, "The port");
   assert.deepEqual(questionOf("[]"), { kind: "unreadable" });
 });

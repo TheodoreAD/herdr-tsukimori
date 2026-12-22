@@ -591,6 +591,7 @@ SSSSSSSSSSSS.
 ..CCC..CCC...
 
 == frog working
+.............
 ..BBB...BBB..
 .BWDDB.BWDDB.
 .BDDDBBBDDDB.
@@ -603,7 +604,6 @@ BB.BCCCCCB.BB
 ...BB...BB...
 ..BB.....BB..
 ..B.......B..
-.............
 
 == frog working 2
 .............
@@ -624,11 +624,11 @@ BBBS.....SBBB
 .............
 .............
 .............
-.............
 ..BBB...BBB..
 .BWDDB.BWDDB.
 .BDDDBBBDDDB.
-HHBBBBBBBBBBB
+.HHBBBBBBBBB.
+HBBBBBBBBBBBB
 BPPDBBBBBDPPB
 BBBBDDDDDBBBB
 BBBCCCCCCCBBB

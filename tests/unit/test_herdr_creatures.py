@@ -89,6 +89,8 @@ def test_the_frog_leaps_at_the_top_of_its_circle_and_lands_at_the_foot():
     foot = [max(y for _x, y in _filled(frame)) for frame in frames]
     assert top[0] < top[1] == top[3] < top[2]
     assert foot[0] < foot[1] == foot[3] < foot[2]
+    # Clear of the canvas's first row, which reaches into the row above it in the sidebar.
+    assert top[0] > 0
 
 
 def test_four_maps_are_played_in_turn():

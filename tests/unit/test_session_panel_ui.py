@@ -357,7 +357,7 @@ def test_each_creature_is_a_rectangle_of_pixels():
     source = (herdr_preview._MODS / "session-panel" / "views" / "sprigs.js").read_text(encoding="utf-8")
     drawn = re.findall(r'name: "([^"]+)",\s*rows: \[(.*?)\]', source, re.DOTALL)
 
-    assert len(drawn) == 7
+    assert len(drawn) == 8
     for name, rows in drawn:
         assert len({len(row) for row in re.findall(r'"([.a-zA-Z]+)"', rows)}) == 1, name
     # A dearer turn's creature is taller, by a few pixels at a step, so none towers over its neighbour.

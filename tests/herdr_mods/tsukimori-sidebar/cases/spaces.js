@@ -32,20 +32,6 @@ export const cases = [
   { name: "the batch counts the moves made before it", fn: "planMoves", args: [["c", "a", "b"], ["a", "b", "c"]], expect: [{ id: "a", index: 1 }, { id: "b", index: 2 }] },
   { name: "an id the list has and Herdr does not is skipped", fn: "planMoves", args: [["a"], ["a", "ghost"]], expect: [] },
 
-  {
-    name: "each space's main space, for grouping agents: the main checkout, else the folder",
-    fn: "spaceParents",
-    args: [
-      [
-        { id: "main", name: "repo", git: MAIN },
-        { id: "wt", name: "feature", git: WT },
-        { id: "orphan", name: "x", git: { repo: '[null,"/w/solo/.git"]', linked: true } },
-        { id: "plain", name: "p", git: null },
-      ],
-    ],
-    expect: { main: { key: '[null,"/w/repo/.git"]', label: "repo" }, wt: { key: '[null,"/w/repo/.git"]', label: "repo" }, orphan: { key: '[null,"/w/solo/.git"]', label: "solo" } },
-  },
-
   { name: "Manual keeps Herdr's order", fn: "sortedIds", args: [SPACES, { "a-t": { s: null, at: 5 } }, { mode: "manual" }, [{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }]], expect: { ids: ["a", "b", "c"], frozen: null } },
   {
     name: "Recent puts the latest change first, quiet spaces after in Herdr's order",

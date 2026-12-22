@@ -3,7 +3,8 @@
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
 
-const DEFAULTS = { pullRequests: true, agentName: "tab", gitRetryMs: 15000, view: "spaces", agentsSort: "priority" };
+const DEFAULTS = { pullRequests: true, agentName: "tab", gitRetryMs: 15000, view: "spaces", notices: [] };
+const GONE = '"sort.agents" does nothing: the orders it named are gone, and agents are listed by who needs you';
 
 /** @type {GoldenCase[]} */
 export const cases = [
@@ -24,20 +25,21 @@ export const cases = [
   {
     name: "every setting can be given",
     fn: "loadSettings",
-    args: [{ pullRequests: false, agentName: "title", git: { retryAfter: "1m" }, sort: { spaces: "recent", agents: "project" } }],
-    expect: { pullRequests: false, agentName: "title", gitRetryMs: 60000, view: "recent", agentsSort: "project" },
+    args: [{ pullRequests: false, agentName: "title", git: { retryAfter: "1m" }, sort: { spaces: "recent" } }],
+    expect: { pullRequests: false, agentName: "title", gitRetryMs: 60000, view: "recent", notices: [] },
   },
   { name: "the list starts on the view named", fn: "loadSettings", args: [{ view: "waiting" }], expect: { ...DEFAULTS, view: "waiting" } },
   { name: "a view named wins over the old order", fn: "loadSettings", args: [{ view: "spaces", sort: { spaces: "recent" } }], expect: DEFAULTS },
   { name: "the old order by activity starts the list on Recent", fn: "loadSettings", args: [{ sort: { spaces: "recent" } }], expect: { ...DEFAULTS, view: "recent" } },
   { name: "the old order of the user's own is where it starts anyway", fn: "loadSettings", args: [{ sort: { spaces: "manual" } }], expect: DEFAULTS },
   { name: "a view that is none is refused, naming the three", fn: "loadSettings", args: [{ view: "agents" }], expect: { issues: ['"view" must be one of spaces, recent, waiting'] } },
-  { name: "one setting leaves the rest at their defaults", fn: "loadSettings", args: [{ sort: { agents: "main-space" } }], expect: { ...DEFAULTS, agentsSort: "main-space" } },
+  { name: "one setting leaves the rest at their defaults", fn: "loadSettings", args: [{ git: { retryAfter: "1m" } }], expect: { ...DEFAULTS, gitRetryMs: 60000 } },
   { name: "pullRequests must be a boolean", fn: "loadSettings", args: [{ pullRequests: "yes" }], expect: { issues: ['"pullRequests" must be true or false'] } },
   { name: "agentName is tab or title", fn: "loadSettings", args: [{ agentName: "pane" }], expect: { issues: ['"agentName" must be "tab" or "title"'] } },
   { name: "a retry that is not a duration is refused", fn: "loadSettings", args: [{ git: { retryAfter: "soon" } }], expect: { issues: ['"git.retryAfter" must be a duration such as 15000, "15s" or "1m"'] } },
   { name: "an unknown spaces sort is refused, naming the choices", fn: "loadSettings", args: [{ sort: { spaces: "name" } }], expect: { issues: ['"sort.spaces" must be one of manual, recent'] } },
-  { name: "an unknown agents sort is refused", fn: "loadSettings", args: [{ sort: { agents: "prefix" } }], expect: { issues: ['"sort.agents" must be one of priority, space, main-space, project'] } },
+  { name: "the old order of the agents is taken, says it is gone, and leaves the other settings", fn: "loadSettings", args: [{ agentName: "title", sort: { agents: "project" } }], expect: { ...DEFAULTS, agentName: "title", notices: [GONE] } },
+  { name: "and is said with the other problems", fn: "loadSettings", args: [{ agentName: "x", sort: { agents: "space" } }], expect: { issues: ['"agentName" must be "tab" or "title"', GONE] } },
   { name: "a setting that does not exist is named", fn: "loadSettings", args: [{ combined: false }], expect: { issues: ['"combined" is not a setting'] } },
   { name: "a key that does not exist inside a group is named", fn: "loadSettings", args: [{ git: { retry_after: "15s" } }], expect: { issues: ['"git.retry_after" is not a setting'] } },
   { name: "a group that is not an object is refused", fn: "loadSettings", args: [{ git: 5 }], expect: { issues: ['"git" must be an object'] } },

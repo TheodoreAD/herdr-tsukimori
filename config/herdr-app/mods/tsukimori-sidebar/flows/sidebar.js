@@ -4,7 +4,7 @@
 // something (a fold, a project) goes through a method here, so the views hold no state of their own
 // that another view would need.
 
-import { agentSortOf, buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
+import { buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, spaceFolder } from "../core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../core/colours.js";
 import { parseJson } from "../core/json.js";
@@ -23,18 +23,16 @@ import {
   unfoldProject,
 } from "../core/projects.js";
 import { readChanges, sinceOf, sortRows, stampChanges } from "../core/sorting.js";
-import { nestRows, planMoves, readParents, spaceParents } from "../core/worktrees.js";
+import { nestRows, planMoves } from "../core/worktrees.js";
 import { createForges } from "./forge.js";
 import { createGitReader } from "./git.js";
 import {
   AGENT_CHANGES_KEY,
   AGENT_ORDER_KEY,
-  AGENTS_SORT_KEY,
   CHANGES_KEY,
   COLOURS_KEY,
   FOLDED_MACHINES_KEY,
   OLD_AGENT_CHANGES_KEY,
-  PARENTS_KEY,
   PROJECTS_KEY,
   UPSTREAM_PROJECTS_KEY,
 } from "./keys.js";
@@ -111,9 +109,6 @@ export function createSidebar(host, initial) {
   /** @type {string[] | null} */
   let frozen = null;
   let shortcut = "Ctrl";
-
-  /** @returns {string} */
-  const agentsSortId = () => agentSortOf(host.shared(AGENTS_SORT_KEY), settings.agentsSort).id;
 
   /** @param {string | null} text @returns {string[]} */
   function readNames(text) {
@@ -216,10 +211,6 @@ export function createSidebar(host, initial) {
       const dealt = dealColours(readColours(host.shared(COLOURS_KEY)), spaces);
       if (dealt.changed) host.setShared(COLOURS_KEY, dealt.colours);
 
-      const rows = describe(spaces);
-      const parents = spaceParents(rows.map((row) => ({ id: row.space.id, name: row.name, git: row.git })));
-      if (JSON.stringify(parents) !== JSON.stringify(readParents(host.shared(PARENTS_KEY))))
-        host.setShared(PARENTS_KEY, parents);
       setProjects(
         reconcileProjects(
           projects,
@@ -252,7 +243,6 @@ export function createSidebar(host, initial) {
       });
       const local = groups.find((group) => group.machine === null)?.rows ?? [];
       const cut = groupByProject(local, projects);
-      const parents = readParents(host.shared(PARENTS_KEY));
       const { listed, children, questions, asking } = readSessions(host);
       const agents = buildAgentsView({
         agents: listed,
@@ -260,10 +250,7 @@ export function createSidebar(host, initial) {
         asking,
         spaces,
         panes,
-        sort: agentsSortId(),
         changes: agentChanges,
-        parents,
-        projects,
       });
       const plan = planSpacesTab(agents);
       // The order the rows are drawn in, which is the order next-agent follows: projects, when there are some.

@@ -4,7 +4,7 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { AGENT_SORTS, anyoneWaits, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
+import { anyoneWaits, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, parseCheckout, placeKey, spaceFolder, splitPlaceKey } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/colours.js";
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
@@ -25,7 +25,7 @@ import { readChanges, sinceOf, sortRows, stampChanges } from "../../../config/he
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
 import { dropPlan, isDrag, moveEntries, moveOffer, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
 import { readRequest } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/requests.js";
-import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { groupOrder, nestRows, planMoves } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
 import { menuAnchor, rowPlan, sidebarToggle, viewWords } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
 
 import { takenOver, viewOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/view.js";
@@ -48,12 +48,12 @@ function orError(run) {
 
 /**
  * @param {unknown} raw
- * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, view: string, agentsSort: string } | { issues: readonly string[] }}
+ * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, view: string, notices: readonly string[] } | { issues: readonly string[] }}
  */
 function settingsOrIssues(raw) {
   try {
-    const { pullRequests, agentName, gitRetryMs, view, agentsSort } = loadSettings(raw);
-    return { pullRequests, agentName, gitRetryMs, view, agentsSort };
+    const { pullRequests, agentName, gitRetryMs, view, notices } = loadSettings(raw);
+    return { pullRequests, agentName, gitRetryMs, view, notices };
   } catch (error) {
     if (error instanceof ConfigurationError) return { issues: error.issues };
     throw error;
@@ -289,7 +289,6 @@ export const coreFunctions = {
   nestIds,
   nestDetail,
   planMoves,
-  spaceParents,
   groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto, /** @type {"before" | "after"} */ side) =>
     groupOrder(
       rows.map((row) => ({ space: { id: row.id }, tree: row.tree })),
@@ -356,7 +355,6 @@ export const coreFunctions = {
   modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
   urgencyOf,
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
-  agentSorts: () => AGENT_SORTS.map((sort) => sort.id),
   agentsSummary,
   stampAgentChanges,
 

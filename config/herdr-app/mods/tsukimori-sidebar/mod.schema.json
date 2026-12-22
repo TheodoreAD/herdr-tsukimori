@@ -71,10 +71,10 @@
               "default": "manual"
             },
             "agents": {
-              "title": "Agents: where the grouping starts",
-              "description": "The choice made in the sidebar's menu wins over this once it has been made.",
-              "enum": ["priority", "space", "main-space", "project"],
-              "default": "priority"
+              "title": "Agents: no longer used",
+              "description": "The orders it named are gone: agents are listed by who needs you. The app's log says so while it is set.",
+              "type": "string",
+              "deprecated": true
             }
           }
         }

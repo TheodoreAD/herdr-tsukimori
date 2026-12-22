@@ -30,7 +30,9 @@ export async function readSettings(host) {
     return DEFAULT_SETTINGS;
   }
   try {
-    return loadSettings(raw);
+    const settings = loadSettings(raw);
+    for (const notice of settings.notices) host.warn(`settings: ${notice}`);
+    return settings;
   } catch (error) {
     if (!(error instanceof ConfigurationError)) throw error;
     host.warn(`${error.message}\nthe defaults are used`);

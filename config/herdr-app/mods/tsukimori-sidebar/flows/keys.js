@@ -2,7 +2,7 @@
 // machine's local storage (which nothing else reads). Gathered here so a rename is one edit, and so the
 // one place that still reads the upstream mod's projects is easy to find and to delete.
 
-/** The projects the list is cut into, shared so the agents list can group by them. */
+/** The projects the spaces are cut into. */
 export const PROJECTS_KEY = "tsukimori-sidebar.projects";
 /** What the upstream mod kept its projects under: read once, never written, so existing projects carry over. */
 export const UPSTREAM_PROJECTS_KEY = "better-sidebar.projects";
@@ -14,10 +14,6 @@ export const TAB_KEY = "tsukimori-sidebar.tab";
 export const ASK_KEY = "tsukimori-sidebar.asked";
 /** The order the spaces had before there were views. Read to take the choice over, never written. */
 export const SPACES_SORT_KEY = "tsukimori-sidebar.spaces-sort";
-/** The agents list's chosen grouping. */
-export const AGENTS_SORT_KEY = "tsukimori-sidebar.agents-sort";
-/** The main space of each space, for grouping the agents list. */
-export const PARENTS_KEY = "tsukimori-sidebar.space-parents";
 /** When each agent last changed state. The lists write it and the line over a pane reads it; local storage would
  * not do, because Herdr keeps one for each set of props. */
 export const AGENT_CHANGES_KEY = "tsukimori-sidebar.agent-changes";

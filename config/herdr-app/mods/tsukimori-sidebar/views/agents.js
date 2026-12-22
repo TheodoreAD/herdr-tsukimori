@@ -1,6 +1,6 @@
 // The agents list: every agent as a row with its spirit, its tab's name, how many agents it started, how long
-// ago it changed and its program's logo, the live sub-agents beneath it, and the rows cut into headings by the chosen sort (priority, space, main
-// space or project). The same rows draw an agent under its space in the Spaces tab, and a tab that has
+// ago it changed and its program's logo, the live sub-agents beneath it, and the rows cut into headings by how
+// much each needs the person. The same rows draw an agent under its space in the spaces list, and a tab that has
 // no agent as a row of its own. What is listed, in what order and under what name is core/agents.js. A session
 // with open questions carries their count, and unfolded, a row for each hangs from it before its subagents;
 // those whose session is not on screen are gathered above the list.
@@ -484,7 +484,7 @@ export class AgentsPanel {
   /**
    * @param {SidebarModel} model
    * @param {Theme} t
-   * @returns {Element} the list, cut into the sort's headings
+   * @returns {Element} the list, cut into its headings
    */
   render(model, t) {
     const view = model.agents;

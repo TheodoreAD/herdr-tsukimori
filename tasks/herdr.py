@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import creature_font, deploy, herdr_preview, herdr_shared
+from . import clearing_font, clearing_scenery, creature_font, deploy, herdr_preview, herdr_shared
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -33,11 +33,15 @@ _ADDED_PATCHES = (
 # Where `shared/creature.js` is copied to as `views/creature.js` on deploy: a mod that is patched to
 # import it, and this repo's own sidebar, which imports it as written.
 _CREATURE_JS = "config/herdr-app/shared/creature.js"
-_CREATURE_MODS = ("better-changes", "tsukimori-sidebar")
+_CREATURE_MODS = ("better-changes", "tsukimori-clearing", "tsukimori-sidebar")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).
 _CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-9.ttf"
+# What `render-clearing` makes: the letters of the clearing's sprites, the table of them, and the landscape.
+_CLEARING = "config/herdr-app/mods/tsukimori-clearing"
+_CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-1.ttf"
+_CLEARING_TABLE = f"{_CLEARING}/core/sprites.js"
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
 # This repo's own colour themes; Settings → Look lists whatever is in Herdr's `themes/`.
@@ -106,6 +110,24 @@ def render_creatures(c: Context):
     font.parent.mkdir(parents=True, exist_ok=True)
     _ = font.write_bytes(creature_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")))
     print(f"[herdr] wrote {_CREATURE_FONT}")
+
+
+@task
+def render_clearing(c: Context):
+    """Rebuild what the moonlit clearing is drawn with: the sprites' font, their table and the landscape."""
+    made = {
+        _CLEARING_FONT: clearing_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")),
+        _CLEARING_TABLE: clearing_font.table().encode(),
+        **{
+            f"{_CLEARING}/pictures/clearing-{theme}.png": clearing_scenery.paint(theme)
+            for theme in clearing_scenery.THEMES
+        },
+    }
+    for name, content in made.items():
+        path = _REPO_ROOT / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_bytes(content)
+        print(f"[herdr] wrote {name}, {len(content) // 1024} KB")
 
 
 @task

@@ -38,24 +38,31 @@ export function buttonWidth(button, metrics = METRICS) {
 }
 
 /**
- * How many of the buttons, from the first, fit in `available` px. Each takes its width and the gap to
- * the one before; a change of group takes a separator too.
+ * The width of buttons on the toolbar: each takes its width and the gap to the one before; a change of
+ * group takes a separator too.
  * @param {readonly Button[]} buttons in drawing order
- * @param {number} available
  * @param {Readonly<Metrics>} [metrics]
  * @returns {number}
  */
-export function fitCount(buttons, available, metrics = METRICS) {
+export function usedWidth(buttons, metrics = METRICS) {
   let used = 0;
-  let count = 0;
-  for (const button of buttons) {
-    const previous = buttons[count - 1];
+  buttons.forEach((button, index) => {
+    const previous = buttons[index - 1];
     const separator = previous !== undefined && previous.group !== button.group ? metrics.separatorPx : 0;
-    const next = used + (count > 0 ? metrics.gapPx + separator : 0) + buttonWidth(button, metrics);
-    if (next > available) break;
-    used = next;
-    count += 1;
-  }
+    used += (index > 0 ? metrics.gapPx + separator : 0) + buttonWidth(button, metrics);
+  });
+  return used;
+}
+
+/**
+ * @param {readonly Button[]} buttons in drawing order
+ * @param {number} available
+ * @param {Readonly<Metrics>} [metrics]
+ * @returns {number} how many of the buttons, from the first, fit in `available` px
+ */
+export function fitCount(buttons, available, metrics = METRICS) {
+  let count = 0;
+  while (count < buttons.length && usedWidth(buttons.slice(0, count + 1), metrics) <= available) count += 1;
   return count;
 }
 

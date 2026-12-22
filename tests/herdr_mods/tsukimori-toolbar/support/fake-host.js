@@ -49,7 +49,7 @@ function find(node, id) {
  * @param {Partial<Host>} [options.overrides] replaces functions of the host
  */
 export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
-  /** @type {{ spaces: SpaceInfo[], panes: PaneInfo[], layout: unknown, layoutName: string, shared: Map<string, unknown>, storage: Map<string, string>, files: Map<string, string>, now: number, window: WindowInfo | null, zoom: number, props: Record<string, unknown>, appHome: string, checking: boolean, failRun: ((name: string) => Error | undefined) | undefined }} */
+  /** @type {{ spaces: SpaceInfo[], panes: PaneInfo[], layout: unknown, layoutName: string, shared: Map<string, unknown>, storage: Map<string, string>, files: Map<string, string>, now: number, window: WindowInfo | null, zoom: number, keys: { section: string, keys: string, action: string }[], props: Record<string, unknown>, appHome: string, checking: boolean, failRun: ((name: string) => Error | undefined) | undefined }} */
   const world = {
     spaces: [],
     panes: [],
@@ -61,6 +61,7 @@ export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
     now: 0,
     window: null,
     zoom: 1,
+    keys: [],
     props: {},
     appHome: "/home/test/.config/herdr-app",
     checking: false,
@@ -111,6 +112,7 @@ export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
     now: () => world.now,
     window: () => world.window,
     zoom: () => world.zoom,
+    keys: () => world.keys,
     // Every colour is named by its own name, so a test can tell which one an element was given.
     theme: () => /** @type {Theme} */ (new Proxy({}, { get: (_target, name) => `#${String(name)}` })),
     props: () => world.props,

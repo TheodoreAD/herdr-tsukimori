@@ -41,14 +41,15 @@ export function runButton(host, button, mode = "toggle") {
 }
 
 /**
- * Runs one app command for a control that is not a button of the layout (a window button), and tells the
- * person when Herdr refuses it.
+ * Runs one app command for a control that is not a button of the layout (a window button, the search
+ * field), and tells the person when Herdr refuses it.
  * @param {Host} host
  * @param {string} label what the control is called
  * @param {string} command
+ * @param {Record<string, unknown>} [args]
  * @returns {boolean} whether it ran
  */
-export function runCommand(host, label, command) {
+export function runCommand(host, label, command, args = {}) {
   return runButton(host, {
     id: command,
     label,
@@ -56,6 +57,6 @@ export function runCommand(host, label, command) {
     tooltip: undefined,
     group: undefined,
     whenNode: undefined,
-    action: { type: "command", name: command, args: {} },
+    action: { type: "command", name: command, args },
   });
 }

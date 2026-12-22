@@ -1,0 +1,76 @@
+// The "Search or run" field in the middle of the bar: what size it can be in the room the buttons leave,
+// and how its shortcut is written. The shortcut is read from the keys Herdr has bound, never assumed; one
+// this cannot write for certain is not shown.
+
+/** @typedef {{ section: string, keys: string, action: string }} KeyBinding one line of `keys()` */
+
+/** @typedef {{ kind: "field", width: number } | { kind: "icon" } | { kind: "none" }} SearchFit */
+
+/** The narrowest and the widest the field is, and what its icon alone takes, in px. */
+export const SEARCH = Object.freeze({ min: 200, max: 420, icon: 26 });
+/** What the field opens: the picker Herdr's own search button opens. */
+export const SEARCH_ACTION = "mod.open:picker";
+
+/**
+ * @param {number} free the room in the middle of the bar, which no button needs
+ * @returns {SearchFit}
+ */
+export function searchFit(free) {
+  if (free >= SEARCH.min) return { kind: "field", width: Math.floor(Math.min(SEARCH.max, free)) };
+  return free >= SEARCH.icon ? { kind: "icon" } : { kind: "none" };
+}
+
+/** A modifier's name in keys.json, and which of them it is; in the order they are written. */
+const MODIFIERS = new Map([
+  ["ctrl", "control"],
+  ["alt", "alt"],
+  ["shift", "shift"],
+  ["fn", "function"],
+  ["cmd", "platform"],
+  ["super", "platform"],
+  ["win", "platform"],
+  ["secondary", "secondary"],
+]);
+const ORDER = /** @type {const} */ (["control", "alt", "shift", "platform", "function"]);
+const MAC = { control: "⌃", alt: "⌥", shift: "⇧", platform: "⌘", function: "Fn" };
+const OTHER = { control: "Ctrl", alt: "Alt", shift: "⇧", platform: "Super", function: "Fn" };
+
+/**
+ * @param {string} stroke one keystroke as keys.json writes it (`ctrl-shift-k`)
+ * @param {boolean} mac
+ * @returns {string | null} as Herdr writes it, null when it is not understood
+ */
+function formatStroke(stroke, mac) {
+  // The key may be "-" itself: `ctrl--`.
+  const dash = stroke.length > 1 && stroke.endsWith("-");
+  const parts = (dash ? stroke.slice(0, -2) : stroke).split("-");
+  const key = dash ? "-" : (parts.pop() ?? "");
+  if (key === "") return null;
+  const held = new Set();
+  for (const part of parts) {
+    const modifier = MODIFIERS.get(part.toLowerCase());
+    if (modifier === undefined) return null;
+    held.add(modifier === "secondary" ? (mac ? "platform" : "control") : modifier);
+  }
+  if (/^[A-Z]$/u.test(key)) held.add("shift");
+  const names = mac ? MAC : OTHER;
+  const written = key.length === 1 ? key.toUpperCase() : key.charAt(0).toUpperCase() + key.slice(1);
+  return [...ORDER.filter((modifier) => held.has(modifier)).map((modifier) => names[modifier]), written].join(
+    mac ? "" : " ",
+  );
+}
+
+/**
+ * @param {readonly KeyBinding[]} bindings
+ * @param {boolean} mac
+ * @returns {string | null} the keys that open what the field opens, null when none are bound or understood
+ */
+export function searchShortcut(bindings, mac) {
+  const bound = bindings.find((binding) => binding.section === "global" && binding.action === SEARCH_ACTION);
+  if (bound === undefined) return null;
+  const strokes = bound.keys
+    .split(/\s+/u)
+    .filter(Boolean)
+    .map((stroke) => formatStroke(stroke, mac));
+  return strokes.length === 0 || strokes.includes(null) ? null : strokes.join(" ");
+}

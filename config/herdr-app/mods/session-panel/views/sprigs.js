@@ -1,9 +1,10 @@
 // Tiny original pixel creatures that mark where one turn ends and the next begins. What a turn
 // cost picks which one, so a costly turn stands out by size and temper: a sprout, a mushroom, a
-// moth, a fox, a boar, a bear and, rarely, a stag spirit of our own. Their colours come from the
+// butterfly, a moth, a fox, a boar, a bear and, rarely, a stag spirit of our own. Their colours come from the
 // sidebar forest and leave the theme's own alone. The steps are fixed dollar amounts, chosen so
 // each creature is about half as common as the one below it. Over 1,875 turns in 135 days
 // (2026-12-20) they came up 41, 23, 17, 10, 5, 2.6 and 1.3 times in a hundred.
+// The butterfly and the moth share the third of these, split at $1.25.
 import { div } from "gpui-kit";
 import { settings } from "herdr";
 
@@ -11,7 +12,7 @@ const PIXEL = 2; // px for one pixel
 
 // Small letters are a colour, the capital of one its light or its shade. Leaf (a, A) and moss (m); cream
 // stem (s, t, T); cap (c, C, h); seed (z, Z, e); firefly gold (f); blush (v); the white of an eye's light
-// (w) and its dark (k); the moth's lilac (d, D, F); the fox's orange (o, O, G); the boar's browns (b, B, u),
+// (w) and its dark (k); the butterfly's lilac (d, D, F); the fox's orange (o, O, G); the boar's browns (b, B, u),
 // ruff (r), snout (n) and tusks (q); the bear's blue-greys (g, j, i); the stag's coat (x, X, y) and the
 // light in its antlers (l, p).
 /** @type {Record<"dark" | "light", Record<string, import("herdr").HexColour>>} */
@@ -137,7 +138,7 @@ export const CREATURES = [
   },
   {
     from: 0.75,
-    name: "a moth",
+    name: "a butterfly",
     rows: [
       "...ss...ss...",
       ".....s.s.....",
@@ -152,6 +153,26 @@ export const CREATURES = [
       "..DddDsDddD..",
       "...D..a..D...",
       "..mmmAammmm..",
+    ],
+  },
+  {
+    from: 1.25,
+    name: "a moth",
+    rows: [
+      ".....f.....f.....",
+      "......f...f......",
+      "www....fdf....www",
+      "wssss..ddd..ssssw",
+      ".ssssssdDdssssss.",
+      ".tsfffssdssfffst.",
+      "..sfkfssDssfkfs..",
+      "..ttfsssdsssftt..",
+      "....tsssDssst....",
+      "...ssstsdstsss...",
+      "...sft..D..tfs...",
+      "...ss.......ss...",
+      "....t.......t....",
+      "..mmmmmmammmmmm..",
     ],
   },
   {

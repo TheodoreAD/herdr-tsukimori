@@ -8,6 +8,23 @@ that show agent states.
 > these mods were written in, as pull requests, so dates and sizes of the early ones are
 > reconstructed. Development happens on the `develop` branch; `main` only ever holds a release.
 
+## Install
+
+You need Herdr desktop, started once, with `git` and [uv](https://docs.astral.sh/uv/). This puts the
+session panel into Herdr:
+
+```shell
+git clone --branch v0.1.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
+cd herdr-tsukimori
+uv run inv herdr.reload-mod --mod session-panel
+```
+
+Then run **Session timeline** from Herdr's command palette. The other mods are `herdr-sessions`
+(spaces and Claude Code sessions back after a reboot), `tsukimori-sidebar`, `tsukimori-toolbar` and
+`tsukimori-forest`; each needs a place in a layout. [docs/herdr.md](docs/herdr.md) says what each
+one runs, reads, writes and sends, how to place it, how to install without uv, and how to remove it.
+Read that part before you install: a mod is code that runs as you.
+
 ## Contributing
 
 Ask for what you want in a GitHub issue. Requests are read, planned and implemented by agents under

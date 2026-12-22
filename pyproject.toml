@@ -39,5 +39,6 @@ build-backend = "hatchling.build"
 packages = ["tasks"]
 
 [tool.uv.sources]
-# Pinned to a release tag of repo-tasks; a newer release is a one-line change here plus `uv lock`.
-repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.15.0" }
+# Pinned to a commit of repo-tasks, because the release tasks this repository needs are newer than its last
+# release (v0.15.0). Go back to a tag with the next one: `tag = "vX.Y.Z"` here, then `uv lock`.
+repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", rev = "1a968f6aeec68ba87d4eeb99223111140c138bcc" }

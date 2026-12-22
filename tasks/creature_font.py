@@ -19,7 +19,7 @@ from itertools import cycle
 # Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
 # font takes the next number, here, in its file's name and in the two modules that draw with it, and
 # shows without a restart.
-FAMILY = "Tsukimori Spirits 5"
+FAMILY = "Tsukimori Spirits 6"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the
@@ -122,10 +122,10 @@ def _with_z(canvas: Pose, at: tuple[int, int] | None) -> Pose:
 
 
 def frames(poses: dict[str, Pose], creature: str, state: str) -> list[Pose]:
-    """The animation frames of one state, each a canvas. More maps than one are played there and back, or
-    by a sleeper as one slow breath, each held for its share of the frames."""
+    """The animation frames of one state, each a canvas. Two or three maps are played there and back,
+    four in turn, or by a sleeper as one slow breath, each held for its share of the frames."""
     title = f"{creature} {state}"
-    maps = [poses[name] for name in (title, *(f"{title} {n}" for n in range(2, FRAMES))) if name in poses]
+    maps = [poses[name] for name in (title, *(f"{title} {n}" for n in range(2, FRAMES + 1))) if name in poses]
     if state == "idle" and any(row[_Z_LEFT:].strip(".") for rows in maps for row in rows[:_Z_ROWS]):
         raise ValueError(f"{creature} idle: the top right is the z's, so leave it empty")
     if state == "blocked" and len(maps) == 1 and maps[0] == [row[::-1] for row in maps[0]]:

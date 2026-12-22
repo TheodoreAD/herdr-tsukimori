@@ -14,8 +14,10 @@ The motion is made from the map, a different one for each state. Working circles
 and turns about (so its map must not be its own mirror image), done hops, idle sends up a "z" at the top
 right (so columns 8 to 13 of its top six rows stay empty).
 
-A state may have more maps, titled with a 2 and a 3: wing beats, a wagging tail, a breath. They are played
-there and back while the whole moves, and a sleeper's slowly, each held for its share of the four frames.
+A state may have more maps, titled with a 2, a 3 and a 4: wing beats, a wagging tail, a breath. Two or three
+are played there and back while the whole moves, four in turn, and a sleeper's slowly, each held for its
+share of the four frames. The first is at the top of the working circle and the third at its foot, so the
+frog's leap is drawn first and its crouch third, and the owl's eyes go round with it.
 A creature with more than one may be its own mirror image when blocked, since they show that it moves.
 
 == fox working
@@ -382,7 +384,7 @@ CCCCCCCCCCCCC
 .............
 ...H.H.H.....
 .H.BHBBHB.H..
-..HBBSBBSBB..
+..HBBSBBSBB.L
 H.BSBBHBBCCC.
 .HBBHBBSCCCCC
 BBSBBSBBCWDCC
@@ -390,23 +392,38 @@ BBSBBSBBCWDCC
 HBSBBSBBCCCCC
 .BBHBBBBPCDC.
 ..SBBSBBCCC..
-...SSSSSSC...
-...CC..CC....
+...SSSSSSC.O.
+...CC..CC.LML
 
 == hedgehog working 2
 .............
-..H.H.H......
+.............
+...H.H.H.....
 .H.BHBBHB.H..
 ..HBBSBBSBB..
-H.BSBBHBBCCC.
-.HBBHBBSCCCCC
-BBSBBSBBCWDCC
-.BBHBBHBCDDCD
-HBSBBSBBCCCCC
-.BBHBBBBPCDC.
-..SBBSBBCCC..
-...SSSSSSC...
-....CC.CC....
+H.BSBBHBBBBH.
+.HBBHBBSBCCC.
+BBSBBSBBCCCCC
+.BBHBBHBCWDCC
+HBSBBSBBCDDCD
+.BBHBBBBPCCCC
+..SBBSBBSCCO.
+...CC..CC.LML
+
+== hedgehog working 3
+...........L.
+.........O...
+...H.H.H....M
+.H.BHBBHB....
+..HBBSBBSBH.L
+H.BSBBHBBBBB.
+.HBBHBBSBBBBH
+BBSBBSBBBCCC.
+.BBHBBHBCCCCC
+HBSBBSBBCDDCC
+.BBHBBBBPCCCC
+..SBBSBBSLCDM
+...CC.CCLMLOL
 
 == hedgehog blocked
 .H..H..H..H..
@@ -498,6 +515,21 @@ SSSSSSSSSSSSS
 ....CCCCC....
 ....CC.CC....
 
+== mushroom working 3
+.............
+.C.........C.
+...C.....C...
+....HHBBB....
+..HHBCCBBBB..
+.HCCBCCBBCCB.
+HBCCBBBBBCCBB
+BBBBBCCBBBBBB
+SSSSSSSSSSSSS
+..SWDCCCWDS..
+..CDDCDCDDC..
+..PCCCCCCCP..
+..CCCCCCCCC..
+
 == mushroom blocked
 ...HHBBB.....
 .HHBCCBBBB...
@@ -559,6 +591,21 @@ SSSSSSSSSSSS.
 ..CCC..CCC...
 
 == frog working
+..BBB...BBB..
+.BWDDB.BWDDB.
+.BDDDBBBDDDB.
+.HHBBBBBBBBB.
+HBBBBBBBBBBBB
+BPPDBBBBBDPPB
+.BBBDPPPDBBB.
+B.BCCDDDCCB.B
+BB.BCCCCCB.BB
+...BB...BB...
+..BB.....BB..
+..B.......B..
+.............
+
+== frog working 2
 .............
 ..BBB...BBB..
 .BWDDB.BWDDB.
@@ -573,19 +620,19 @@ BBBBDDDDDBBBB
 BBSBBCCCBBSBB
 BBBS.....SBBB
 
-== frog working 2
+== frog working 3
+.............
+.............
+.............
 .............
 ..BBB...BBB..
 .BWDDB.BWDDB.
 .BDDDBBBDDDB.
-.HHBBBBBBBBB.
-HBBBBBBBBBBBB
+HHBBBBBBBBBBB
 BPPDBBBBBDPPB
 BBBBDDDDDBBBB
-BBCCCCCCCCCBB
-.BBCCCCCCCBB.
-.BBBCCCCCBBB.
-BBSBBCCCBBSBB
+BBBCCCCCCCBBB
+BBSBCCCCCBSBB
 BBBS.....SBBB
 
 == frog blocked
@@ -742,10 +789,55 @@ L...HHBBB....
 .BB.......BB.
 .HBBB...BBBB.
 .HBBBBBBBBBB.
-BBCCCBBBCCCBB
 BCWDCBBBCWDCB
 BCDDCBOBCDDCB
-BBCCCBOBCCCBB
+BCCCCBOBCCCCB
+BBCCBBBBBCCBB
+SBBBBBBBBBBBS
+SSBCBCCCBCBSS
+SSBBCBCBCBBSS
+.SSBBCBCBBSS.
+..SBBBBBBBS..
+...OO...OO...
+
+== owl working 2
+.BB.......BB.
+.HBBB...BBBB.
+.HBBBBBBBBBB.
+BBCCBBBBBCCBB
+BCCWDBOBCCWDB
+BCCDDBOBCCDDB
+BBCCBBBBBCCBB
+SBBBBBBBBBBBS
+SSBCBCCCBCBSS
+SSBBCBCBCBBSS
+.SSBBCBCBBSS.
+..SBBBBBBBS..
+...OO...OO...
+
+== owl working 3
+.BB.......BB.
+.HBBB...BBBB.
+.HBBBBBBBBBB.
+BBCCBBBBBCCBB
+BCCCCBOBCCCCB
+BCWDCBOBCWDCB
+BBDDBBBBBDDBB
+SBBBBBBBBBBBS
+SSBCBCCCBCBSS
+SSBBCBCBCBBSS
+.SSBBCBCBBSS.
+..SBBBBBBBS..
+...OO...OO...
+
+== owl working 4
+.BB.......BB.
+.HBBB...BBBB.
+.HBBBBBBBBBB.
+BBCCBBBBBCCBB
+BWDCCBOBWDCCB
+BDDCCBOBDDCCB
+BBCCBBBBBCCBB
 SBBBBBBBBBBBS
 SSBCBCCCBCBSS
 SSBBCBCBCBBSS

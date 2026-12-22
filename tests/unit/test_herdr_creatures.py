@@ -82,6 +82,28 @@ def test_the_moth_beats_its_wings_while_it_works_and_while_it_waits_for_you():
     assert wide > half
 
 
+def test_the_frog_leaps_at_the_top_of_its_circle_and_lands_at_the_foot():
+    frames = creature_font.frames(creature_font.parse(_MAPS), "frog", "working")
+
+    top = [min(y for _x, y in _filled(frame)) for frame in frames]
+    foot = [max(y for _x, y in _filled(frame)) for frame in frames]
+    assert top[0] < top[1] == top[3] < top[2]
+    assert foot[0] < foot[1] == foot[3] < foot[2]
+
+
+def test_four_maps_are_played_in_turn():
+    """The owl's eyes go all the way round, where there and back would swing them to one side only."""
+    frames = creature_font.frames(creature_font.parse(_MAPS), "owl", "working")
+
+    light = [next((row.index("W"), y) for y, row in enumerate(frame) if "W" in row) for frame in frames]
+    # Within the face, so without the circle the whole moves in.
+    up, right, down, left = (
+        (x - dx, y - dy) for (x, y), (dx, dy, _) in zip(light, creature_font._MOTION["working"], strict=True)
+    )
+    assert left[0] < up[0] == down[0] < right[0]
+    assert up[1] < right[1] == left[1] < down[1]
+
+
 def test_a_sleeper_breathes_once_while_its_z_rises():
     """Each of its two maps is held for two frames: at a frame each it would pant."""
     poses = creature_font.parse(_MAPS)

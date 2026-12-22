@@ -40,9 +40,12 @@ after what their session is doing.
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes and read very large
   files; `claude -p` to name a tab, or the command you set instead; and `claude --resume <id>` in
   the panes it restores.
-- **Reads**: Herdr's own layout and terminals, Claude Code's session records and transcripts, and,
-  only with a naming command of your own, the screens of other agents.
-- **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, and the spaces it restores.
+- **Reads**: Herdr's own layout and terminals, Claude Code's session records and transcripts,
+  `~/.cache/claude-status/` for each session's model and effort, and, only with a naming command of
+  your own, the screens of other agents.
+- **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and each
+  agent's model and effort in Herdr's shared state, for the
+  [forest spirits](#agent-states-as-forest-spirits).
 - **Sends**: **the latest prompts and replies of a session go to the model that names its tab**,
   through your own `claude` and on your plan. That is on from the start. Turn it off with **Turn
   session auto-naming on or off** in the command palette.
@@ -557,10 +560,22 @@ the agent states below need its font.
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the sidebar
 and in pane headers. The session panel's header has none: the window's own title already shows it.
-There are nine (fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl), each with an outline
-of its own, and each agent gets one from its address and the seed spirit's last shake, so it is the
-same one everywhere it shows. The colour is still the state's, and so are the pose and the way it
-moves:
+There are nine, each with an outline of its own. **Which one says what the agent costs**, in four
+steps:
+
+- **Sprout, mushroom** — Haiku.
+- **Hedgehog, frog, bird** — Sonnet.
+- **Fox, fawn** — Opus, and Sonnet on `xhigh`.
+- **Owl** — Opus on `xhigh`, and Fable.
+- **Snail** — not known: an agent that is not Claude Code, or whose session was not found yet.
+
+Within a step an agent gets one from its address and the seed spirit's last shake, so it is the same
+one everywhere it shows, and a shake deals new ones within each step. The tooltip on an agent's name
+in the sidebar has its model and effort in words. Both come from the herdr-sessions mod, which reads
+what the [status line script](#session-panel) saves, every 15 seconds: without that mod each agent
+gets any of the nine, and without the script every agent is a snail.
+
+The colour is still the state's, and so are the pose and the way it moves:
 
 - **Working** — circles by a pixel.
 - **Needs you** — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces

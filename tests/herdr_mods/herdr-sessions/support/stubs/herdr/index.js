@@ -9,6 +9,7 @@ const unasked = (name) => () => {
   throw new Error(`herdr.${name} was called`);
 };
 
+export const agents = unasked("agents");
 export const appHome = () => "/app";
 export const checking = () => true; // so init starts no timer, no command loop and no host
 export const closeOverlay = unasked("closeOverlay");
@@ -17,4 +18,6 @@ export const notify = (/** @type {{ title: string }} */ note) => fake().notices.
 export const openOverlay = unasked("openOverlay");
 export const props = () => undefined;
 export const run = unasked("run");
+export const setShared = unasked("setShared");
+export const shared = unasked("shared");
 export const theme = () => ({});

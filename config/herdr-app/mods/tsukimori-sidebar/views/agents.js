@@ -5,10 +5,10 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { formatAge, kidStatus, leadPane, rowName, topMemberStatus, topSubStatus } from "../core/agents.js";
+import { formatAge, kidStatus, leadPane, modelName, rowName, topMember, topSubStatus } from "../core/agents.js";
 import { tabIconOf } from "../core/lists.js";
 import { subAgents } from "../core/terminals.js";
-import { MOD_ICONS_KEY, PANE_HEADS_KEY } from "../flows/keys.js";
+import { AGENT_MODELS_KEY, MOD_ICONS_KEY, PANE_HEADS_KEY } from "../flows/keys.js";
 import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
@@ -100,6 +100,7 @@ export class AgentsPanel {
     const age = since === undefined ? "" : formatAge(this.host.now() - since);
     const subs = subAgents(view.children, agent.address);
     const top = topSubStatus(subs, view.listed);
+    const runsOn = modelName(this.host.shared(AGENT_MODELS_KEY), agent.address);
     const row = h_flex()
       .id(`agent-${agent.address}`)
       .h(ROW_HEIGHT)
@@ -127,7 +128,7 @@ export class AgentsPanel {
           .flex_1()
           .min_w(0)
           .truncate()
-          .tooltip(`${agent.program.name ?? "Agent"} · ${agent.space_name}`)
+          .tooltip([agent.program.name ?? "Agent", runsOn, agent.space_name].filter(Boolean).join(" · "))
           .child(rowName(agent, view.label(agent), nameBy)),
       )
       .when(top !== null, (el) =>
@@ -219,7 +220,7 @@ export class AgentsPanel {
    */
   heading(group, t) {
     const folded = this.folded.has(group.id);
-    const top = folded ? topMemberStatus(group.members) : null;
+    const top = folded ? topMember(group.members) : null;
     return h_flex()
       .id(`heading-${group.id}`)
       .h(ROW_HEIGHT)
@@ -243,7 +244,7 @@ export class AgentsPanel {
       )
       .child(badge(group.members.length, t))
       .child(div().flex_1().h(1).bg(t.border))
-      .when(top !== null, (el) => el.child(statusMark(group.id, top)));
+      .when(top !== null, (el) => el.child(statusMark(top.address, top.status)));
   }
 
   /**

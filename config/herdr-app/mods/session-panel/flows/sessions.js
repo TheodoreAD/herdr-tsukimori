@@ -4,11 +4,11 @@
 // only the attach process under it, so there the session is the one whose record has that id.
 
 import { present, stampOf } from "../core/present.js";
-import { asRecord, or, pyStr } from "../core/python.js";
+import { asRecord, pyStr } from "../core/python.js";
 import { TranscriptGone } from "../shared/append-reader.js";
 import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
 import { isRecord } from "../shared/json.js";
-import { descendsFrom } from "../shared/process-tree.js";
+import { sessionUnder } from "../shared/process-tree.js";
 import { baseName } from "../shared/text.js";
 import { readFacts } from "./facts.js";
 import { loadSession } from "./transcripts.js";
@@ -69,19 +69,10 @@ export async function sessionForPid(host, store, pid) {
   }
   store.pids.delete(pid);
   const { sessions, parents, attached } = await runningClaudeSessions(host);
-  let under = sessions.filter((record) => descendsFrom(Number(record.pid), pid, parents));
-  if (under.length === 0) {
-    const shown = new Set([...attached].filter(([viewer]) => descendsFrom(viewer, pid, parents)).map(([, id]) => id));
-    under = sessions.filter((record) => record.jobId !== undefined && shown.has(record.jobId));
-  }
-  /** @type {Json | undefined} */
-  let best;
-  for (const record of under) {
-    if (best === undefined || Number(or(record.updatedAt, 0)) > Number(or(best.updatedAt, 0))) best = { ...record };
-  }
-  if (best !== undefined)
-    store.pids.set(pid, { recordPid: pyStr(best.pid), sessionId: pyStr(best.sessionId), at: now });
-  return best;
+  const best = sessionUnder(sessions, pid, parents, attached);
+  if (best === undefined) return undefined;
+  store.pids.set(pid, { recordPid: pyStr(best.pid), sessionId: pyStr(best.sessionId), at: now });
+  return { ...best };
 }
 
 /**

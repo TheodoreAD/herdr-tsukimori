@@ -69,6 +69,11 @@ export const cases = [
   { name: "the listed status wins, still with done as idle", fn: "kidStatus", args: [{ address: "t2", status: "working" }, [["t2", "done"]]], expect: "idle" },
   { name: "the most urgent sub-agent state", fn: "topSubStatus", args: [["working", "blocked", "idle"]], expect: "blocked" },
   { name: "no sub-agents, no state", fn: "topSubStatus", args: [[]], expect: null },
+  { name: "a model is named by its family, version and effort", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6", effort: "high" } }, "t1"], expect: "Opus 5.6 on high" },
+  { name: "a model's date is not its version", fn: "modelName", args: [{ t1: { model: "claude-sonnet-5-20261001", effort: null } }, "t1"], expect: "Sonnet 5" },
+  { name: "a model of another shape is named as it is", fn: "modelName", args: [{ t1: { model: "gpt-6-sol", effort: "medium" } }, "t1"], expect: "gpt-6-sol on medium" },
+  { name: "an agent nothing is known of has no model name", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6" } }, "t2"], expect: null },
+  { name: "without herdr-sessions no agent has a model name", fn: "modelName", args: [undefined, "t1"], expect: null },
   { name: "a folded header says its most urgent member", fn: "topMemberStatus", args: [["idle", "done", "working"]], expect: "done" },
   { name: "the four ways of gathering", fn: "agentSorts", args: [], expect: ["priority", "space", "main-space", "project"] },
 

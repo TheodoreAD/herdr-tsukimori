@@ -19,6 +19,9 @@ export const PANE_HEADS_KEY = "pane-heads";
 /** The icon each mod published (read here, written by the mods). */
 export const MOD_ICONS_KEY = "mod-icons";
 
+/** What the session in each terminal runs on, by address (read here, written by herdr-sessions). */
+export const AGENT_MODELS_KEY = "tsukimori.agent-models";
+
 /** Local storage: when each tab last changed state. */
 export const CHANGES_KEY = "changes";
 /** Local storage: when each agent last changed state. */

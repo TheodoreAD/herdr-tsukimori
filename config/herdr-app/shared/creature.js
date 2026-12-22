@@ -8,7 +8,17 @@ import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
 const FAMILY = "Tsukimori Spirits";
+// In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl.
 const CREATURES = 9;
+// What an agent costs, as four steps, each with creatures of its own. The snail is for an agent whose
+// model is not known.
+const CASTS = {
+  small: [7, 5], // sprout, mushroom
+  medium: [4, 6, 2], // hedgehog, frog, bird
+  high: [0, 1], // fox, fawn
+  toughest: [8], // owl
+  unknown: [3], // snail
+};
 const STATES = ["working", "blocked", "done", "idle"];
 // The glyph is 15 art pixels square, 13 of creature and one of room all round. 30 px on an unscaled
 // screen is a whole number of screen pixels per art pixel at 100, 150 and 200%.
@@ -42,9 +52,27 @@ function mix(n) {
   return (n ^ (n >>> 16)) >>> 0;
 }
 
+/**
+ * The step a model and effort belong to: haiku, sonnet, opus and opus on xhigh are the four, and any other
+ * choice goes to the one nearest in price.
+ * @param {unknown} said what herdr-sessions published for a terminal: `{ model, effort }`
+ * @returns {keyof typeof CASTS}
+ */
+function stepOf(said) {
+  const { model, effort } = /** @type {{ model?: unknown, effort?: unknown }} */ (said ?? {});
+  const name = String(model ?? "");
+  const hard = effort === "xhigh" || effort === "max";
+  if (name.includes("haiku")) return "small";
+  if (name.includes("sonnet")) return hard ? "high" : "medium";
+  if (name.includes("opus")) return hard ? "toughest" : "high";
+  if (name.includes("fable")) return "toughest";
+  return "unknown";
+}
+
 // The spirit for `who` (an agent's address, so it keeps the same one everywhere it shows) in
-// `status`, or null for a status that has none. Shaking the seed spirit in the sidebar forest
-// changes the salt, and with it everyone's creature.
+// `status`, or null for a status that has none. What it runs on decides which creatures it can be, and
+// the seed which of them it is: shaking the seed spirit in the sidebar forest changes the salt, and with
+// it everyone's creature. Without herdr-sessions nothing says what an agent runs on, and it can be any.
 /**
  * @param {string} who
  * @param {string} status working, blocked, done or idle
@@ -54,8 +82,11 @@ export function creature(who, status) {
   if (state < 0) return null;
   const salt = shared("tsukimori.spirit-salt");
   const seed = salt ? mix(hash(`${salt}:${who}`)) : hash(who);
+  const models = shared("tsukimori.agent-models");
+  const cast = models ? CASTS[stepOf(/** @type {Record<string, unknown>} */ (models)[who])] : null;
+  const picked = cast === null ? seed % CREATURES : (cast[seed % cast.length] ?? 0);
   const appearance = settings().dark ? 0 : 0x100;
-  const first = 0xe000 + appearance + ((seed % CREATURES) * STATES.length + state) * FRAMES;
+  const first = 0xe000 + appearance + (picked * STATES.length + state) * FRAMES;
   // Each starts at its own step, so a list of them doesn't move as one.
   const { ms, steps } = ANIMATION[/** @type {keyof typeof ANIMATION} */ (status)];
   const start = (seed >>> 8) % steps.length;

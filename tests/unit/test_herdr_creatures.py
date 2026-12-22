@@ -180,6 +180,71 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
     assert {creature for each in casts for creature in each} == set(range(9))
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
+    source = (herdr._REPO_ROOT / herdr._CREATURE_JS).read_text(encoding="utf-8")
+    for module in ('"gpui-kit"', '"herdr"'):
+        source = source.replace(f"from {module};", 'from "./stubs.mjs";')
+    (tmp_path / "creature.mjs").write_text(source, encoding="utf-8")
+    (tmp_path / "stubs.mjs").write_text(_STUBS, encoding="utf-8")
+    script = """
+      import { creature } from "./creature.mjs";
+      import { store } from "./stubs.mjs";
+      const picked = () => {
+        const first = Math.min(...creature("t1", "idle").calls.frames[0].map((c) => c.codePointAt(0)));
+        return Math.floor((first - 0xe000) / 16);
+      };
+      const dealt = (models) => {
+        store.set("tsukimori.agent-models", models);
+        const seen = new Set();
+        for (let n = 0; n < 200; n++) {
+          store.set("tsukimori.spirit-salt", n.toString(36));
+          seen.add(picked());
+        }
+        return [...seen].sort();
+      };
+      const on = (model, effort) => dealt({ t1: { model, effort } });
+      console.log(JSON.stringify({
+        "haiku medium": on("claude-haiku-5-5", "medium"),
+        "sonnet medium": on("claude-sonnet-5-6", "medium"),
+        "sonnet high": on("claude-sonnet-5-5", "high"),
+        "sonnet xhigh": on("claude-sonnet-5-6", "xhigh"),
+        "opus medium": on("claude-opus-5-6", "medium"),
+        "opus high": on("claude-opus-5-6", "high"),
+        "opus xhigh": on("claude-opus-5-6", "xhigh"),
+        "fable low": on("claude-fable-5-2", "low"),
+        "another": on("gpt-6-sol", "medium"),
+        "not known": dealt({}),
+        "no herdr-sessions": dealt(undefined),
+      }));
+    """
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    names = creature_font.creatures(creature_font.parse(_MAPS))
+    dealt = {what: {names[n] for n in numbers} for what, numbers in cast(dict[str, list[int]], json.loads(out)).items()}
+
+    small, medium, high = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird"}, {"fox", "fawn"}
+    assert dealt == {
+        "haiku medium": small,
+        "sonnet medium": medium,
+        "sonnet high": medium,
+        "sonnet xhigh": high,
+        "opus medium": high,
+        "opus high": high,
+        "opus xhigh": {"owl"},
+        "fable low": {"owl"},
+        "another": {"snail"},
+        "not known": {"snail"},
+        "no herdr-sessions": set(names),
+    }
+
+
 def test_every_mod_that_imports_the_spirits_gets_the_module():
     """A patched upstream mod imports it by its patch, one of this repo's own mods as written."""
     patched = {

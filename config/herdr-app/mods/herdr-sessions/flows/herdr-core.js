@@ -48,6 +48,15 @@ export async function readLayoutAndTerminals(host) {
 
 /**
  * @param {Host} host
+ * @returns {Promise<Terminal[]>}
+ */
+export async function readTerminals(host) {
+  const [listing] = await host.hcCall([LIST_TERMINALS]);
+  return asTerminals(listing);
+}
+
+/**
+ * @param {Host} host
  * @returns {Promise<LayoutDoc>}
  */
 export async function readLayout(host) {

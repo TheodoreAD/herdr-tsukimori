@@ -9,6 +9,6 @@ export const loadMod = viewLoader({
   name: "tsukimori-sidebar",
   global: "__sidebar",
   stubs: new URL("./stubs/", import.meta.url),
-  // What `inv herdr.install-mods` does when it deploys the mod: the shared spirit goes in beside the views.
+  // What `inv herdr.reload-mod` does when it installs the mod: the shared spirit goes in beside the views.
   also: [{ from: new URL("../../../../config/herdr-app/shared/creature.js", import.meta.url), to: "views/creature.js" }],
 });

@@ -54,7 +54,18 @@ export const group = (key, tooltip) => h_flex().id(key).flex_none().gap(AFTER_GL
  * @param {Theme} t
  * @param {string} key
  */
-export const pill = (t, key) => h_flex().id(key).flex_none().gap(8).items_center().px(7).py(1).rounded(5).bg(t.raised);
+export const pill = (t, key) =>
+  h_flex()
+    .id(key)
+    .flex_none()
+    .gap(7)
+    .items_center()
+    .px(5)
+    // The text's lines are kept close, and a pill of words alone as high as one with a glyph.
+    .line_height(1.45)
+    .min_h(17)
+    .rounded(4)
+    .bg(t.raised);
 /**
  * @param {Element} mark
  * @param {Colour} color

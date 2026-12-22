@@ -142,9 +142,9 @@ const CHAR = 6.7;
 const EDGE = 20; // the bar's own padding
 const MIDDLE = 12; // between its two halves
 const BETWEEN = 6; // between two pills
-const PILL = 14; // a pill's padding
+const PILL = 10; // a pill's padding
 const MARK = 14; // a glyph and the space after it
-const PART = 8; // between two parts of one pill
+const PART = 7; // between two parts of one pill
 /** A branch or machine name is cut to this many characters before anything else gives way to it. */
 const NAME_KEPT = 14;
 

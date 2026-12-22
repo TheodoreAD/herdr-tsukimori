@@ -1,8 +1,8 @@
 // What a test of a mod's views needs, written once for every mod that has views: the mod loaded under
 // Node with stand-ins for Herdr's three modules, a stand-in for the context every Herdr callback gets,
 // and a few readers of the tree an element built. A mod's own `support/view-world.js` says which mod,
-// which global its stand-in for `herdr` reads the fake world from, and what `inv herdr.install-mods`
-// adds to the mod's folder.
+// which global its stand-in for `herdr` reads the fake world from, and what installing the
+// mod adds to its folder.
 //
 // The mod is copied into a temporary folder whose node_modules holds the stand-ins, so that
 // `import ... from "gpui-kit"` resolves to them and the mod's own files are the ones on disk,

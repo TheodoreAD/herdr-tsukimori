@@ -6,7 +6,7 @@
 //
 // `drag.delay` is how long a press must last before it can drag a button (a number of ms, or "450ms",
 // "1s"); `menu.width` is the ⋮ menu's width in px, at least 120. The repo's own mod.json is where they
-// are set: `inv herdr.install-mods` copies it over the installed one.
+// are set: installing the mod again copies it over the installed one.
 
 import { ConfigurationError } from "./errors.js";
 import { isRecord } from "./json.js";

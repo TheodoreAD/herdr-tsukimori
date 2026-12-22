@@ -9,9 +9,9 @@ gate fails on a copy that differs from its source (`tests/unit/test_herdr_shared
 
 The copies are committed, never gitignored, and the sync is its own standalone command, never part of
 `quality.fix`: a generator and its output land in the same commit, and a check in the gate is what
-keeps the two from parting. `shared/creature.js` is the other mechanism (deployed into three upstream
-mods by `inv herdr.install-mods`) and is named in the manifest only so it is not mistaken for an
-unlisted module.
+keeps the two from parting. `shared/creature.js` is the other mechanism (copied when a mod that draws
+the spirits is installed, `_CREATURE_MODS` in `tasks/herdr.py`) and is named in the manifest only so it is
+not mistaken for an unlisted module.
 """
 
 import tomllib

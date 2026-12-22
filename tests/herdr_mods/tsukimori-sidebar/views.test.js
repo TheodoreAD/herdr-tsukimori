@@ -446,3 +446,52 @@ test("a running subagent hangs under its session with a spirit of its own, and a
   fire(line, "on_click", {}, world.cx);
   assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
 });
+
+// ---- what waits for the person
+
+/** @param {string} id @param {Record<string, unknown>} [over] */
+const question = (id, over = {}) => ({ id, text: `Question ${id}?`, choices: [], recommended: null, blocks: null, otherwise: null, from: "job", file: null, at: 1_000_000 - 180_000, address: "t1", ...over });
+
+test("a question shows above the lists in every tab, and a click shows the session that asked", async (t) => {
+  const { fake, world, render } = await sidebar(t, {
+    seed: (f) => {
+      f.world.agents = [agent("t1")];
+      f.world.shared.set("tsukimori.questions", [question("a", { blocks: "the server" })]);
+    },
+  });
+  for (const tab of ["agents", "projects", "spaces"]) {
+    fire(byId(render(), `lists-tab-${tab}`), "on_click", {}, world.cx);
+    const ids = idsOf(render());
+    assert.ok(ids.indexOf("question-a") > ids.indexOf(`lists-tab-${tab}`), tab);
+  }
+  const row = byId(render(), "question-a");
+  assert.match(row === undefined ? "" : textOf(row), /Question a\? holds up the server 3m/u);
+  assert.ok(idsOf(render()).indexOf("question-a") < idsOf(render()).indexOf("space-api"));
+  fire(row, "on_click", {}, world.cx);
+  assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
+});
+
+test("with nothing waiting there is no heading", async (t) => {
+  const { render } = await sidebar(t, { seed: (f) => { f.world.agents = [agent("t1")]; } });
+  assert.ok(!idsOf(render()).includes("needs-you"));
+});
+
+test("an agent at a dialog is listed too, but not over the agents by priority, which show it first", async (t) => {
+  const { world, render } = await sidebar(t, { seed: (f) => { f.world.agents = [agent("t1", { status: "blocked" })]; } });
+  assert.ok(idsOf(render()).includes("dialog-t1"));
+  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  assert.ok(!idsOf(render()).includes("dialog-t1"));
+});
+
+test("four show, the rest on a click, and the heading folds them all", async (t) => {
+  const { world, render } = await sidebar(t, {
+    seed: (f) => f.world.shared.set("tsukimori.questions", ["a", "b", "c", "d", "e", "f"].map((id) => question(id, { address: null }))),
+  });
+  const shown = () => idsOf(render()).filter((id) => id.startsWith("question-")).length;
+  assert.equal(shown(), 4);
+  fire(byId(render(), "needs-you-more"), "on_click", {}, world.cx);
+  assert.equal(shown(), 6);
+  fire(byId(render(), "needs-you-heading"), "on_click", {}, world.cx);
+  assert.equal(shown(), 0);
+  assert.equal(byId(render(), "question-a")?.handlers.get("on_click"), undefined);
+});

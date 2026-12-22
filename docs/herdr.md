@@ -42,11 +42,12 @@ after what their session is doing.
   the panes it restores.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents, `~/.cache/claude-status/` for each session's model and effort,
-  and, only with a naming command of your own, the screens of other agents.
+  the questions agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), and,
+  only with a naming command of your own, the screens of other agents.
 - **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and in
   Herdr's shared state (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
   [forest spirits](#agent-states-as-forest-spirits), and what each running subagent was asked to do
-  in a few words, for the [sidebar](#tsukimori-sidebar-1).
+  in a few words and the questions that wait for you, for the [sidebar](#tsukimori-sidebar-1).
 - **Sends**: **the latest prompts and replies of a session go to the model that names its tab**,
   through your own `claude` and on your plan. That is on from the start. Turn it off with **Turn
   session auto-naming on or off** in the command palette.
@@ -476,6 +477,15 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   runs on, what it was asked to do, how long it has run and the logo; the model's name is in the
   tooltip. They have no pin, and a click shows the session, because a subagent is no session. At
   most three show, then "+N more". They need the herdr-sessions mod, which looks every 5 seconds.
+- **Needs you** is above the lists in every tab, and only while something waits for you. It holds
+  the questions agents put on your list, and the agents that stand still at a dialog (not in the
+  Agents tab by priority, which has them first anyway). What holds up work comes first, in the
+  colour of a blocked agent, with what it holds up. The tooltip has the whole question, its choices,
+  the recommended one and what happens without an answer. A click shows the session that asked. A
+  question outlives its session: with the tab gone, answer it in any session by the number in the
+  tooltip. Four show, then "+N more", and the heading folds the list. The questions come from the
+  `parallel-agents-taudelta` skill (its `sessions.py ask` and `settle`) through the herdr-sessions
+  mod, which looks every 5 seconds; without the skill only dialogs are listed.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all

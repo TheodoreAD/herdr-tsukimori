@@ -519,8 +519,8 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
 - **Claude Code's own subagents**, the helpers a session starts inside itself, hang from their
   session by a tree line in both tabs while they run. A row has the spirit of the model the subagent
   runs on, what it was asked to do, how long it has run and the logo; the model's name is in the
-  tooltip. They have no pin, and a click shows the session, because a subagent is no session. At
-  most three show, then "+N more". They need the herdr-sessions mod, which looks every 5 seconds.
+  tooltip. They have no pin, and a click shows the session, because a subagent is no session. Every
+  one that runs has its row. They need the herdr-sessions mod, which looks every 5 seconds.
 - **Questions** an agent put on your list belong to the session that asked. While it has open ones,
   its row shows `?` and their number where its age was, in the colour of a blocked agent; a pinned
   agent keeps its pin beside it. Click that to show or hide them: a bulleted row for each hangs from

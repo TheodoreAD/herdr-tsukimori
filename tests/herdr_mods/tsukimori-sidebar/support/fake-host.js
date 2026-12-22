@@ -97,7 +97,8 @@ export function createFakeHost({ overrides = {} } = {}) {
       hcCalls.push(args);
       return world.hc(args);
     },
-    shared: (key) => world.shared.get(key),
+    // Herdr's answers null for a value nobody set.
+    shared: (key) => world.shared.get(key) ?? null,
     setShared: (key, value) => {
       world.shared.set(key, structuredClone(value));
     },
@@ -108,6 +109,7 @@ export function createFakeHost({ overrides = {} } = {}) {
     now: () => world.now,
     props: () => world.props,
     appHome: () => "/home/test/.config/herdr-app",
+    home: () => "/home/test",
     readText: async (path) => world.files.get(path) ?? null,
     openOverlay: () => "overlay-1",
     closeOverlay: (id) => {
@@ -236,7 +238,9 @@ export function createFakeHost({ overrides = {} } = {}) {
           title: "",
           cwd: space.folder,
           branch: null,
+          name: null,
           focused: false,
+          zoomed: false,
           status: null,
           program: null,
           ...over,

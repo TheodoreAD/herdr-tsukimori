@@ -34,6 +34,7 @@ import {
   CHANGES_KEY,
   COLOURS_KEY,
   FOLDED_MACHINES_KEY,
+  OLD_AGENT_CHANGES_KEY,
   PARENTS_KEY,
   PROJECTS_KEY,
   QUESTIONS_KEY,
@@ -102,7 +103,7 @@ export function createSidebar(host, initial) {
   /** @type {Changes} */
   let changes = readChanges(parseJson(host.recall(CHANGES_KEY) ?? ""));
   /** @type {Changes} */
-  let agentChanges = readChanges(parseJson(host.recall(AGENT_CHANGES_KEY) ?? ""));
+  let agentChanges = readChanges(host.shared(AGENT_CHANGES_KEY) ?? parseJson(host.recall(OLD_AGENT_CHANGES_KEY) ?? ""));
   /** @type {Set<string>} */
   let foldedMachines = new Set(readNames(host.recall(FOLDED_MACHINES_KEY)));
   let projects = readProjects(host.shared(PROJECTS_KEY) ?? host.shared(UPSTREAM_PROJECTS_KEY));
@@ -210,9 +211,9 @@ export function createSidebar(host, initial) {
       }
       const agents = host.agents();
       const agentStamped = stampAgentChanges(agentChanges, agents, now);
-      if (agentStamped.dirty) {
+      if (agentStamped.dirty || (host.shared(AGENT_CHANGES_KEY) ?? null) === null) {
         agentChanges = agentStamped.changes;
-        host.keep(AGENT_CHANGES_KEY, JSON.stringify(agentChanges));
+        host.setShared(AGENT_CHANGES_KEY, agentChanges);
       }
       const dealt = dealColours(readColours(host.shared(COLOURS_KEY)), spaces);
       if (dealt.changed) host.setShared(COLOURS_KEY, dealt.colours);

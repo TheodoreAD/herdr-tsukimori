@@ -38,7 +38,9 @@
  * @property {string} title
  * @property {string | null} cwd
  * @property {string | null} branch
+ * @property {string | null} name what somebody called it
  * @property {boolean} focused
+ * @property {boolean} zoomed
  * @property {string | null} status the agent status in it, when its program reports one
  * @property {ProgramFacts | null} program
  */
@@ -79,6 +81,7 @@
  * @property {() => number} now epoch milliseconds
  * @property {() => Record<string, unknown>} props what the layout gave this copy
  * @property {() => string} appHome the app's folder
+ * @property {() => string} home the user's home folder
  * @property {(path: string) => Promise<string | null>} readText a text file, or null when absent
  * @property {(spec: OverlaySpec) => string} openOverlay returns its id
  * @property {(id: string) => void} closeOverlay

@@ -208,7 +208,10 @@
                 "pane": {
                   "header": {
                     "content": {
-                      "mod": "better-changes"
+                      "mod": "tsukimori-sidebar",
+                      "props": {
+                        "view": "pane"
+                      }
                     },
                     "reveal": "always",
                     "height": 30,

@@ -369,6 +369,46 @@ test("the footer has Settings and Add machine, and a dot while an update waits",
   assert.ok(byId(render(), "update-dot"));
 });
 
+test("the line over a session looks like its row, and has the pane's buttons under the pointer", async (t) => {
+  const { render, fake, world } = await sidebar(t, {
+    seed: (f) => {
+      f.world.props = { view: "pane", pane: "api-p1" };
+      f.world.panes = f.world.panes.map((pane) => ({ ...pane, terminal: "t1", program: PROGRAM, focused: true }));
+      f.world.agents = [agent("t1", { pane: "api-p1", status: "idle" })];
+      f.world.shared.set("tsukimori-sidebar.agent-changes", { t1: { s: "idle", at: f.world.now - 5 * 60_000 } });
+    },
+  });
+  const line = () => byId(render(), "pane-line-api-p1");
+  assert.match(textOf(line() ?? ""), /api.*backend.*5m/u);
+  assert.ok(!textOf(line() ?? "").includes("Claude Code"));
+  assert.equal(byId(render(), "pane-close-api-p1"), undefined);
+  fire(line(), "on_hover", true, world.cx);
+  for (const name of ["split-right", "split-down", "zoom", "close"])
+    fire(byId(render(), `pane-${name}-api-p1`), "on_click", {}, world.cx);
+  assert.deepEqual(fake.ran, [
+    { name: "pane.split", args: { direction: "right", pane: "api-p1" } },
+    { name: "pane.split", args: { direction: "down", pane: "api-p1" } },
+    { name: "pane.zoom", args: { pane: "api-p1" } },
+    { name: "pane.close", args: { pane: "api-p1" } },
+  ]);
+});
+
+test("the lists share when each agent changed, and take over what they kept before", async (t) => {
+  const { fake, tick } = await sidebar(t, {
+    seed: (f) => {
+      f.world.agents = [agent("t1", { status: "idle" })];
+      f.world.storage.set("agent-changes", JSON.stringify({ t1: { s: "idle", at: 7 } }));
+    },
+  });
+  await tick();
+  assert.deepEqual(fake.world.shared.get("tsukimori-sidebar.agent-changes"), { t1: { s: "idle", at: 7 } });
+});
+
+test("the line over a pane that has closed is empty", async (t) => {
+  const { render } = await sidebar(t, { seed: (f) => (f.world.props = { view: "pane", pane: "gone" }) });
+  assert.deepEqual(idsOf(render()), []);
+});
+
 test("the panel toggle hides the panel on a click and on its command, and says which it will do", async (t) => {
   const { render, fake, world } = await sidebar(t, {
     view: "panel-toggle",

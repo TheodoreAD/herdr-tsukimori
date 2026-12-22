@@ -495,7 +495,16 @@ button (about 7 px a character plus padding, a guess), the drag, the theme.
 The lists on the left of the Estro layout (`config/herdr-app/mods/tsukimori-sidebar/`), replacing
 Better Sidebar. A layout places one copy per block and its `view` prop says which part: `lists` (the
 Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agents` alone, `footer`,
-`panel-toggle`.
+`panel-toggle`, and `pane`, the line over each pane.
+
+- **The line over a pane** looks like the sidebar's row for the same session: its spirit, asleep
+  when it is idle; its space, on the space's colour; its name; how long it has been in that state;
+  and its program's logo, whose tooltip names the model. The folder shows only when it is not the
+  space's own. Two agents in one tab are called by what they do. A shell shows its program's picture
+  and its folder, a mod's pane the mod's name. Under the pointer are the buttons that split, zoom
+  and close the pane. A layout turns it on with
+  `"header": { "content": { "mod": "tsukimori-sidebar", "props": { "view": "pane" } } }` on the
+  block of the panes. The age comes from the lists, so it needs them in the same layout.
 
 - **Spaces** lists this computer's spaces. A space's name sits on a faint wash of its colour, with
   its branch (not `main`, `master` or a repeat of the name; "detached" for a detached HEAD), `↑n ↓m`
@@ -703,9 +712,7 @@ rises.
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the
-letters. The Tsukimori sidebar imports it as written. In pane headers it is Better Changes, another
-author's mod, that draws it, once `config/herdr-app/patches/better-changes-creatures.patch` is
-applied to it, which is part of installing [the whole layout](#the-whole-estro-layout).
+letters, for the Tsukimori sidebar with its line over each pane, and for the clearing.
 
 - **A changed font takes the next number**, in its family and its file's name (`FAMILY` in
   `tasks/creature_font.py` says where else; a test holds them equal). Herdr loads each font file

@@ -112,9 +112,7 @@ def test_theme_text_is_readable_on_its_background(path):
         assert _contrast(colours[name], colours["chrome"]) >= 3, name
 
 
-def test_the_patch_and_layout_sources_are_in_the_repo() -> None:
-    for _mod, patch in herdr._ADDED_PATCHES:
-        assert (herdr._REPO_ROOT / patch).is_file()
+def test_every_deployed_source_is_in_the_repo() -> None:
     for managed in herdr.managed_files():
         assert managed.src.is_file()
 
@@ -146,5 +144,5 @@ def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
     assert "tsukimori-sidebar" in herdr.own_mod_names()
     assert not (herdr._REPO_ROOT / "config" / "herdr-app" / "additions").exists()
     layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
-    assert layout.count('"mod": "tsukimori-sidebar"') == 3
+    assert layout.count('"mod": "tsukimori-sidebar"') == 4
     assert "better-sidebar" not in layout

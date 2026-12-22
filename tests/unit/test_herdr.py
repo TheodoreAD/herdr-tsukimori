@@ -7,9 +7,10 @@ app's own engine).
 
 import json
 from pathlib import Path
-from typing import cast
+from typing import cast, override
 
 import pytest
+from invoke import Context, Result
 
 from tasks import deploy, herdr
 
@@ -58,6 +59,25 @@ def test_this_repos_themes_are_put_where_herdr_lists_them(app_home: Path) -> Non
     _deploy_all()
 
     assert sorted(p.name for p in (app_home / "themes").iterdir()) == ["tsukimori-mist.json", "tsukimori.json"]
+
+
+def test_reload_mod_checks_the_folder_it_wrote_when_the_home_has_a_space_in_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mods = tmp_path / "a home" / "mods"
+    monkeypatch.setattr(herdr, "MODS_DIR", mods)
+    ran: list[str] = []
+
+    class Recorder(Context):
+        @override
+        def run(self, command: str, **kwargs: object) -> Result:
+            ran.append(command)
+            return Result(stdout='{"errors": []}')
+
+    herdr.reload_mod(Recorder(), mod="tsukimori-forest")
+
+    assert (mods / "tsukimori-forest" / "main.js").is_file()
+    assert f'herdr-app check "{mods / "tsukimori-forest"}"' in ran
 
 
 def _contrast(a: str, b: str) -> float:

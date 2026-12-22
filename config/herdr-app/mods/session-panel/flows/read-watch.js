@@ -1,6 +1,6 @@
 // What a slow or lost read of the session was doing. Herdr's engine ends a script that runs too long
 // without a pause and says nothing, so a read can stop without an answer or an error (main.js gives up on
-// it after a minute, core/polling.js). This notes each call a read makes of the Host as it starts and
+// it after a minute, shared/polling.js). This notes each call a read makes of the Host as it starts and
 // ends, and keeps a line about a read that was slow or lost in `read-log.json`, beside the panel's caches.
 // A lost read with a call still open was waiting for that program or file; one with none open was ended
 // in our own code after the call it names as the last.

@@ -32,6 +32,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."os-types.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."polling.js"]
+mods = ["session-panel"]
+
 [modules."process-tree.js"]
 mods = ["herdr-sessions", "session-panel"]
 

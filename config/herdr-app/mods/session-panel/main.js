@@ -16,7 +16,7 @@
 // Follows the focused terminal: it looks up the terminal's shell pid and asks the service for the
 // session running under it. A terminal on another machine is not supported yet.
 //
-// Reading is paced by core/polling.js: no sooner than every five seconds, later while nothing changes,
+// Reading is paced by shared/polling.js: no sooner than every five seconds, later while nothing changes,
 // and not at all while the panel is hidden.
 
 import { h_flex, v_flex } from "gpui-base";
@@ -34,7 +34,7 @@ import {
   theme,
   window,
 } from "herdr";
-import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./core/polling.js";
+import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { timelineView } from "./views/timeline.js";
 import { answer, errorText, panel } from "./views/ui.js";

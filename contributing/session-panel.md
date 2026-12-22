@@ -51,7 +51,7 @@ shape and no code was copied.
   load parses at most 64 MiB (a huge first load is spread over polls) and a line too long to read is
   counted and stepped over. The parse is kept in memory and written to the app's data folder at most
   every 15 s, so a restart continues from the last offset.
-- **Polling is paced** (`core/polling.js`): no sooner than every 5 s, doubling to 30 s while the
+- **Polling is paced** (`shared/polling.js`): no sooner than every 5 s, doubling to 30 s while the
   answer is unchanged, and not at all while the panel is hidden. Git's facts are cached 10 s,
   toolchain versions 5 min, the newest status-line snapshot 30 s and the terminal-to-session mapping
   60 s.
@@ -64,7 +64,7 @@ shape and no code was copied.
 
 - **A slow or lost read leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`**
   (`flows/read-watch.js`). Herdr's engine ends a script that runs too long and says nothing, so a
-  read can stop without an answer. `core/polling.js` gives up on it after a minute, and the line
+  read can stop without an answer. `shared/polling.js` gives up on it after a minute, and the line
   says what it was doing. With `waiting` set it hung on that program or file; with `waiting` null it
   was ended in our own code, after the call in `last`. It holds call names, times and sizes, never a
   path or any text of a session.

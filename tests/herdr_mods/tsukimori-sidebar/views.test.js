@@ -447,51 +447,193 @@ test("a running subagent hangs under its session with a spirit of its own, and a
   assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
 });
 
-// ---- what waits for the person
+// ---- the questions of a session
 
 /** @param {string} id @param {Record<string, unknown>} [over] */
-const question = (id, over = {}) => ({ id, text: `Question ${id}?`, choices: [], recommended: null, blocks: null, otherwise: null, from: "job", file: null, at: 1_000_000 - 180_000, address: "t1", ...over });
+const question = (id, over = {}) => ({ id, title: null, text: `Question ${id}?`, choices: [], recommended: null, blocks: null, otherwise: null, from: "job", file: null, at: 1_000_000 - 180_000, address: "t1", ...over });
 
-test("a question shows above the lists in every tab, and a click shows the session that asked", async (t) => {
-  const { fake, world, render } = await sidebar(t, {
+/**
+ * A sidebar over these agents and questions.
+ * @param {import("node:test").TestContext} t
+ * @param {object[]} questions
+ * @param {object[]} [agents]
+ * @param {(fake: ReturnType<typeof createFakeHost>) => void} [more]
+ */
+const asking = (t, questions, agents = [agent("t1")], more = () => {}) =>
+  sidebar(t, {
     seed: (f) => {
-      f.world.agents = [agent("t1")];
-      f.world.shared.set("tsukimori.questions", [question("a", { blocks: "the server" })]);
+      f.world.agents = agents;
+      f.world.shared.set("tsukimori.questions", questions);
+      more(f);
     },
   });
-  for (const tab of ["agents", "projects", "spaces"]) {
+
+/** A click that records whether it was kept from the row it is on. */
+const click = (/** @type {import("./support/view-world.js").Cx} */ cx) => {
+  const kept = { stopped: false };
+  return { kept, cx: { ...cx, stop_propagation: () => (kept.stopped = true) } };
+};
+
+test("a session with open questions has a pill where its age was, which leaves the row's click alone", async (t) => {
+  const { render, tick, fake, world } = await asking(t, [question("a"), question("b")]);
+  await tick();
+  const pill = byId(render(), "asks-t1");
+  assert.equal(textOf(pill ?? ""), "? 2");
+  assert.equal(pill?.tooltip, "2 questions for you: click to show");
+  assert.deepEqual(called(pill, "text_color"), ["#blocked"]);
+  assert.doesNotMatch(textOf(byId(render(), "agent-t1") ?? ""), /<1m/u);
+  const press = click(world.cx);
+  fire(pill, "on_click", {}, press.cx);
+  assert.ok(press.kept.stopped);
+  assert.deepEqual(fake.ran, []);
+  assert.equal(byId(render(), "asks-t1")?.tooltip, "2 questions for you: click to hide");
+});
+
+test("a pinned session keeps its pin beside the pill", async (t) => {
+  const { render } = await asking(t, [question("a")], [agent("t1", { pinned: true })]);
+  assert.equal(textOf(byId(render(), "asks-t1") ?? ""), "? 1");
+  assert.ok(byId(render(), "pin-t1"));
+});
+
+/**
+ * @param {import("./support/view-world.js").Node} node
+ * @param {string} id
+ * @returns {import("./support/view-world.js").Node | undefined} the element that holds the one with that id
+ */
+function parentOf(node, id) {
+  for (const kid of node.kids) {
+    if (typeof kid !== "object") continue;
+    const found = kid.id === id ? node : parentOf(kid, id);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+test("the bullets are folded at first, and show under the session before its subagents, in one tree", async (t) => {
+  const { render, world } = await asking(t, [question("a", { title: "Port", blocks: "the server" }), question("b")], [agent("t1")], (f) => {
+    f.world.shared.set("tsukimori.subagents", { t1: [{ id: "a1", name: "Read the docs", model: "sonnet", effort: null, at: 1_000_000 }] });
+  });
+  const questions = () => idsOf(render()).filter((id) => id.startsWith("question-"));
+  assert.deepEqual(questions(), []);
+  fire(byId(render(), "asks-t1"), "on_click", {}, world.cx);
+  assert.deepEqual(questions(), ["question-a", "question-b"]);
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("agent-t1") < ids.indexOf("question-a") && ids.indexOf("question-b") < ids.indexOf("subagent-a1"));
+  const row = byId(render(), "question-a");
+  assert.equal(textOf(row ?? ""), "Port 3m");
+  assert.match(row?.tooltip ?? "", /^Question a\?\nHolds up: the server/u);
+  const bullet = (/** @type {string} */ id) => called(/** @type {never} */ (byId(render(), id)?.kids[0]), "bg");
+  assert.deepEqual([bullet("question-a"), bullet("question-b")], [["#blocked"], ["#dim"]]);
+  // Each bullet branches off the same line the subagent ends: it goes on past them.
+  const branch = (/** @type {string} */ id) => {
+    const rail = /** @type {import("./support/view-world.js").Node} */ (parentOf(render(), id)?.kids[0]);
+    return called(/** @type {never} */ (rail.kids[0]), "h")[0];
+  };
+  assert.deepEqual([branch("question-b"), branch("subagent-a1")], [26, 13]);
+  fire(byId(render(), "asks-t1"), "on_click", {}, world.cx);
+  assert.deepEqual(questions(), []);
+});
+
+test("a resting session whose question holds up work shows the blocked creature, a working one does not", async (t) => {
+  /** @param {string} status */
+  const mark = async (status) => {
+    const { render } = await asking(t, [question("a", { blocks: "x" })], [agent("t1", { status })]);
+    return JSON.stringify(byId(render(), "agent-t1")?.kids[0], (_key, value) => (value instanceof Map ? [...value] : value));
+  };
+  const blocked = await mark("blocked");
+  assert.equal(await mark("idle"), blocked);
+  assert.equal(await mark("done"), blocked);
+  assert.notEqual(await mark("working"), blocked);
+});
+
+test("a click on a bullet opens its card as a popup of this mod, handed the question and the session", async (t) => {
+  /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/flows/host-type.js").OverlaySpec[]} */
+  const opened = [];
+  const { render, world } = await asking(t, [question("a")], [agent("t1")], (f) => {
+    f.host.openOverlay = (spec) => {
+      opened.push(spec);
+      return "overlay-1";
+    };
+  });
+  fire(byId(render(), "asks-t1"), "on_click", {}, world.cx);
+  fire(byId(render(), "question-a"), "on_click", {}, world.cx);
+  const [spec] = opened;
+  assert.deepEqual(
+    { mod: spec?.mod, kind: spec?.kind, width: spec?.width, view: spec?.props?.view, target: spec?.props?.target },
+    { mod: MOD_NAME, kind: "popup", width: 380, view: "question", target: { space: "api", tab: "api-t1", pane: "t1-pane" } },
+  );
+  assert.ok((spec?.height ?? 0) >= 140);
+});
+
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {object} props what the popup is opened with
+ */
+const card = (t, props) => sidebar(t, { seed: (f) => (f.world.props = { view: "question", overlay: "overlay-7", ...props }) });
+
+test("the card says the whole question and goes to the session, closing itself", async (t) => {
+  const asked = question("a", { title: "Port", choices: ["80", "8080"], recommended: 2, blocks: "the server", otherwise: "it waits", file: "notes.md" });
+  const { render, fake } = await card(t, { question: asked, target: { space: "api", tab: "api-t1", pane: "t1-pane" } });
+  assert.equal(
+    textOf(render()),
+    "Port Question a? Holds up: the server 1. 80 2. 8080 (recommended) Without an answer: it waits Details: notes.md Asked by job, 3m ago Go to the session",
+  );
+  fire(byId(render(), "question-go"), "on_click", {}, {});
+  assert.deepEqual(fake.closed, ["overlay-7"]);
+  assert.deepEqual(fake.ran.map((one) => one.name), ["space.select", "tab.select", "pane.focus"]);
+});
+
+test("the card of an ended session says how to answer it instead", async (t) => {
+  const { render } = await card(t, { question: question("3f9c", { address: null }), target: null });
+  assert.equal(byId(render(), "question-go"), undefined);
+  assert.match(textOf(render()), /Its session has ended\. Answer 3f9c in any session\./u);
+});
+
+test("questions of ended sessions sit folded above the Spaces and Agents lists", async (t) => {
+  const { render, world } = await asking(t, [question("a", { address: null }), question("b", { address: "gone" })]);
+  for (const tab of ["spaces", "agents"]) {
     fire(byId(render(), `lists-tab-${tab}`), "on_click", {}, world.cx);
     const ids = idsOf(render());
-    assert.ok(ids.indexOf("question-a") > ids.indexOf(`lists-tab-${tab}`), tab);
+    assert.ok(ids.indexOf("ended-questions") < ids.indexOf("agent-t1"), tab);
+    assert.match(textOf(byId(render(), "ended-questions") ?? ""), /ASKED BY ENDED SESSIONS 2/u);
+    assert.equal(ids.includes("question-a"), false);
   }
-  const row = byId(render(), "question-a");
-  assert.match(row === undefined ? "" : textOf(row), /Question a\? holds up the server 3m/u);
-  assert.ok(idsOf(render()).indexOf("question-a") < idsOf(render()).indexOf("space-api"));
-  fire(row, "on_click", {}, world.cx);
-  assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
+  fire(byId(render(), "ended-questions"), "on_click", {}, world.cx);
+  assert.ok(["question-a", "question-b"].every((id) => idsOf(render()).includes(id)));
+  assert.equal(byId(render(), "asks-t1"), undefined);
 });
 
-test("with nothing waiting there is no heading", async (t) => {
-  const { render } = await sidebar(t, { seed: (f) => { f.world.agents = [agent("t1")]; } });
-  assert.ok(!idsOf(render()).includes("needs-you"));
+test("with no question there is no pill and no heading", async (t) => {
+  const { render } = await asking(t, []);
+  assert.ok(!idsOf(render()).some((id) => id.startsWith("asks-") || id === "ended-questions"));
 });
 
-test("an agent at a dialog is listed too, but not over the agents by priority, which show it first", async (t) => {
-  const { world, render } = await sidebar(t, { seed: (f) => { f.world.agents = [agent("t1", { status: "blocked" })]; } });
-  assert.ok(idsOf(render()).includes("dialog-t1"));
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
-  assert.ok(!idsOf(render()).includes("dialog-t1"));
-});
-
-test("four show, the rest on a click, and the heading folds them all", async (t) => {
-  const { world, render } = await sidebar(t, {
-    seed: (f) => f.world.shared.set("tsukimori.questions", ["a", "b", "c", "d", "e", "f"].map((id) => question(id, { address: null }))),
+test("a sub-agent without a tab carries its own questions, one column further in", async (t) => {
+  const { render, world } = await asking(t, [question("a", { address: "t3" })], [agent("t1")], (f) => {
+    f.world.terminals = [{ address: "t3", parent: "t1", state: "live", status: "working", name: "helper" }];
   });
-  const shown = () => idsOf(render()).filter((id) => id.startsWith("question-")).length;
-  assert.equal(shown(), 4);
-  fire(byId(render(), "needs-you-more"), "on_click", {}, world.cx);
-  assert.equal(shown(), 6);
-  fire(byId(render(), "needs-you-heading"), "on_click", {}, world.cx);
-  assert.equal(shown(), 0);
-  assert.equal(byId(render(), "question-a")?.handlers.get("on_click"), undefined);
+  fire(byId(render(), "asks-t3"), "on_click", {}, world.cx);
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("sub-t3") < ids.indexOf("question-a"));
+  assert.equal(byId(render(), "ended-questions"), undefined);
+});
+
+test("a folded project heading and a folded heading of the agents say how many questions are inside", async (t) => {
+  const { render, world } = await asking(t, [question("a"), question("b")], [agent("t1")], (f) => {
+    f.world.shared.set("tsukimori-sidebar.projects", { projects: [{ id: "p", name: "Work" }], assigned: [], folded: ["main"] });
+  });
+  const counts = () => idsOf(render()).filter((id) => id.startsWith("inside-"));
+  assert.deepEqual(counts(), ["inside-project-main"]);
+  assert.equal(textOf(byId(render(), "inside-project-main") ?? ""), "? 2");
+  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  assert.deepEqual(counts(), []);
+  fire(byId(render(), "heading-sec-2"), "on_click", {}, world.cx);
+  assert.deepEqual(counts(), ["inside-sec-2"]);
+});
+
+test("by priority a session whose question holds up work is among those that need you", async (t) => {
+  const { render, world } = await asking(t, [question("a", { address: "t2", blocks: "x" })], [agent("t1"), agent("t2", { status: "idle", tab: "api-t2", pane: "p2" })]);
+  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("heading-sec-4") < ids.indexOf("agent-t2") && ids.indexOf("agent-t2") < ids.indexOf("heading-sec-2"));
 });

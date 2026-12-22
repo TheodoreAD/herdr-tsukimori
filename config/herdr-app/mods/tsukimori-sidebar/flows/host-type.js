@@ -81,6 +81,7 @@
  * @property {() => string} appHome the app's folder
  * @property {(path: string) => Promise<string | null>} readText a text file, or null when absent
  * @property {(spec: OverlaySpec) => string} openOverlay returns its id
+ * @property {(id: string) => void} closeOverlay
  * @property {() => Promise<string>} nextCommand waits for the next `tsukimori-sidebar.<command>`
  * @property {() => boolean} checking true while `herdr-app check` loads the mod, which runs init for real
  * @property {(message: string) => void} warn a line in the app's log, never shown to the person

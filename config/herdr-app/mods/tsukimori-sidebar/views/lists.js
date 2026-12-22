@@ -11,7 +11,6 @@ import { LISTS_TAB_KEY } from "../flows/keys.js";
 import { readSettings } from "../flows/settings-file.js";
 import { createSidebar } from "../flows/sidebar.js";
 import { AgentsPanel } from "./agents.js";
-import { NeedsYouPanel } from "./needs-you.js";
 import { ProjectsPanel } from "./projects-tab.js";
 import { Puff } from "./puff.js";
 import { createRunner } from "./runner.js";
@@ -46,8 +45,6 @@ export class ListsView {
     this.agents = undefined;
     /** @type {ProjectsPanel | undefined} */
     this.projects = undefined;
-    /** @type {NeedsYouPanel | undefined} */
-    this.needs = undefined;
   }
 
   /** @param {AsyncContext} cx */
@@ -57,7 +54,6 @@ export class ListsView {
     this.spaces = new SpacesPanel(host, this.sidebar, runner);
     this.agents = new AgentsPanel(host, this.sidebar, this.puff);
     this.projects = new ProjectsPanel(this.sidebar, cx);
-    this.needs = new NeedsYouPanel(host, this.sidebar, this.agents, this.puff);
     // A check loads the mod and runs init for real: what follows reads files and starts timers.
     if (host.checking()) return;
     cx.spawn(async (inner) => {
@@ -94,6 +90,18 @@ export class ListsView {
         if (first === undefined) return [];
         return [nested(line.lines, first, t), ...subs.map((sub) => nested(line.subLines, sub, t))];
       });
+  }
+
+  /**
+   * @param {SidebarModel} model
+   * @param {readonly SpaceRow[]} rows
+   * @returns {number} the questions of the sessions drawn beneath these spaces
+   */
+  questionsUnder(model, rows) {
+    const spaces = new Set(rows.map((row) => row.space.id));
+    const pinned = new Set(model.plan.pinList);
+    const agents = model.agents.all.filter((agent) => spaces.has(agent.space) && !pinned.has(agent.address));
+    return this.agents?.questionsIn(model, agents, model.agents.tabless) ?? 0;
   }
 
   /**
@@ -204,28 +212,25 @@ export class ListsView {
     const spaces = this.spaces;
     const agents = this.agents;
     const projects = this.projects;
-    const needs = this.needs;
     const root = v_flex().id("tsukimori-sidebar-lists").size_full().min_h(0).bg(t.chrome).text_size(TEXT.body);
-    if (spaces === undefined || agents === undefined || projects === undefined || needs === undefined) return root;
-    // By priority, the agents list has its own heading for those that stand still.
-    const listed =
-      (this.mode === "agents" || (this.mode === "lists" && this.tab === "agents")) && model.agents.byPriority;
-    const waiting = this.mode === "spaces" ? [] : needs.render(model, t, { dialogs: !listed });
+    if (spaces === undefined || agents === undefined || projects === undefined) return root;
     if (this.mode === "agents") {
       this.publish(model.agents.list.map((agent) => agent.address));
-      return root.children(waiting).child(agents.render(model, t));
+      return root.child(agents.render(model, t));
     }
     const drawSpaces = () =>
       spaces.render(model, {
         t,
         under: this.mode === "lists" ? this.underOf(model, t) : () => [],
-        above: this.mode === "lists" ? agents.pinnedRows(model, t) : [],
+        above: this.mode === "lists" ? [...agents.endedRows(model, t), ...agents.pinnedRows(model, t)] : [],
+        // A list of spaces alone shows no session, so no fold of it hides a question.
+        inside: this.mode === "lists" ? (rows) => this.questionsUnder(model, rows) : () => 0,
       });
     if (this.mode === "spaces") {
       this.publish(model.order);
       return root.child(drawSpaces());
     }
-    root.child(this.tabBar(t, model)).children(waiting);
+    root.child(this.tabBar(t, model));
     if (this.tab === "agents") {
       this.publish(model.agents.list.map((agent) => agent.address));
       return root.child(agents.render(model, t));

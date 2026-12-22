@@ -7,6 +7,7 @@ import {
   agents,
   appHome,
   checking,
+  closeOverlay,
   exec,
   focused,
   hc,
@@ -79,6 +80,9 @@ export function createHost() {
       }
     },
     openOverlay: (spec) => openOverlay(spec),
+    closeOverlay: (id) => {
+      closeOverlay(id);
+    },
     nextCommand: () => nextCommand(),
     checking: () => checking(),
     warn: (message) => console.warn(`tsukimori-sidebar: ${message}`),

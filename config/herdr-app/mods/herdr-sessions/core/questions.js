@@ -7,6 +7,7 @@ import { isRecord } from "../shared/json.js";
 /**
  * @typedef {object} Question
  * @property {string} id
+ * @property {string | null} title a few words for it
  * @property {string} text
  * @property {string[]} choices
  * @property {number | null} recommended the number of a choice, from 1
@@ -54,6 +55,7 @@ export function questionOf(text) {
     session: words(said.session),
     question: {
       id: said.id,
+      title: words(said.title),
       text: asked,
       choices,
       recommended: typeof recommended === "number" && choices[recommended - 1] !== undefined ? recommended : null,

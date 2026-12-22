@@ -4,7 +4,7 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
+import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, parseCheckout, placeKey, spaceFolder, splitPlaceKey } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/colours.js";
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
@@ -14,10 +14,10 @@ import { findPanel, pixelSize } from "../../../config/herdr-app/mods/tsukimori-s
 import { agentOrder, isQuiet, planSpacesTab, tabIconOf, treeLines } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/lists.js";
 import { isLoading, isRebuilt, loginCommand, machineGroups, parseMachines, readRepairs, reconnectCommands } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/machines.js";
 import { describeBadge, describeFailure, describeNotice, entryFailed, entryFound } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-entry.js";
-import { needsYou } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/needs-you.js";
 import { selectPullRequests } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-select.js";
 import { PR_STATES, prState } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-status.js";
 import { addProject, assignSpace, groupByProject, nameProblem, projectOf, readProjects, reconcileProjects, removeProject, renameProject, toggleProject } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/projects.js";
+import { cardHeight, holdsUp, placeQuestions, shownStatus, tooltipOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js";
 import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/reveal.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
@@ -198,16 +198,36 @@ function projectGroups(rows, state) {
   return { groups: out.groups.map((group) => ({ id: group.project.id, folded: group.folded, rows: group.rows.map((row) => row.space.id) })), projectOfRow: out.projectOfRow, headOfRow: out.headOfRow };
 }
 
-/** @param {unknown} published @param {readonly { title: string }[]} agents @param {boolean} dialogs */
-const needs = (published, agents, dialogs) =>
-  needsYou(published, /** @type {never} */ (agents), { dialogs, nameOf: (agent) => agent.title, since: () => undefined });
+/**
+ * @param {unknown} published
+ * @param {string[]} open
+ * @returns {{ sessions: [string, string[]][], ended: string[] }} the ids of each session's questions
+ */
+function placed(published, open) {
+  const out = placeQuestions(published, new Set(open));
+  return {
+    sessions: [...out.bySession].map(([address, asked]) => [address, asked.map((one) => one.id)]),
+    ended: out.ended.map((one) => one.id),
+  };
+}
+
+/** @param {unknown} published one question @param {string[]} open */
+function onlyOne(published, open) {
+  const out = placeQuestions([published], new Set(open));
+  return /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js").Question} */ (
+    out.ended[0] ?? [...out.bySession.values()][0]?.[0]
+  );
+}
 
 /** @type {FunctionTable} */
 export const coreFunctions = {
-  // needs-you.js
-  needsYou: needs,
-  needsYouIds: (/** @type {unknown} */ published, /** @type {{ title: string }[]} */ agents, /** @type {boolean} */ dialogs) =>
-    needs(published, agents, dialogs).map((need) => `${need.id}: ${need.under}`),
+  // questions.js
+  placeQuestions: placed,
+  question: onlyOne,
+  questionTooltip: (/** @type {unknown} */ published, /** @type {string[]} */ open) => tooltipOf(onlyOne(published, open)),
+  holdsUp,
+  shownStatus,
+  cardHeight: (/** @type {unknown} */ published) => cardHeight(onlyOne(published, [])),
 
   // settings.js
   parseDuration,
@@ -300,6 +320,7 @@ export const coreFunctions = {
   topSubStatus: (/** @type {string[]} */ words) => topSubStatus(words.map((status) => ({ t: /** @type {never} */ ({ address: status, status }), lines: [] })), new Map()),
   subagentRows: (/** @type {unknown} */ published, /** @type {string} */ address, /** @type {unknown} */ models) => subagentRows(published, address, models),
   modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
+  urgencyOf,
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
   agentSorts: () => AGENT_SORTS.map((sort) => sort.id),
   agentsSummary,

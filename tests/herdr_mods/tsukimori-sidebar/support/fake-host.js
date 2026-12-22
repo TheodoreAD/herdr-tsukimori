@@ -59,6 +59,8 @@ export function createFakeHost({ overrides = {} } = {}) {
   const orders = [];
   /** @type {string[]} */
   const watched = [];
+  /** @type {string[]} */
+  const closed = [];
 
   /** @type {Host} */
   const host = {
@@ -108,6 +110,9 @@ export function createFakeHost({ overrides = {} } = {}) {
     appHome: () => "/home/test/.config/herdr-app",
     readText: async (path) => world.files.get(path) ?? null,
     openOverlay: () => "overlay-1",
+    closeOverlay: (id) => {
+      closed.push(id);
+    },
     nextCommand: () => {
       const text = queued.shift();
       if (text !== undefined) return Promise.resolve(text);
@@ -152,6 +157,7 @@ export function createFakeHost({ overrides = {} } = {}) {
     warnings,
     orders,
     watched,
+    closed,
     runner,
     /**
      * Delivers a command to whoever is waiting in `nextCommand`, or to the next one that asks.

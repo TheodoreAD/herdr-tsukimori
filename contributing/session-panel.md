@@ -48,9 +48,9 @@ shape and no code was copied.
   only for what a mod cannot do itself (`stat`, a ranged read, a listing, `git`).
 - **Reading is bounded.** A mod's `readTextFile` stops at 1 MiB and `exec` cuts its output at 8 MiB
   with exit code 0 and no warning, so a transcript is read in pieces cut at the last newline, one
-  load parses at most 64 MiB (a huge first load is spread over polls) and a line over 6 MiB is an
-  error. The parse is kept in memory and written to the app's data folder at most every 15 s, so a
-  restart continues from the last offset.
+  load parses at most 64 MiB (a huge first load is spread over polls) and a line too long to read is
+  counted and stepped over. The parse is kept in memory and written to the app's data folder at most
+  every 15 s, so a restart continues from the last offset.
 - **Polling is paced** (`core/polling.js`): no sooner than every 5 s, doubling to 30 s while the
   answer is unchanged, and not at all while the panel is hidden. Git's facts are cached 10 s,
   toolchain versions 5 min, the newest status-line snapshot 30 s and the terminal-to-session mapping

@@ -3,9 +3,10 @@
 The verdicts the two rewritten mods were built from, kept because the rows that were **cut or not
 built, and why,** are what a later session would otherwise propose again. docs/herdr.md ("Tsukimori
 sidebar", "Tsukimori toolbar") says what the mods do now; this says what they deliberately do not.
-Recorded 2026-12-21, when plans/2026-12-21-herdr-rewrite-sidebar-and-tabs-keep-cut-add.md was
-retired. The verdicts were recommendations made while the user was away, and the rows marked **Ask**
-were never confirmed: none of them is built.
+Recorded 2026-12-21, before this repository existed: the patches it names (`better-sidebar-names`
+and the like) changed the upstream mods these two replaced, and are not here. The verdicts were
+recommendations made while the user was away, and the rows marked **Ask** were never confirmed: none
+of them is built.
 
 The user's decision behind them, 2026-12-21: "do the rewrite, let's own everything. we can invest a
 lot more effort into polish." Upstream's own AGENTS.md asks for a keep, cut and add list before

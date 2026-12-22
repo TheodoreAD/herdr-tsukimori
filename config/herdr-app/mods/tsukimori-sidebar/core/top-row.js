@@ -21,9 +21,9 @@ const BUTTON_GAP = 2;
 const WORDS = [40, 40, 44]; // Spaces, Recent, Waiting
 const GLYPHS = WORDS.length * GLYPH_BUTTON + (WORDS.length - 1) * BUTTON_GAP;
 /** The room the three views take with every word: 215. */
-export const ALL_WORDS = GLYPHS + WORDS.reduce((sum, word) => sum + WORD_GAP + word, 0);
+const ALL_WORDS = GLYPHS + WORDS.reduce((sum, word) => sum + WORD_GAP + word, 0);
 /** The same with the chosen view's word alone, the longest of them, so a choice never moves the views: 127. */
-export const ONE_WORD = GLYPHS + WORD_GAP + Math.max(...WORDS);
+const ONE_WORD = GLYPHS + WORD_GAP + Math.max(...WORDS);
 /** The rail's width: the second one is wide enough for macOS' window buttons. */
 const RAIL = 44;
 const MAC_RAIL = 76;

@@ -69,6 +69,13 @@ export const cases = [
   { name: "the listed status wins, still with done as idle", fn: "kidStatus", args: [{ address: "t2", status: "working" }, [["t2", "done"]]], expect: "idle" },
   { name: "the most urgent sub-agent state", fn: "topSubStatus", args: [["working", "blocked", "idle"]], expect: "blocked" },
   { name: "no sub-agents, no state", fn: "topSubStatus", args: [[]], expect: null },
+  {
+    name: "a session's subagents are three rows at most, and a count of the rest",
+    fn: "subagentRows",
+    args: [{ t1: [{ id: "a", name: "Look", model: "sonnet" }, { id: "b", name: "Read", model: "claude-haiku-5-5" }, { id: "c", name: "Try", model: null }, { id: "d", name: "Fix", model: "opus" }] }, "t1"],
+    expect: { rows: [{ id: "a", name: "Look", model: "Sonnet" }, { id: "b", name: "Read", model: "Haiku 5.5" }, { id: "c", name: "Try", model: "" }], more: 1 },
+  },
+  { name: "a session that runs no subagent has no rows", fn: "subagentRows", args: [{ t2: [] }, "t1"], expect: { rows: [], more: 0 } },
   { name: "a model is named by its family, version and effort", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6", effort: "high" } }, "t1"], expect: "Opus 5.6 on high" },
   { name: "a model's date is not its version", fn: "modelName", args: [{ t1: { model: "claude-sonnet-5-20261001", effort: null } }, "t1"], expect: "Sonnet 5" },
   { name: "a model of another shape is named as it is", fn: "modelName", args: [{ t1: { model: "gpt-6-sol", effort: "medium" } }, "t1"], expect: "gpt-6-sol on medium" },

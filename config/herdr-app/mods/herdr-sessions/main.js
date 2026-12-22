@@ -7,8 +7,8 @@
 // host.js builds; this file only schedules it and shows the result. Settings (the model, a namer
 // command, the state folder) are read from herdr-sessions.json in the app's folder.
 //
-// It also tells the other mods which model and effort the session in each terminal runs on, under the
-// shared key below, which the forest spirits show.
+// It also tells the other mods, under the shared keys below, which model and effort the session in each
+// terminal runs on, which the forest spirits show, and which subagents run in it.
 //
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
 // commands, and the dialog it opens, with props { dialog: true, text, title, restorable }.
@@ -34,8 +34,9 @@ import { createHost } from "./host.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
-const MODELS_EVERY_MS = 15_000;
+const AGENTS_EVERY_MS = 5_000;
 const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
+const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -96,8 +97,8 @@ export default class HerdrSessions extends View {
     });
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
-    cx.timer.every(MODELS_EVERY_MS, (cx) => this.publishModels(cx));
-    this.publishModels(cx);
+    cx.timer.every(AGENTS_EVERY_MS, (cx) => this.publishAgents(cx));
+    this.publishAgents(cx);
     this.offerOnce(cx);
     cx.spawn(async (cx) => {
       for (;;) {
@@ -148,19 +149,23 @@ export default class HerdrSessions extends View {
   }
 
   /**
-   * Tells the other mods what each agent runs on. Setting a shared value draws every mod again, so only a
+   * Tells the other mods what each agent runs on, and its subagents. Setting a shared value draws every mod again, so only a
    * change is told.
    * @param {Cx} cx
    */
-  publishModels(cx) {
+  publishAgents(cx) {
     if (this.reading) return;
     this.reading = true;
     cx.spawn(async () => {
       try {
-        const models = await (await this.commands).models(agents().map((agent) => agent.address));
-        if (JSON.stringify(models) !== JSON.stringify(shared(MODELS_KEY))) setShared(MODELS_KEY, models);
+        const told = await (await this.commands).agents(agents().map((agent) => agent.address));
+        for (const [key, value] of /** @type {const} */ ([
+          [MODELS_KEY, told.models],
+          [SUBAGENTS_KEY, told.subagents],
+        ]))
+          if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
       } catch (error) {
-        console.warn(`herdr-sessions: models: ${oneLine(error)}`);
+        console.warn(`herdr-sessions: agents: ${oneLine(error)}`);
       }
       this.reading = false;
     });

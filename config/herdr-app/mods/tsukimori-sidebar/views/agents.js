@@ -5,10 +5,19 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { formatAge, kidStatus, leadPane, modelName, rowName, topMember, topSubStatus } from "../core/agents.js";
+import {
+  formatAge,
+  kidStatus,
+  leadPane,
+  modelName,
+  rowName,
+  subagentRows,
+  topMember,
+  topSubStatus,
+} from "../core/agents.js";
 import { tabIconOf } from "../core/lists.js";
 import { subAgents } from "../core/terminals.js";
-import { AGENT_MODELS_KEY, MOD_ICONS_KEY, PANE_HEADS_KEY } from "../flows/keys.js";
+import { AGENT_MODELS_KEY, MOD_ICONS_KEY, PANE_HEADS_KEY, SUBAGENTS_KEY } from "../flows/keys.js";
 import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
@@ -18,6 +27,9 @@ import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark
 /** @import { SidebarModel } from "../flows/sidebar.js" */
 /** @import { createSidebar } from "../flows/sidebar.js" */
 /** @import { Puff } from "./puff.js" */
+
+/** A subagent's row is lower than a session's, so the two do not read as the same thing. */
+const SUBAGENT_HEIGHT = 18;
 
 /** What each way of gathering agents is called, in the order the sort buttons show them. */
 const SORT_LABELS = /** @type {const} */ ({
@@ -148,6 +160,7 @@ export class AgentsPanel {
       .children(this.rowEnd(agent, age, t));
     return [
       row,
+      ...this.subagents(agent, t),
       ...subAgents(beneath, agent.address).map(({ t: kid, lines }) =>
         nested(
           lines,
@@ -174,6 +187,44 @@ export class AgentsPanel {
           t,
         ),
       ),
+    ];
+  }
+
+  /**
+   * The subagents a session runs now: a dot and dim words, no spirit, logo, time or pin, because none of them
+   * is a session. A click shows the session they work for.
+   * @param {AgentFacts} agent
+   * @param {Theme} t
+   * @returns {Element[]}
+   */
+  subagents(agent, t) {
+    const { rows, more } = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address);
+    const line = (/** @type {string} */ id) =>
+      h_flex()
+        .id(id)
+        .h(SUBAGENT_HEIGHT)
+        .pl(18)
+        .pr(6)
+        .gap(6)
+        .items_center()
+        .rounded(6)
+        .cursor_pointer()
+        .text_size(TEXT.caption)
+        .text_color(t.dim)
+        .hover((s) => s.bg(t.hover))
+        .on_click((_event, cx) => {
+          this.show(agent);
+          cx.notify();
+        });
+    return [
+      ...rows.map(({ id, name, model }) =>
+        line(`subagent-${id}`)
+          .tooltip("A subagent of the session above, not a session of its own")
+          .child(div().flex_none().size(4).rounded(2).bg(t.working))
+          .child(div().flex_1().min_w(0).truncate().child(name))
+          .child(div().flex_none().child(model)),
+      ),
+      ...(more > 0 ? [line(`subagents-more-${agent.address}`).pl(28).child(`+${more} more`)] : []),
     ];
   }
 

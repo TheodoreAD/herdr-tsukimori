@@ -19,6 +19,9 @@ pytestmark = pytest.mark.skipif(shutil.which("herdr-app") is None, reason="herdr
 
 ANSWER_SECONDS = 30
 ATTEMPTS = 3
+# Killed checks that may still be going. Python warns about a process that is dropped while it runs, and this
+# suite makes a warning a failure, so they are kept.
+_killed: list[subprocess.Popen[bytes]] = []
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +44,10 @@ def _app_check(mod: Path, output: Path) -> tuple[int, str]:
     times on 2026-12-22, with other work running on the machine; the cause was not found, and the same check
     passes when started again). Even killed, such a process can take minutes to go. So a check that gives
     no answer is started again, and nothing waits for the dead one: its output goes to a file, because a
-    pipe would be held open until it is gone. An answer, good or bad, is never asked for twice."""
+    pipe would be held open until it is gone.
+
+    One answer is asked for again too: `interrupted`, a render cut off at about 50 ms of wall clock, which
+    a starved machine does to any mod. A mod that is too slow by itself is cut off every time."""
     for attempt in range(ATTEMPTS):
         said = output / f"check-{mod.name}-{attempt}.txt"
         with said.open("wb") as sink:
@@ -50,8 +56,11 @@ def _app_check(mod: Path, output: Path) -> tuple[int, str]:
             code = process.wait(timeout=ANSWER_SECONDS)
         except subprocess.TimeoutExpired:
             process.kill()
+            _killed.append(process)
             continue
-        return code, said.read_text(encoding="utf-8")
+        words = said.read_text(encoding="utf-8")
+        if not words.startswith("interrupted") or attempt == ATTEMPTS - 1:
+            return code, words
     pytest.fail(f"herdr-app check gave no answer in {ANSWER_SECONDS} s, {ATTEMPTS} times")
 
 

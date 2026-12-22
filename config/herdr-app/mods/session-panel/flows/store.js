@@ -58,7 +58,8 @@ export function keepState(store, id, state) {
 }
 
 /**
- * The answer made by `make`, kept for `ttlMs`. A call that throws keeps nothing.
+ * The answer made by `make`, kept for `ttlMs`, and shared by those who ask while it is being made. A call that
+ * throws keeps nothing.
  * @template T
  * @param {Store} store
  * @param {number} now epoch milliseconds
@@ -69,8 +70,16 @@ export function keepState(store, id, state) {
  */
 export async function remembered(store, now, key, ttlMs, make) {
   const kept = store.memo.get(key);
-  if (kept !== undefined && now - kept.at < ttlMs) return /** @type {T} */ (kept.value);
-  const value = await make();
-  store.memo.set(key, { at: now, value });
-  return value;
+  if (kept !== undefined && now - kept.at < ttlMs) return /** @type {Promise<T>} */ (kept.value);
+  // Kept before it is done, so that a second caller waits for it. One that never settles (a script the engine
+  // ended) is replaced when its time is over.
+  const value = make();
+  const mine = { at: now, value };
+  store.memo.set(key, mine);
+  try {
+    return await value;
+  } catch (error) {
+    if (store.memo.get(key) === mine) store.memo.delete(key);
+    throw error;
+  }
 }

@@ -1,8 +1,9 @@
 // Tsukimori sidebar: the spaces and agents lists in one block (`lists`), either alone (`spaces`, `agents`),
 // a footer and the button that hides the right panel. A layout places one copy per block, and `view` in
-// its props picks which part; `question` is the popup with the whole of one question, which the lists open. It replaces the upstream Better Sidebar and the three patches this setup
-// laid over it. Everything it decides is in core/ (pure, tested on Node and QuickJS) and flows/ (against a
-// Host); host.js is the one file that imports Herdr, and views/ only draw.
+// its props picks which part; `question` is the popup with the whole of one question, which the lists open.
+// It replaces the upstream Better Sidebar and the three patches this setup laid over it. Everything it
+// decides is in core/ (pure, tested on Node and QuickJS) and flows/ (against a Host); host.js is the one
+// file that imports Herdr, and views/ only draw.
 
 import { View } from "gpui-kit";
 import { createHost } from "./host.js";

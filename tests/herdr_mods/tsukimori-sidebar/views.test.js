@@ -478,20 +478,20 @@ test("a session with open questions has a pill where its age was, which leaves t
   const { render, tick, fake, world } = await asking(t, [question("a"), question("b")]);
   await tick();
   const pill = byId(render(), "asks-t1");
-  assert.equal(textOf(pill ?? ""), "2 questions");
-  assert.equal(pill?.tooltip, "Show the questions");
+  assert.equal(textOf(pill ?? ""), "? 2");
+  assert.equal(pill?.tooltip, "2 questions for you: click to show");
   assert.deepEqual(called(pill, "text_color"), ["#blocked"]);
   assert.doesNotMatch(textOf(byId(render(), "agent-t1") ?? ""), /<1m/u);
   const press = click(world.cx);
   fire(pill, "on_click", {}, press.cx);
   assert.ok(press.kept.stopped);
   assert.deepEqual(fake.ran, []);
-  assert.equal(byId(render(), "asks-t1")?.tooltip, "Hide the questions");
+  assert.equal(byId(render(), "asks-t1")?.tooltip, "2 questions for you: click to hide");
 });
 
 test("a pinned session keeps its pin beside the pill", async (t) => {
   const { render } = await asking(t, [question("a")], [agent("t1", { pinned: true })]);
-  assert.equal(textOf(byId(render(), "asks-t1") ?? ""), "1 question");
+  assert.equal(textOf(byId(render(), "asks-t1") ?? ""), "? 1");
   assert.ok(byId(render(), "pin-t1"));
 });
 

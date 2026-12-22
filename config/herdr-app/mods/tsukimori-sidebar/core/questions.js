@@ -29,9 +29,14 @@ import { isRecord, textOrNull, uniqueStrings } from "./json.js";
 export const CARD_WIDTH = 380;
 const CARD_MIN_HEIGHT = 140;
 const CARD_MAX_HEIGHT = 520;
-/** About what a line of the card holds and how high it is: an estimate, and the card scrolls when it is short. */
+/** What the card is made of, in px. */
+export const CARD_PADDING = 14;
+export const CARD_GAP = 8;
+export const CHOICE_GAP = 3;
+export const BUTTON_PADDING = 5;
+/** How high a line of the card is, and about how many characters it holds; the card scrolls when that is wrong. */
+const LINE_HEIGHT = 20;
 const LINE_CHARS = 52;
-const LINE_HEIGHT = 18;
 
 /**
  * @param {unknown} asked one question, as herdr-sessions published it
@@ -132,21 +137,27 @@ export function tooltipOf(question) {
 
 /**
  * @param {Question} question
- * @returns {number} the height to open its card with, in px
+ * @returns {number} the height to open its card with, in px: what views/question-card.js draws, line by line
  */
 export function cardHeight(question) {
-  const { blocks, otherwise, file, from } = question;
+  const { title, text, blocks, otherwise, file, from } = question;
+  const lines = (/** @type {string} */ words) => Math.max(1, Math.ceil(words.length / LINE_CHARS));
+  const choices = choiceLines(question);
   const paragraphs = [
-    question.title,
-    question.text,
-    ...choiceLines(question),
-    blocks,
-    otherwise,
-    file,
-    from,
-    question.address === null ? endedNote(question) : null,
-  ].filter((line) => line !== null);
-  const lines = paragraphs.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / LINE_CHARS)), 0);
-  // Padding, the gaps between the blocks, and the button.
-  return Math.min(CARD_MAX_HEIGHT, Math.max(CARD_MIN_HEIGHT, 90 + lines * LINE_HEIGHT));
+    ...(title === null ? [] : [title]),
+    text,
+    ...(blocks === null ? [] : [`Holds up: ${blocks}`]),
+    ...(otherwise === null ? [] : [`Without an answer: ${otherwise}`]),
+    ...(file === null ? [] : [`Details: ${file}`]),
+    `Asked by ${from}, 10m ago`,
+    // The button is a line with its own padding.
+    question.address === null ? endedNote(question) : "Go to the session",
+  ];
+  const height =
+    2 * CARD_PADDING +
+    paragraphs.reduce((sum, words) => sum + lines(words) * LINE_HEIGHT + CARD_GAP, 0) +
+    choices.reduce((sum, words) => sum + lines(words) * LINE_HEIGHT + CHOICE_GAP, 0) +
+    (choices.length > 0 ? CARD_GAP : 0) +
+    2 * BUTTON_PADDING;
+  return Math.min(CARD_MAX_HEIGHT, Math.max(CARD_MIN_HEIGHT, height));
 }

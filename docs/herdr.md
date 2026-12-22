@@ -522,14 +522,14 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   tooltip. They have no pin, and a click shows the session, because a subagent is no session. At
   most three show, then "+N more". They need the herdr-sessions mod, which looks every 5 seconds.
 - **Questions** an agent put on your list belong to the session that asked. While it has open ones,
-  its row shows `1 question` or `N questions` where its age was, in the colour of a blocked agent; a
-  pinned agent keeps its pin beside it. Click that to show or hide them: a bulleted row for each
-  hangs from the session, before its subagents, with its title (or the question itself) and its age.
-  The bullet has the blocked colour when the question holds up work. A session that is idle or done
-  with such a question shows the blocked creature, and by priority it is among those that need you.
-  The tooltip has the whole question, and a click opens it on a card: what it holds up, the choices
-  with the recommended one marked, what happens without an answer, where the details are, who asked
-  and when, and **Go to the session**. Escape closes the card.
+  its row shows `?` and their number where its age was, in the colour of a blocked agent; a pinned
+  agent keeps its pin beside it. Click that to show or hide them: a bulleted row for each hangs from
+  the session, before its subagents, with its title (or the question itself) and its age. The bullet
+  has the blocked colour when the question holds up work. A session that is idle or done with such a
+  question shows the blocked creature, and by priority it is among those that need you. The tooltip
+  has the whole question, and a click opens it on a card: what it holds up, the choices with the
+  recommended one marked, what happens without an answer, where the details are, who asked and when,
+  and **Go to the session**. Escape closes the card.
 - **A question outlives its session.** Those whose session is not on screen sit under **Asked by
   ended sessions**, folded, at the top of the Spaces and Agents lists; answer one in any session by
   the number on its card. A folded project, machine or agents heading says how many questions are

@@ -37,6 +37,6 @@ export const cases = [
   { name: "so does a done one", fn: "shownStatus", args: ["done", [holding]], expect: "blocked" },
   { name: "a working one stays working", fn: "shownStatus", args: ["working", [holding]], expect: "working" },
   { name: "a question that holds up nothing changes nothing", fn: "shownStatus", args: ["idle", [question]], expect: "idle" },
-  { name: "a short question opens a card of the least height", fn: "cardHeight", args: [{ id: "a", text: "Go?" }], expect: 144 },
+  { name: "a short question opens a card of the least height", fn: "cardHeight", args: [{ id: "a", text: "Go?" }], expect: 140 },
   { name: "a very long one opens at the most, and scrolls", fn: "cardHeight", args: [{ id: "a", text: "word ".repeat(600) }], expect: 520 },
 ];

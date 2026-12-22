@@ -5,7 +5,15 @@ import { v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { formatAge } from "../core/agents.js";
 import { isRecord, textOrNull } from "../core/json.js";
-import { choiceLines, endedNote, placeQuestions } from "../core/questions.js";
+import {
+  BUTTON_PADDING,
+  CARD_GAP,
+  CARD_PADDING,
+  CHOICE_GAP,
+  choiceLines,
+  endedNote,
+  placeQuestions,
+} from "../core/questions.js";
 import { showSession, targetOf } from "../flows/show.js";
 import { TEXT } from "./ui.js";
 
@@ -47,8 +55,8 @@ export class QuestionCard {
       .id("question-card")
       .size_full()
       .min_h(0)
-      .p(14)
-      .gap(8)
+      .p(CARD_PADDING)
+      .gap(CARD_GAP)
       .overflow_y_scroll()
       .bg(t.popover)
       .text_size(TEXT.body)
@@ -70,7 +78,7 @@ export class QuestionCard {
       card.child(
         v_flex()
           .flex_none()
-          .gap(3)
+          .gap(CHOICE_GAP)
           .children(choices.map((choice) => line().child(choice))),
       );
     }
@@ -84,7 +92,7 @@ export class QuestionCard {
         .id("question-go")
         .flex_none()
         .px(10)
-        .py(5)
+        .py(BUTTON_PADDING)
         .rounded(6)
         .flex()
         .justify_center()

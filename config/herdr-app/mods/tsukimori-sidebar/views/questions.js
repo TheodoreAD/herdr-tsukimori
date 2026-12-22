@@ -42,13 +42,13 @@ export function questionPill({ address, count, unfolded, onClick, theme }) {
     .bg(theme.hover)
     .text_size(TEXT.caption)
     .text_color(theme.blocked ?? theme.muted)
-    .tooltip(unfolded ? "Hide the questions" : "Show the questions")
+    .tooltip(`${many(count)} for you: click to ${unfolded ? "hide" : "show"}`)
     .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
     .on_click((_event, cx) => {
       cx.stop_propagation();
       onClick(cx);
     })
-    .child(many(count));
+    .child(`? ${count}`);
 }
 
 /**
@@ -92,7 +92,12 @@ export function questionRow({ question, now, onClick, theme }) {
         .text_size(TEXT.caption)
         .text_color(theme.dim)
         .child(question.at === null ? "" : formatAge(now - question.at)),
-    );
+    )
+    .child(
+      div()
+        .size(ROW_HEIGHT - 4)
+        .flex_none(),
+    ); // the logo's column, so the ages line up down the list
 }
 
 /**

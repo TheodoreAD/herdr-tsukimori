@@ -64,55 +64,6 @@ export function planMoves(order, target) {
 }
 
 /**
- * @param {string} repo a checkout's `repo` key, `JSON.stringify([machine, common dir])`
- * @returns {string} the repository's folder name
- */
-function repoFolderName(repo) {
-  const [, dir] = /** @type {[string | null, string]} */ (JSON.parse(repo));
-  return (
-    dir
-      .replace(/\/\.git\/?$/u, "")
-      .split("/")
-      .pop() ?? ""
-  );
-}
-
-/**
- * Which main space each space belongs to, for the agents list's "grouped by main space": the open main
- * checkout of the repository, else the repository's folder name.
- * @param {readonly { id: string, name: string, git: CheckoutInfo | null }[]} spaces
- * @returns {Record<string, { key: string, label: string }>}
- */
-export function spaceParents(spaces) {
-  const known = spaces.filter((space) => space.git !== null);
-  /** @type {Record<string, { key: string, label: string }>} */
-  const parents = {};
-  for (const space of known) {
-    const git = space.git;
-    if (git === null) continue;
-    const main = known.find((other) => other.git?.repo === git.repo && other.git?.linked === false);
-    parents[space.id] = { key: git.repo, label: main?.name || repoFolderName(git.repo) };
-  }
-  return parents;
-}
-
-/**
- * @param {unknown} value shared state holding what `spaceParents` published
- * @returns {Record<string, { key: string, label: string }>} the entries that are well formed
- */
-export function readParents(value) {
-  /** @type {Record<string, { key: string, label: string }>} */
-  const found = {};
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return found;
-  for (const [id, parent] of Object.entries(value)) {
-    if (typeof parent !== "object" || parent === null) continue;
-    const { key, label } = /** @type {{ key?: unknown, label?: unknown }} */ (parent);
-    if (typeof key === "string" && typeof label === "string") found[id] = { key, label };
-  }
-  return found;
-}
-
-/**
  * @param {readonly { space: { id: string }, tree: string | null }[]} rows in nested order
  * @returns {string[][]} the ids of each main space with its worktrees, the main space first
  */

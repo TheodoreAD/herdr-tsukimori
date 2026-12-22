@@ -4,7 +4,7 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
+import { anyoneWaits, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, parseCheckout, placeKey, spaceFolder, splitPlaceKey } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/colours.js";
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
@@ -21,12 +21,14 @@ import { addProject, assignSpace, groupByProject, nameProblem, projectOf, readPr
 import { cardHeight, holdsUp, placeQuestions, shownStatus, tooltipOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js";
 import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/reveal.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
-import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
+import { readChanges, sinceOf, sortRows, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
 import { dropPlan, isDrag, moveEntries, moveOffer, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
 import { readRequest } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/requests.js";
-import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
-import { menuAnchor, readTab, rowPlan, sidebarToggle } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
+import { groupOrder, nestRows, planMoves } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { menuAnchor, rowPlan, sidebarToggle, viewWords } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
+
+import { takenOver, viewOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/view.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 
@@ -46,12 +48,12 @@ function orError(run) {
 
 /**
  * @param {unknown} raw
- * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, spacesSort: string, agentsSort: string } | { issues: readonly string[] }}
+ * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, view: string, notices: readonly string[] } | { issues: readonly string[] }}
  */
 function settingsOrIssues(raw) {
   try {
-    const { pullRequests, agentName, gitRetryMs, spacesSort, agentsSort } = loadSettings(raw);
-    return { pullRequests, agentName, gitRetryMs, spacesSort, agentsSort };
+    const { pullRequests, agentName, gitRetryMs, view, notices } = loadSettings(raw);
+    return { pullRequests, agentName, gitRetryMs, view, notices };
   } catch (error) {
     if (error instanceof ConfigurationError) return { issues: error.issues };
     throw error;
@@ -138,7 +140,7 @@ function agentsSummary(input) {
   const { terminals = [], ...rest } = input;
   const view = buildAgentsView({ ...rest, children: liveChildren(parseTerminals(terminals)) });
   return {
-    count: view.count,
+    count: view.model.length,
     list: view.list.map((agent) => agent.address),
     groups: view.groups.map((group) => ({ id: group.id, label: group.label, status: group.status, members: group.members.map((agent) => agent.address) })),
     labels: Object.fromEntries(view.model.map((agent) => [agent.address, view.label(agent)])),
@@ -287,7 +289,6 @@ export const coreFunctions = {
   nestIds,
   nestDetail,
   planMoves,
-  spaceParents,
   groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto, /** @type {"before" | "after"} */ side) =>
     groupOrder(
       rows.map((row) => ({ space: { id: row.id }, tree: row.tree })),
@@ -306,8 +307,14 @@ export const coreFunctions = {
   readRequest,
   readRequests: (/** @type {unknown[]} */ values, /** @type {number} */ now) => values.map((value) => readRequest(value, now)),
 
+  // view.js, and what the top row asks of the agents
+  takenOver,
+  viewOf,
+  viewWords,
+  anyoneWaits: (/** @type {never} */ agents, /** @type {readonly unknown[]} */ terminals, /** @type {string[]} */ asking) =>
+    anyoneWaits({ agents, children: liveChildren(parseTerminals(terminals)), asking: new Set(asking) }),
+
   // sorting.js
-  spaceSortOf: (/** @type {unknown} */ id, /** @type {"manual" | "recent"} */ fallback) => spaceSortOf(id, fallback).id,
   stampChanges,
   readChanges,
   sinceOf,
@@ -348,7 +355,6 @@ export const coreFunctions = {
   modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
   urgencyOf,
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
-  agentSorts: () => AGENT_SORTS.map((sort) => sort.id),
   agentsSummary,
   stampAgentChanges,
 
@@ -371,7 +377,6 @@ export const coreFunctions = {
   findPanel,
   pixelSize,
   hasView,
-  readTab,
   rowPlan,
   sidebarToggle,
   menuAnchor,

@@ -3,24 +3,8 @@
 // the worktrees still beneath it; for Recent the group goes by the latest change in any of its spaces.
 // Ties keep Herdr's order.
 
-export const SPACE_SORTS = /** @type {const} */ ([
-  { id: "manual", label: "My order (drag to change)" },
-  { id: "recent", label: "Latest activity first" },
-]);
-
 /** What counts as 30 days, in ms: how long a vanished tab's stamp is kept. */
 const KEEP_MS = 30 * 86_400_000;
-
-/**
- * @param {unknown} id what was chosen, from shared state
- * @param {"manual" | "recent"} fallback
- * @returns {(typeof SPACE_SORTS)[number]} the sort named, else the fallback's
- */
-export function spaceSortOf(id, fallback) {
-  return (
-    SPACE_SORTS.find((sort) => sort.id === id) ?? SPACE_SORTS.find((sort) => sort.id === fallback) ?? SPACE_SORTS[0]
-  );
-}
 
 /** @typedef {Readonly<Record<string, { s: string | null, at: number }>>} Changes each tab's last state and when it changed, ms */
 

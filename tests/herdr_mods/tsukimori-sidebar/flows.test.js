@@ -335,19 +335,21 @@ test("projects the upstream mod made are read, and later changes go to this mod'
   assert.deepEqual(fake.world.shared.get("better-sidebar.projects"), { projects: [{ id: "p1", name: "Work" }], assigned: [], folded: [] });
 });
 
-test("every space gets a colour published for Herdr's own menus, and the main space of each is published for the agents list", async () => {
+test("every space gets a colour published for Herdr's own menus", async () => {
   const world = setup();
   await warm(world);
   assert.deepEqual(world.fake.world.shared.get("space.colors"), { api: "ansi6" });
-  assert.deepEqual(Object.keys(/** @type {object} */ (world.fake.world.shared.get("tsukimori-sidebar.space-parents"))), ["api"]);
 });
 
-test("the chosen sorts are read from shared state, with the setting as the default", () => {
+test("the view on show orders the spaces: by activity for Recent alone", () => {
   const fake = createFakeHost();
-  const sidebar = createSidebar(fake.host, { ...DEFAULT_SETTINGS, spacesSort: "recent" });
-  assert.equal(sidebar.build().spacesSort, "recent");
-  fake.world.shared.set("tsukimori-sidebar.spaces-sort", "manual");
-  assert.equal(sidebar.build().spacesSort, "manual");
+  const sidebar = createSidebar(fake.host, { ...DEFAULT_SETTINGS, view: "recent" });
+  const shown = () => [sidebar.build().view, sidebar.build().spacesSort];
+  assert.deepEqual(shown(), ["recent", "recent"]);
+  fake.world.shared.set("tsukimori-sidebar.view", "spaces");
+  assert.deepEqual(shown(), ["spaces", "manual"]);
+  fake.world.shared.set("tsukimori-sidebar.view", "waiting");
+  assert.deepEqual(shown(), ["waiting", "manual"]);
 });
 
 // ---- settings
@@ -372,6 +374,13 @@ test("a bad value gives the defaults and names every problem in the log", async 
   fake.world.files.set(SETTINGS_PATH, JSON.stringify({ settings: { pullRequests: "yes", agentName: "nope" } }));
   assert.deepEqual(await readSettings(fake.host), DEFAULT_SETTINGS);
   assert.match(fake.warnings.join("\n"), /pullRequests[\s\S]*agentName/u);
+});
+
+test("the old order of the agents is named in the log, and the other settings still apply", async () => {
+  const fake = createFakeHost();
+  fake.world.files.set(SETTINGS_PATH, JSON.stringify({ settings: { pullRequests: false, sort: { agents: "space" } } }));
+  assert.equal((await readSettings(fake.host)).pullRequests, false);
+  assert.match(fake.warnings.join("\n"), /sort\.agents.*gone/u);
 });
 
 test("a file that is not JSON gives the defaults", async () => {

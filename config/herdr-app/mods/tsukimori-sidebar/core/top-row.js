@@ -1,5 +1,5 @@
-// The top of the sidebar: which of its parts fit on one row, what the fold button does, and where its menu
-// opens. Widths are the layout's px (the same a mod writes), and are estimates of the text where they say
+// The top of the sidebar: which of its parts fit on one row, what the fold button does, and where a popup
+// opens under a button. Widths are the layout's px (the same a mod writes), and are estimates of the text where they say
 // how much room the parts need: a mod cannot ask an element how wide it came out.
 
 /** The sidebar's width when the layout gives none. */
@@ -10,13 +10,25 @@ export const RAIL_BELOW = 160;
 export const LIGHTS_INSET = 76;
 /** The row's padding where nothing covers it, on each side. */
 export const EDGE = 6;
-/** The room the fold button, both tabs, the menu and the + take with their gaps: the estimate that 220 px holds. */
-export const ROW_PARTS = 202;
+/** The fold button and the gap after it. */
+const FOLD_PARTS = 22 + 4;
+/** A view's button without its word: 6 of padding on each side and a 13 px glyph. */
+const GLYPH_BUTTON = 6 + 13 + 6;
+/** Between a glyph and its word, and between two buttons. */
+const WORD_GAP = 4;
+const BUTTON_GAP = 2;
+/** Each word in 11.5 px medium, a guess of about 0.56 em a letter, rounded up. */
+const WORDS = [40, 40, 44]; // Spaces, Recent, Waiting
+const GLYPHS = WORDS.length * GLYPH_BUTTON + (WORDS.length - 1) * BUTTON_GAP;
+/** The room the three views take with every word: 215. */
+const ALL_WORDS = GLYPHS + WORDS.reduce((sum, word) => sum + WORD_GAP + word, 0);
+/** The same with the chosen view's word alone, the longest of them, so a choice never moves the views: 127. */
+const ONE_WORD = GLYPHS + WORD_GAP + Math.max(...WORDS);
 /** The rail's width: the second one is wide enough for macOS' window buttons. */
 const RAIL = 44;
 const MAC_RAIL = 76;
 
-/** @typedef {"spaces" | "agents"} Tab */
+/** @typedef {"words" | "chosen"} Words whether every view says its word, or the chosen one alone */
 
 /**
  * @typedef {object} RowWindow what `window()` says, less what the row does not read
@@ -29,16 +41,16 @@ const MAC_RAIL = 76;
  * @typedef {object} RowPlan
  * @property {boolean} rail
  * @property {number} inset the row's left padding
- * @property {boolean} tabs whether the tabs are on the top row
+ * @property {Words | null} views the views on the top row, null when they are not on it
  * @property {boolean} toggle whether the fold button is on the top row
- * @property {"tabs" | "toggle" | null} under what the top row has no room for, which the lists draw under it
+ * @property {"views" | "toggle" | null} under what the top row has no room for, which the lists draw under it
  */
 
 /**
- * @param {unknown} value the saved tab, whatever it is
- * @returns {Tab} "spaces" for anything else, the Projects tab that was among it too
+ * @param {number} room
+ * @returns {Words} what a row of this room for the views says; a word is never cut
  */
-export const readTab = (value) => (value === "agents" ? "agents" : "spaces");
+export const viewWords = (room) => (room >= ALL_WORDS ? "words" : "chosen");
 
 /**
  * The top row is a block of one fixed height, so what does not fit beside macOS' window buttons goes under
@@ -51,11 +63,12 @@ export function rowPlan(width, win) {
   const lights = win?.platform === "macos" && win.titlebar !== "system" && win.fullscreen !== true;
   if (width < RAIL_BELOW) {
     // The window buttons fill the mac rail's row.
-    return { rail: true, inset: 0, tabs: false, toggle: !lights, under: lights ? "toggle" : null };
+    return { rail: true, inset: 0, views: null, toggle: !lights, under: lights ? "toggle" : null };
   }
   const inset = lights ? LIGHTS_INSET : EDGE;
-  const tabs = width - inset - EDGE >= ROW_PARTS;
-  return { rail: false, inset, tabs, toggle: true, under: tabs ? null : "tabs" };
+  const room = width - inset - EDGE - FOLD_PARTS;
+  const views = room >= ONE_WORD ? viewWords(room) : null;
+  return { rail: false, inset, views, toggle: true, under: views === null ? "views" : null };
 }
 
 /**

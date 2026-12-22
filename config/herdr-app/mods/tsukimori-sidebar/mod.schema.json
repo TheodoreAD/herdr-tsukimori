@@ -54,21 +54,27 @@
             }
           }
         },
+        "view": {
+          "title": "Where the list starts",
+          "description": "Spaces in your own order, spaces with the latest activity first, or agents by who needs you. A view picked on the sidebar wins over this.",
+          "enum": ["spaces", "recent", "waiting"],
+          "default": "spaces"
+        },
         "sort": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "spaces": {
               "title": "Spaces: where the order starts",
-              "description": "The choice made in the sidebar's menu wins over this once it has been made.",
+              "description": "From before there were views: \"recent\" starts the list on \"recent\" when \"view\" is not set.",
               "enum": ["manual", "recent"],
               "default": "manual"
             },
             "agents": {
-              "title": "Agents: where the grouping starts",
-              "description": "The choice made in the sidebar's menu wins over this once it has been made.",
-              "enum": ["priority", "space", "main-space", "project"],
-              "default": "priority"
+              "title": "Agents: no longer used",
+              "description": "The orders it named are gone: agents are listed by who needs you. The app's log says so while it is set.",
+              "type": "string",
+              "deprecated": true
             }
           }
         }

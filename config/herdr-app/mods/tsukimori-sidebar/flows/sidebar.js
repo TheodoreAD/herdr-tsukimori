@@ -1,10 +1,10 @@
 // The sidebar's state and what it shows: one object per window, asked by the views. `tick` is the only
 // thing that reads the world and starts work (git, PRs, machines); `build` turns what is known into the
 // model the views draw, with no side effects, so a view can call it on every draw. Everything that changes
-// something (a sort, a fold, a project) goes through a method here, so the views hold no state of their own
+// something (a fold, a project) goes through a method here, so the views hold no state of their own
 // that another view would need.
 
-import { agentSortOf, buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
+import { buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, spaceFolder } from "../core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../core/colours.js";
 import { parseJson } from "../core/json.js";
@@ -22,28 +22,24 @@ import {
   toggleProject,
   unfoldProject,
 } from "../core/projects.js";
-import { holdsUp, placeQuestions } from "../core/questions.js";
-import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../core/sorting.js";
-import { liveChildren, parseTerminals, subAgents } from "../core/terminals.js";
-import { nestRows, planMoves, readParents, spaceParents } from "../core/worktrees.js";
+import { readChanges, sinceOf, sortRows, stampChanges } from "../core/sorting.js";
+import { nestRows, planMoves } from "../core/worktrees.js";
 import { createForges } from "./forge.js";
 import { createGitReader } from "./git.js";
 import {
   AGENT_CHANGES_KEY,
   AGENT_ORDER_KEY,
-  AGENTS_SORT_KEY,
   CHANGES_KEY,
   COLOURS_KEY,
   FOLDED_MACHINES_KEY,
   OLD_AGENT_CHANGES_KEY,
-  PARENTS_KEY,
   PROJECTS_KEY,
-  QUESTIONS_KEY,
-  SPACES_SORT_KEY,
   UPSTREAM_PROJECTS_KEY,
 } from "./keys.js";
 import { createMachines } from "./machines.js";
 import { createPrRefresher } from "./pr-refresh.js";
+import { readSessions } from "./sessions.js";
+import { currentView } from "./view.js";
 
 /** @import { AgentsView } from "../core/agents.js" */
 /** @import { CheckoutInfo } from "../core/checkouts.js" */
@@ -54,6 +50,7 @@ import { createPrRefresher } from "./pr-refresh.js";
 /** @import { Settings } from "../core/settings.js" */
 /** @import { TabsPlan } from "../core/lists.js" */
 /** @import { Changes } from "../core/sorting.js" */
+/** @import { View } from "../core/view.js" */
 /** @import { Host, HostSpace, Runner } from "./host-type.js" */
 
 /**
@@ -84,7 +81,8 @@ import { createPrRefresher } from "./pr-refresh.js";
  * @property {PlacedQuestions} questions
  * @property {TabsPlan} plan
  * @property {string[]} order the agents' addresses in next-agent's order
- * @property {"manual" | "recent"} spacesSort
+ * @property {View} view the view on show
+ * @property {"manual" | "recent"} spacesSort the spaces' order: by activity only while "recent" is on show
  * @property {ProjectState} projectState
  * @property {string | null} shownTab the tab the focused terminal is in
  * @property {(space: HostSpace) => boolean} quiet
@@ -111,11 +109,6 @@ export function createSidebar(host, initial) {
   /** @type {string[] | null} */
   let frozen = null;
   let shortcut = "Ctrl";
-
-  /** @returns {"manual" | "recent"} */
-  const spacesSortId = () => spaceSortOf(host.shared(SPACES_SORT_KEY), settings.spacesSort).id;
-  /** @returns {string} */
-  const agentsSortId = () => agentSortOf(host.shared(AGENTS_SORT_KEY), settings.agentsSort).id;
 
   /** @param {string | null} text @returns {string[]} */
   function readNames(text) {
@@ -218,10 +211,6 @@ export function createSidebar(host, initial) {
       const dealt = dealColours(readColours(host.shared(COLOURS_KEY)), spaces);
       if (dealt.changed) host.setShared(COLOURS_KEY, dealt.colours);
 
-      const rows = describe(spaces);
-      const parents = spaceParents(rows.map((row) => ({ id: row.space.id, name: row.name, git: row.git })));
-      if (JSON.stringify(parents) !== JSON.stringify(readParents(host.shared(PARENTS_KEY))))
-        host.setShared(PARENTS_KEY, parents);
       setProjects(
         reconcileProjects(
           projects,
@@ -236,7 +225,8 @@ export function createSidebar(host, initial) {
     build() {
       const spaces = host.spaces();
       const panes = host.panes();
-      const mode = spacesSortId();
+      const view = currentView(host, settings.view);
+      const mode = view === "recent" ? "recent" : "manual";
       const described = describe(spaces);
       const sorted = sortRows(described, { mode, changes, pressed, frozen });
       frozen = sorted.frozen;
@@ -253,25 +243,14 @@ export function createSidebar(host, initial) {
       });
       const local = groups.find((group) => group.machine === null)?.rows ?? [];
       const cut = groupByProject(local, projects);
-      const parents = readParents(host.shared(PARENTS_KEY));
-      const listed = host.agents();
-      const children = liveChildren(parseTerminals(host.terminals()));
-      // A session is on screen when it has a row: its own, or one beneath the agent that started it.
-      const onScreen = listed.flatMap((agent) => [
-        agent.address,
-        ...subAgents(children, agent.address).map((sub) => sub.t.address),
-      ]);
-      const questions = placeQuestions(host.shared(QUESTIONS_KEY), new Set(onScreen));
+      const { listed, children, questions, asking } = readSessions(host);
       const agents = buildAgentsView({
         agents: listed,
         children,
-        asking: new Set([...questions.bySession].filter(([, asked]) => holdsUp(asked)).map(([address]) => address)),
+        asking,
         spaces,
         panes,
-        sort: agentsSortId(),
         changes: agentChanges,
-        parents,
-        projects,
       });
       const plan = planSpacesTab(agents);
       // The order the rows are drawn in, which is the order next-agent follows: projects, when there are some.
@@ -288,6 +267,7 @@ export function createSidebar(host, initial) {
         questions,
         plan,
         order: agentOrder(drawn, plan),
+        view,
         spacesSort: mode,
         projectState: projects,
         shownTab: focus?.tab ?? null,

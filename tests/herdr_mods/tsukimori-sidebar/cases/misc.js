@@ -1,4 +1,4 @@
-// Cases for the Spaces tab's tree, space colours and the layout lookups. No Node imports.
+// Cases for the spaces list's tree, space colours and the layout lookups. No Node imports.
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
 
@@ -89,15 +89,17 @@ export const cases = [
   { name: "a placed view of a mod", fn: "hasView", args: [{ id: "root", children: [{ id: "a", content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: true },
   { name: "a hidden block places nothing", fn: "hasView", args: [{ id: "root", children: [{ id: "a", hidden: true, content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: false },
   { name: "another view of the mod is not it", fn: "hasView", args: [{ content: { mod: "m", props: { view: "lists" } } }, "m", "top"], expect: false },
-  { name: "the saved Projects tab is Spaces now", fn: "readTab", args: ["projects"], expect: "spaces" },
-  { name: "the default width holds the whole row", fn: "rowPlan", args: [268, { platform: "windows" }], expect: { rail: false, inset: 6, tabs: true, toggle: true, under: null } },
-  { name: "so does 220 px", fn: "rowPlan", args: [220, { platform: "linux" }], expect: { rail: false, inset: 6, tabs: true, toggle: true, under: null } },
-  { name: "narrower, the tabs go under", fn: "rowPlan", args: [200, null], expect: { rail: false, inset: 6, tabs: false, toggle: true, under: "tabs" } },
-  { name: "beside macOS' window buttons the tabs go under", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, tabs: false, toggle: true, under: "tabs" } },
-  { name: "a wide sidebar holds them beside the buttons", fn: "rowPlan", args: [300, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, tabs: true, toggle: true, under: null } },
-  { name: "in fullscreen macOS covers nothing", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none", fullscreen: true }], expect: { rail: false, inset: 6, tabs: true, toggle: true, under: null } },
-  { name: "a rail is the fold button", fn: "rowPlan", args: [44, { platform: "windows" }], expect: { rail: true, inset: 0, tabs: false, toggle: true, under: null } },
-  { name: "the mac rail has it under the window buttons", fn: "rowPlan", args: [76, { platform: "macos", titlebar: "none" }], expect: { rail: true, inset: 0, tabs: false, toggle: false, under: "toggle" } },
+  { name: "the default width holds every word", fn: "rowPlan", args: [268, { platform: "windows" }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "so does 253 px", fn: "rowPlan", args: [253, { platform: "linux" }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "narrower, only the chosen view says its word", fn: "rowPlan", args: [252, null], expect: { rail: false, inset: 6, views: "chosen", toggle: true, under: null } },
+  { name: "down to where that fits too", fn: "rowPlan", args: [165, null], expect: { rail: false, inset: 6, views: "chosen", toggle: true, under: null } },
+  { name: "narrower still, the views go under", fn: "rowPlan", args: [164, null], expect: { rail: false, inset: 6, views: null, toggle: true, under: "views" } },
+  { name: "beside macOS' window buttons the chosen view alone says its word", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: "chosen", toggle: true, under: null } },
+  { name: "narrower beside them, the views go under", fn: "rowPlan", args: [234, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: null, toggle: true, under: "views" } },
+  { name: "a wide sidebar holds every word beside the buttons", fn: "rowPlan", args: [323, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: "words", toggle: true, under: null } },
+  { name: "in fullscreen macOS covers nothing", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none", fullscreen: true }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "a rail is the fold button", fn: "rowPlan", args: [44, { platform: "windows" }], expect: { rail: true, inset: 0, views: null, toggle: true, under: null } },
+  { name: "the mac rail has it under the window buttons", fn: "rowPlan", args: [76, { platform: "macos", titlebar: "none" }], expect: { rail: true, inset: 0, views: null, toggle: false, under: "toggle" } },
   { name: "folding keeps the width it had", fn: "sidebarToggle", args: [{ width: 300, saved: null, platform: "macos" }], expect: { remember: 300, collapsed: true, px: 76 } },
   { name: "a rail with no kept width opens at the default", fn: "sidebarToggle", args: [{ width: 44, saved: null, platform: "linux" }], expect: { remember: null, collapsed: false, px: 268 } },
   { name: "the menu stays on screen", fn: "menuAnchor", args: [{ x: 10, y: 8, width: 22, height: 22 }, 230], expect: { x: 0, y: 36 } },

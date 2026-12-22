@@ -138,7 +138,7 @@ def reload_mod(c: Context, mod: str = "session-panel"):
         raise Exit(f"[herdr] no mod of this repo's is called {mod}")
     for managed in files:
         _ = deploy.deploy(managed)
-    checked = c.run(f"herdr-app check {MODS_DIR / mod}", hide=True, warn=True)
+    checked = c.run(f'herdr-app check "{MODS_DIR / mod}"', hide=True, warn=True)
     status = c.run("herdr-app status", hide=True, warn=True)
     print(f"[herdr] check: {(checked.stdout + checked.stderr).strip() or checked.exited}")
     print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")

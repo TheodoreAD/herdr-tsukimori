@@ -209,7 +209,7 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     screen = panel(_SHOW, *stirred, *wild, *settled, mod="tsukimori-forest")
     asleep, woken, wild, calmer, after = screen["views"]
 
-    assert "animal-owl" in asleep  # all nine are there
+    assert "animal-moth" in asleep  # all ten are there
     # Stirred, an animal is a new element, so nothing of its last animation can stay on screen.
     assert "pose-fox-0" in asleep
     assert "pose-fox-1" in woken

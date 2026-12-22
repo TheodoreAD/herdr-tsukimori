@@ -1,20 +1,20 @@
 // An agent's state as a forest spirit, in place of Herdr's spinner, ring and dot. One source,
 // deployed into each mod that draws agent states (tasks/herdr.py).
 //
-// The pictures are letters of the "Tsukimori Spirits" colour font (tasks/creature_font.py), one per
+// The pictures are letters of the "Tsukimori Spirits 2" colour font (tasks/creature_font.py), one per
 // appearance, creature, state and frame, and `.frames` cycles them natively: no timer, no
 // re-render. The code points here and there have to agree (tests/unit/test_herdr_creatures.py).
 import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
-const FAMILY = "Tsukimori Spirits";
-// In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl.
-const CREATURES = 9;
+const FAMILY = "Tsukimori Spirits 2";
+// In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl, moth.
+const CREATURES = 10;
 // What an agent costs, as four steps, each with creatures of its own. The snail is for an agent whose
 // model is not known.
 const CASTS = {
   small: [7, 5], // sprout, mushroom
-  medium: [4, 6, 2], // hedgehog, frog, bird
+  medium: [4, 6, 2, 9], // hedgehog, frog, bird, moth
   high: [0, 1], // fox, fawn
   toughest: [8], // owl
   unknown: [3], // snail
@@ -27,7 +27,7 @@ const FRAMES = 4;
 
 // Which frame shows at each step, and how long a step lasts. The frames are the motion
 // (tasks/creature_font.py): a busy spirit circles, one that needs you paces to and fro, a finished
-// one hops twice and waits, a sleeping one sends up a "z".
+// one hops twice and waits, a sleeping one sends up a "z". The moth beats its wings as it goes.
 const ANIMATION = {
   working: { ms: 160, steps: "0123" },
   blocked: { ms: 130, steps: "00112233" },

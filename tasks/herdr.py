@@ -36,8 +36,8 @@ _CREATURE_JS = "config/herdr-app/shared/creature.js"
 _CREATURE_MODS = ("better-changes", "tsukimori-sidebar")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
-# Herdr loads a font file once: a changed font shows after it restarts.
-_CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits.ttf"
+# A changed font takes the next number (creature_font.FAMILY says why).
+_CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-2.ttf"
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
 # This repo's own colour themes; Settings → Look lists whatever is in Herdr's `themes/`.

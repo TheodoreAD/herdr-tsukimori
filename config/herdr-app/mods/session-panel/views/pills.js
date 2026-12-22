@@ -4,6 +4,7 @@
 
 import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { isShortWindow, windowWord } from "../core/limits.js";
 import { AFTER_GLYPH, battery, fact, glyph, pie } from "./glyphs.js";
 import { duration, figure, timeColor, valueColor, whole } from "./ui.js";
 
@@ -176,24 +177,30 @@ export function cachePill(t, f) {
     .child(warm ? figure(timeLeft(f.cache_expires), value) : div().text_color(value).child("cold"));
 }
 
+const SAID_LONG_AGO = 120; // seconds, from when on a limit's tooltip says how old it is
+
 /**
  * One window of a limit: its glyph, a battery of what is left and, unless left out, the time until it
  * resets. The tooltip says both in words.
  * @param {Theme} t
  * @param {object} window
  * @param {string} window.key the element's id
- * @param {"five_hour" | "seven_day"} window.name
+ * @param {number} window.minutes how long it is
  * @param {number} window.used percent
  * @param {number} window.resets epoch seconds
- * @param {{ resets?: boolean, whose?: string }} [shown] `whose` names the program in the tooltip
+ * @param {string} [window.of] what it is a limit of
+ * @param {{ resets?: boolean, whose?: string, said?: number | null }} [shown] `whose` names the program in the
+ *   tooltip, and `said` when it said so
  * @returns {Element}
  */
-export function limitWindow(t, { key, name, used, resets }, shown = {}) {
+export function limitWindow(t, { key, minutes, used, resets, of }, shown = {}) {
   const rest = 100 - used;
-  const what = name === "five_hour" ? "5 hour" : "weekly";
+  const what = `${windowWord(minutes)} limit${of ? ` of ${of}` : ""}`;
+  const age = shown.said ? Date.now() / 1000 - shown.said : 0;
+  const said = age >= SAID_LONG_AGO ? `, as it said ${duration(age).replace(/(?<=[a-z])\d\ds$/, "")} ago` : "";
   const whose = shown.whose ? `${shown.whose}: ` : "";
-  const box = group(key, `${whose}${rest}% of the ${what} limit is left; it resets in ${timeLeft(resets)}`)
-    .child(glyph(name, timeColor(t)))
+  const box = group(key, `${whose}${rest}% of the ${what} is left${said}; it resets in ${timeLeft(resets)}`)
+    .child(glyph(isShortWindow(minutes) ? "five_hour" : "seven_day", timeColor(t)))
     .child(battery(rest / 100, heat(t, used)));
   if (shown.resets !== false) box.child(figure(timeLeft(resets), valueColor(t)));
   return box;

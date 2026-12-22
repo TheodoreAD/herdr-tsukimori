@@ -96,10 +96,13 @@ function standing(t, f) {
   const row = line("st-standing");
   for (const box of [gitPill(t, f), toolchainsPill(t, f), modelPill(t, f), contextPill(t, f), cachePill(t, f)])
     if (box) row.child(box);
-  const limits = /** @type {const} */ (["five_hour", "seven_day"]).filter((name) => f.limits?.[name]);
+  const limits = /** @type {const} */ ([
+    ["five_hour", 300],
+    ["seven_day", 10_080],
+  ]).filter(([name]) => f.limits?.[name]);
   if (!limits.length) return row;
   const box = pill(t, "p-limits");
-  for (const name of limits) box.child(limitWindow(t, { key: `st-${name}`, name, ...f.limits[name] }));
+  for (const [name, minutes] of limits) box.child(limitWindow(t, { key: `st-${name}`, minutes, ...f.limits[name] }));
   return row.child(box);
 }
 

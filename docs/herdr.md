@@ -28,10 +28,17 @@ edits, subagents, cost and time. [How it works](#session-panel-1). The same mod 
   whose command lines it keeps only the id after `claude attach`. The status bar reads no
   transcript: only the session records, `~/.cache/claude-status/`, git's answer, and from Herdr's
   shared state what herdr-sessions and the sidebar publish (each agent's model, the open questions,
-  the agents' order). It runs only `git`, the toolchains' version commands and the process listing.
+  the agents' order). For the other programs' limits it reads the last lines of Codex's newest
+  session files under `~/.codex/sessions/`, of which it keeps only the row with the limits, and
+  `copilot-user-cache.json` in Copilot's cache folder. It runs `git`, the toolchains' version
+  commands, the process listing, `hc file read` and `agy usage --json`.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
-- **Sends**: nothing.
+- **Sends**: nothing itself. Where Antigravity is installed, the status bar starts
+  `agy usage --json`, which asks Google for your limits, as you: every 15 minutes while an
+  Antigravity runs in Herdr, else once a day. It costs no tokens and leaves a small log file under
+  `~/.gemini/antigravity-cli/log/` each time. `"askAntigravity": false` in the block's `props` turns
+  it off.
 
 ### plans-panel
 
@@ -417,10 +424,18 @@ the focused session stands and how much is left; what the session did is in the
   with an open question, each session once; a click goes to the next one, round the list, in the
   order the sidebar shows. Nobody waiting, nothing is drawn. A question whose session has ended has
   nowhere to go and is not counted; the sidebar lists those.
-- **Then the limits**, a program at a time, its logo first: for the 5 hour and weekly limits a
-  battery of what is left and the time until it resets. Hover one for both in words. One that is
-  nearly used up turns red. Only Claude Code's are read so far; they are the newest any session
-  saved.
+- **Then the limits**, a program at a time, its logo first: Claude Code, Codex, Copilot and
+  Antigravity, each where it has said something. For each limit there is an hourglass (a limit of
+  hours) or a calendar (of days, a week or a month), a battery of what is left and the time until it
+  resets. Hover one for all of it in words, and how long ago the program said it. One that is nearly
+  used up turns red.
+
+**How fresh a limit is depends on the program.** Claude Code's is the newest any session saved.
+Codex writes its own down after every reply, so it is as old as your last Codex reply. Copilot's is
+from the last time Copilot asked for it, which is mostly when it starts; of its quotas you see the
+one that runs out first, without the editor's completions. Antigravity's is asked for by the bar
+(see [what it sends](#session-panel)). A limit that has reset since is not shown until the program
+says something new.
 
 **It reads no transcript.** What it says of a session comes from what a status line script saved
 (`~/.cache/claude-status/<session id>.json`, see [Session panel](#session-panel-1)). Without that it
@@ -429,9 +444,11 @@ focus shows at once what was last known for that terminal. It reads again no soo
 seconds, later (up to half a minute) while nothing changes, and not at all while the window is
 hidden; git and the process listing are shared with the panel.
 
-**In a narrow bar** parts go in this order: the toolchains, the cache, the limits' reset times, the
-effort, the changes beside the branch, the context, the model, the limits, and last of all who needs
-you. A long branch name is cut short.
+**In a narrow bar** parts go in this order: the reset times of the programs other than the one in
+the focused terminal, the toolchains, the cache, that program's reset times, the effort, the other
+programs' limits, the changes beside the branch, the context, the model, the limits, and last of all
+who needs you. Without a program that has limits in front, Claude Code's count as that one. A long
+branch name is cut short.
 
 ## Plans panel
 

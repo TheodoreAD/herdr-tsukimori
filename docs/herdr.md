@@ -604,6 +604,9 @@ The colour is still the state's, and so are the pose and the way it moves:
 The moth is seen from above and looks the same turned about, so it beats its wings instead: slowly
 folded and spread while it works, and in a flutter when it needs you.
 
+The others move a little of their own as well: the fox wags its tail, the frog's throat swells, the
+sprout flaps its leaves. A sleeper breathes, once while its "z" rises.
+
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the

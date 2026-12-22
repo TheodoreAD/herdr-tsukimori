@@ -4,7 +4,7 @@
 import { arranged, partition } from "../core/arrangement.js";
 import { shownButtons } from "../core/buttons.js";
 import { fitCount, METRICS, toolbarSpace, usedWidth } from "../core/overflow.js";
-import { searchFit, searchShortcut } from "../core/search.js";
+import { COMMANDS_ACTION, commandsWidth, SEARCH_ACTION, searchFit, shortcutOf } from "../core/search.js";
 import { leftInset, windowControls } from "../core/window-controls.js";
 import { currentPreferences } from "./arrange.js";
 
@@ -22,6 +22,7 @@ import { currentPreferences } from "./arrange.js";
  * @property {number} inset the bar's left padding
  * @property {SearchFit} search the field in the middle, in the room the buttons leave
  * @property {string | null} shortcut what the field says opens it
+ * @property {string | null} commandsShortcut what the button for the command palette says opens it
  */
 
 /**
@@ -43,7 +44,21 @@ export function toolbarModel(host, buttons, files, barWidth) {
   const { visible, overflow } = partition(shown, preferences, fitCount(wanted, space));
   // The buttons are placed first, so the field never takes their room. It adds two children to the bar,
   // itself and a second spacer, and with each a gap.
-  const search = searchFit(space - usedWidth(visible) - 2 * METRICS.gapPx);
-  const shortcut = searchShortcut(host.keys(), win?.platform === "macos");
-  return { visible, overflow, reachable: arranged(shown, preferences), controls, inset, search, shortcut };
+  const mac = win?.platform === "macos";
+  const shortcut = shortcutOf(host.keys(), mac, SEARCH_ACTION);
+  const commandsShortcut = shortcutOf(host.keys(), mac, COMMANDS_ACTION);
+  const search = searchFit(
+    space - usedWidth(visible) - 2 * METRICS.gapPx,
+    commandsWidth(commandsShortcut) + METRICS.gapPx,
+  );
+  return {
+    visible,
+    overflow,
+    reachable: arranged(shown, preferences),
+    controls,
+    inset,
+    search,
+    shortcut,
+    commandsShortcut,
+  };
 }

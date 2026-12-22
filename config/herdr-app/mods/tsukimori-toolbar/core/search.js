@@ -1,15 +1,19 @@
-// The "Go to" field in the middle of the bar: what size it can be in the room the buttons leave,
-// and how its shortcut is written. The shortcut is read from the keys Herdr has bound, never assumed; one
+// The middle of the bar: the "Go to" field, what size it can be in the room the buttons leave, the button for
+// the command palette beside it, and how their shortcuts are written. The shortcut is read from the keys Herdr has bound, never assumed; one
 // this cannot write for certain is not shown.
 
 /** @typedef {{ section: string, keys: string, action: string }} KeyBinding one line of `keys()` */
 
-/** @typedef {{ kind: "field", width: number } | { kind: "icon" } | { kind: "none" }} SearchFit */
+/** @typedef {{ kind: "field", width: number, commands: boolean } | { kind: "icon" } | { kind: "none" }} SearchFit */
 
 /** The narrowest and the widest the field is, and what its icon alone takes, in px. */
 export const SEARCH = Object.freeze({ min: 200, max: 420, icon: 26 });
 /** What the field opens: the picker, which finds spaces, tabs and agents. Herdr's palette finds commands only. */
 export const SEARCH_ACTION = "mod.open:picker";
+
+/** The button beside the field: Herdr's command palette. */
+export const COMMANDS_ACTION = "app.palette";
+export const COMMANDS_LABEL = "Commands";
 
 /** The narrowest field that says all of what it finds, in px. */
 const FULL_LABEL_FROM = 300;
@@ -23,12 +27,26 @@ export const SEARCH_LABEL = "Go to a space, tab or agent";
  */
 export const searchText = (width) => (width >= FULL_LABEL_FROM ? SEARCH_LABEL : "Go to…");
 
+/** A letter of the button's 11 px text, and its padding with the gap between its word and its keys, in px. */
+const LETTER = 6.5;
+const AROUND = 26;
+
+/**
+ * @param {string | null} shortcut the keys that open it, as written
+ * @returns {number} the width of the button for the command palette
+ */
+export const commandsWidth = (shortcut) =>
+  Math.ceil(AROUND + (COMMANDS_LABEL.length + (shortcut?.length ?? 0)) * LETTER);
+
 /**
  * @param {number} free the room in the middle of the bar, which no button needs
- * @returns {SearchFit}
+ * @param {number} commands what the button for the command palette takes there, its gap included
+ * @returns {SearchFit} the button is there only beside a field that still says all of what it finds
  */
-export function searchFit(free) {
-  if (free >= SEARCH.min) return { kind: "field", width: Math.floor(Math.min(SEARCH.max, free)) };
+export function searchFit(free, commands) {
+  if (free - commands >= FULL_LABEL_FROM)
+    return { kind: "field", width: Math.floor(Math.min(SEARCH.max, free - commands)), commands: true };
+  if (free >= SEARCH.min) return { kind: "field", width: Math.floor(Math.min(SEARCH.max, free)), commands: false };
   return free >= SEARCH.icon ? { kind: "icon" } : { kind: "none" };
 }
 
@@ -75,10 +93,11 @@ function formatStroke(stroke, mac) {
 /**
  * @param {readonly KeyBinding[]} bindings
  * @param {boolean} mac
- * @returns {string | null} the keys that open what the field opens, null when none are bound or understood
+ * @param {string} action as keys.json names it
+ * @returns {string | null} the keys bound to it, null when none are bound or understood
  */
-export function searchShortcut(bindings, mac) {
-  const bound = bindings.find((binding) => binding.section === "global" && binding.action === SEARCH_ACTION);
+export function shortcutOf(bindings, mac, action) {
+  const bound = bindings.find((binding) => binding.section === "global" && binding.action === action);
   if (bound === undefined) return null;
   const strokes = bound.keys
     .split(/\s+/u)

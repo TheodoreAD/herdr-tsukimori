@@ -129,6 +129,15 @@ def test_the_toolbar_is_deployed_whole() -> None:
     assert "better-tabs" not in layout
 
 
+def test_the_status_bar_is_the_session_panels_and_takes_the_old_bars_place() -> None:
+    """The layout places the session panel twice, as the panel and as the bar across the bottom."""
+    layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
+
+    assert layout.count('"mod": "session-panel"') == 2
+    assert layout.count('"view": "status"') == 1
+    assert "workspace-status" not in layout
+
+
 def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
     """The layout's top row, lists, footer and panel toggle are this repo's own mod, which every run deploys with
     its icons and the shared spirit beside its views."""

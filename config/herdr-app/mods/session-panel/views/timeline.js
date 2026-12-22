@@ -115,7 +115,7 @@ export function timelineView(panel, t) {
     .flex_1()
     .min_h(0)
     .child(header(panel, t, d))
-    .child(headerRows(t, d))
+    .child(headerRows(t, d, { standingShown: panel.standingShown() }))
     .child(list);
 }
 

@@ -315,7 +315,10 @@
               "id": "status",
               "type": "block",
               "content": {
-                "mod": "workspace-status"
+                "mod": "session-panel",
+                "props": {
+                  "view": "status"
+                }
               },
               "size": {
                 "weight": 1

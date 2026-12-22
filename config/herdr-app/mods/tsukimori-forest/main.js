@@ -4,10 +4,10 @@
 // kodama are a view of their own (sprites.js) that steps about twice a second, so they cost the rest
 // of the forest nothing.
 import { div, View } from "gpui-kit";
-import { checking, nextCommand, setShared, settings } from "herdr";
+import { checking, nextCommand, setShared, settings, shared } from "herdr";
 import { ART, animal, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
 
-import { homes, kodamaSpots } from "./habitats.js";
+import { homes, kodamaSpots, turns } from "./habitats.js";
 
 import { PALETTE, scene } from "./scene.js";
 import { BURST_MS, DRIFT_MS, HEIGHT, SALT_KEY, seedSpirit, WIDTH } from "./seed.js";
@@ -97,7 +97,8 @@ export default class Forest extends View {
    * @param {import("./habitats.js").Centre[]} kodamaAt
    */
   animals(end, kodamaAt) {
-    const where = homes(NAMES, Math.ceil(this.width / PIXEL), PIXEL, end + 8, kodamaAt);
+    const order = turns(NAMES, String(shared(SALT_KEY) ?? ""));
+    const where = homes(order, Math.ceil(this.width / PIXEL), PIXEL, end + 8, kodamaAt);
     const size = SIZE / settings().zoom; // the box of one, in the same px as the scene's
     const art = size / ART; // and one pixel of its pictures
     return NAMES.flatMap((name, index) => {

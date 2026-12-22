@@ -197,7 +197,13 @@ def test_the_seed_spirit_gives_every_agent_new_spirits_and_shows_the_click(panel
     assert [burst[s]["opacity"] for s in seeds] == [[1]] * 8
     assert [burst[s]["left"] for s in seeds] != [rest[s]["left"] for s in seeds]
     assert burst["seed-head"]["opacity"] == [0]
-    assert after == rest
+    # The seed spirit is as it was. The animals that take turns may be others, who stay until the next shake.
+    animals = ("animal-", "pose-")
+    assert {k: v for k, v in after.items() if not k.startswith(animals)} == {
+        k: v for k, v in rest.items() if not k.startswith(animals)
+    }
+    assert {k for k in after if k.startswith(animals)} == {k for k in burst if k.startswith(animals)}
+    assert after["animal-owl"] == rest["animal-owl"]  # at home whoever is out
 
 
 def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
@@ -209,7 +215,7 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     screen = panel(_SHOW, *stirred, *wild, *settled, mod="tsukimori-forest")
     asleep, woken, wild, calmer, after = screen["views"]
 
-    assert "animal-moth" in asleep  # all ten are there
+    assert "animal-moth" in asleep
     # Stirred, an animal is a new element, so nothing of its last animation can stay on screen.
     assert "pose-fox-0" in asleep
     assert "pose-fox-1" in woken
@@ -357,12 +363,12 @@ def test_each_creature_is_a_rectangle_of_pixels():
     source = (herdr_preview._MODS / "session-panel" / "views" / "sprigs.js").read_text(encoding="utf-8")
     drawn = re.findall(r'name: "([^"]+)",\s*rows: \[(.*?)\]', source, re.DOTALL)
 
-    assert len(drawn) == 8
+    assert len(drawn) == 12
     for name, rows in drawn:
         assert len({len(row) for row in re.findall(r'"([.a-zA-Z]+)"', rows)}) == 1, name
-    # A dearer turn's creature is taller, by a few pixels at a step, so none towers over its neighbour.
+    # A dearer turn's creature is never shorter, and by a few pixels at most, so none towers over its neighbour.
     heights = [len(re.findall(r'"([.a-zA-Z]+)"', rows)) for _, rows in drawn]
-    assert all(0 < higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
+    assert all(0 <= higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
 
 
 def test_the_header_shows_what_the_status_line_does(panel, tmp_path):

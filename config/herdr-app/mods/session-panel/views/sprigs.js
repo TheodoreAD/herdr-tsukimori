@@ -1,10 +1,10 @@
 // Tiny original pixel creatures that mark where one turn ends and the next begins. What a turn
 // cost picks which one, so a costly turn stands out by size and temper: a sprout, a mushroom, a
-// butterfly, a moth, a fox, a boar, a bear and, rarely, a stag spirit of our own. Their colours come from the
-// sidebar forest and leave the theme's own alone. The steps are fixed dollar amounts, chosen so
-// each creature is about half as common as the one below it. Over 1,875 turns in 135 days
-// (2026-12-20) they came up 41, 23, 17, 10, 5, 2.6 and 1.3 times in a hundred.
-// The butterfly and the moth share the third of these, split at $1.25.
+// butterfly, a moth, a squirrel, a hare, a fox, a badger, a boar, a lynx, a bear and, rarely, a stag
+// spirit of our own. Their colours come from the sidebar forest and leave the theme's own alone. The
+// steps are fixed dollar amounts: $0, 0.25, 0.75, 2, 5, 12 and 30 are each about half as common as
+// the one below. Over 1,875 turns in 135 days (2026-12-20) they came up 41, 23, 17, 10, 5, 2.6 and
+// 1.3 times in a hundred. The third to the sixth of these are split between two or three creatures.
 import { div } from "gpui-kit";
 import { settings } from "herdr";
 
@@ -13,8 +13,9 @@ const PIXEL = 2; // px for one pixel
 // Small letters are a colour, the capital of one its light or its shade. Leaf (a, A) and moss (m); cream
 // stem (s, t, T); cap (c, C, h); seed (z, Z, e); firefly gold (f); blush (v); the white of an eye's light
 // (w) and its dark (k); the butterfly's lilac (d, D, F); the fox's orange (o, O, G); the boar's browns (b, B, u),
-// ruff (r), snout (n) and tusks (q); the bear's blue-greys (g, j, i); the stag's coat (x, X, y) and the
-// light in its antlers (l, p).
+// ruff (r), snout (n) and tusks (q); the squirrel's russet (R, S, E); the hare's fawn (H, I, J); the
+// badger's greys (K, L, M); the lynx's sand (N, P, Q); the bear's blue-greys (g, j, i); the stag's coat
+// (x, X, y) and the light in its antlers (l, p).
 /** @type {Record<"dark" | "light", Record<string, import("herdr").HexColour>>} */
 const PALETTE = {
   dark: {
@@ -54,6 +55,18 @@ const PALETTE = {
     p: "#7fcfc0",
     r: "#e2cfa4",
     B: "#cfa271",
+    R: "#cd6a40",
+    S: "#8a4028",
+    E: "#e99467",
+    H: "#c2a888",
+    I: "#8f7658",
+    J: "#dec9a9",
+    K: "#8b8d98",
+    L: "#5c5e6a",
+    M: "#b3b5bf",
+    N: "#d8b47c",
+    P: "#99734a",
+    Q: "#efd6a6",
   },
   light: {
     a: "#6f9157",
@@ -92,6 +105,18 @@ const PALETTE = {
     p: "#1f7d6f",
     r: "#7a6040",
     B: "#b48552",
+    R: "#b9552f",
+    S: "#7d3a24",
+    E: "#d67c50",
+    H: "#ab8c66",
+    I: "#7e6446",
+    J: "#c8ac85",
+    K: "#787a86",
+    L: "#4f515d",
+    M: "#a0a2ad",
+    N: "#c49a5c",
+    P: "#855f38",
+    Q: "#dcb980",
   },
 };
 
@@ -177,6 +202,48 @@ export const CREATURES = [
   },
   {
     from: 2,
+    name: "a squirrel",
+    rows: [
+      "..EERR...........",
+      ".ERRRRR.RR.....RR",
+      "ERRSSRR.RvRRRRRvR",
+      "RRS..RR.ERRRRRRRR",
+      "RR...RR.RwkRRRwkR",
+      "....RRR.RkkRRRkkR",
+      "..RRRRS.RsssksssR",
+      ".ERRRS..vRsssssRv",
+      "ERRRRS...RRRRRRR.",
+      "RRRRRS..ERRuuuRR.",
+      "RRRRRRRRRsRoooRs.",
+      "SRRRRRRRRssoGosR.",
+      ".SRRRRRRRsssssRR.",
+      "..SSSRRRRRsssRRR.",
+      "mmmmmmmSSmmmSSmmm",
+    ],
+  },
+  {
+    from: 2.75,
+    name: "a hare",
+    rows: [
+      "...HH...HH...",
+      "...Hv...vH...",
+      "...Hv...vH...",
+      "...HvH.HvH...",
+      "...JHHHHHH...",
+      "..JHHHHHHHH..",
+      "..HwkHHHwkH..",
+      "..HkkHHHkkH..",
+      "..vHssnssHv..",
+      "...HsssssH...",
+      "..JHHsssHH...",
+      ".JHHsssssHHww",
+      ".HHHsssssHHww",
+      ".IHssHHHssHI.",
+      "mmammmmmmmafm",
+    ],
+  },
+  {
+    from: 3.75,
     name: "a fox",
     rows: [
       "....o.........o.",
@@ -198,6 +265,28 @@ export const CREATURES = [
   },
   {
     from: 5,
+    name: "a badger",
+    rows: [
+      ".........ww.....ww..",
+      ".....MMMKwkkwwwkkwK.",
+      "...MMKKKwwkkwwwkkww.",
+      "..MKKKKKwwkkwwwkkww.",
+      ".MKKKKKKwwwkwwwwkww.",
+      "MKKKKKKKwwkkwwwkkww.",
+      "MKKKKKKKwwkkwwwkkww.",
+      "KKKKKKKKKwwkwwwkwwK.",
+      "KKKKKKKKKvwwwwwwwvK.",
+      "KKKKKKKKKKwwkkkwwKK.",
+      "LKKKKKKKKKKwwkwwKKK.",
+      "LKKKKKKKKKKKwwwKKK..",
+      "LLKKKKKKKKKKKKKKKL..",
+      ".LLKKKLLKKKLLKKKLL..",
+      "...LLL...LLL..LLL...",
+      "mmmmmmmmmmmmmmmmmmmm",
+    ],
+  },
+  {
+    from: 8,
     name: "a boar",
     rows: [
       ".......r.r.r........",
@@ -220,6 +309,29 @@ export const CREATURES = [
   },
   {
     from: 12,
+    name: "a lynx",
+    rows: [
+      ".P.............P.",
+      ".PN...........NP.",
+      ".NNN.........NNN.",
+      ".NvNNNNNNNNNNNvN.",
+      ".QNNNPNNPNNPNNNN.",
+      "..NNNNPNPNPNNNN..",
+      "..NNwkNNNNNwkNN..",
+      "..NNkkNNNNNkkNN..",
+      "wwNNNwwwkwwwNNNww",
+      ".wwvNwwwwwwwNvww.",
+      "..wwwNwwkwwNwww..",
+      "...w.NNwwwNN.w...",
+      "....QNNwwwNNN....",
+      "....NPNwwwNPNN.NP",
+      "....NNNNwNNNNNNN.",
+      "....wwwNNNwww....",
+      "mmmmmmmmmmmmmmmmm",
+    ],
+  },
+  {
+    from: 18,
     name: "a bear",
     rows: [
       "..ggg.......ggg..",

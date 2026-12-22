@@ -19,7 +19,7 @@ from itertools import cycle
 # Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
 # font takes the next number, here, in its file's name and in the two modules that draw with it, and
 # shows without a restart.
-FAMILY = "Tsukimori Spirits 7"
+FAMILY = "Tsukimori Spirits 9"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the
@@ -35,11 +35,17 @@ COATS = {
     "sprout": ("#cdbf8f", "#9a8a5a"),
     "owl": ("#b07f55", "#8a5a33"),
     "moth": ("#a99bd0", "#6f60a0"),
+    "hare": ("#c2a888", "#8f7452"),
+    "squirrel": ("#c4623a", "#a04a28"),
+    "badger": ("#8b8d98", "#666874"),
+    "boar": ("#a5764f", "#87603f"),
+    "lynx": ("#d8b47c", "#a5814a"),
+    "bear": ("#8790b0", "#5f6783"),
 }
 # The map characters each colour layer draws. A layer is stacked on the one before it.
 LAYERS = ("B", "S", "H", "C", "W", "D", "P", "O", "L", "M")
 FIRST_CODE_POINT = 0xE000
-APPEARANCE_STEP = 0x100
+APPEARANCE_STEP = 0x100  # which is room for sixteen creatures
 
 # The state colours of Herdr's own themes: graphite, ink and moss share theirs, paper has others.
 # Idle is greyer than the theme's, which all but hides a small sleeping shape.
@@ -189,6 +195,8 @@ def _letters(poses: dict[str, Pose]):
     cmap: dict[int, str] = {}
     palette: list[str] = []
     stacks: dict[str, list[tuple[str, int]]] = {}
+    if len(creatures(poses)) * len(STATES) * FRAMES > APPEARANCE_STEP:
+        raise ValueError("more creatures than an appearance has code points: raise APPEARANCE_STEP, and in the mods")
     for c, creature in enumerate(creatures(poses)):
         for s, state in enumerate(STATES):
             for f, rows in enumerate(frames(poses, creature, state)):

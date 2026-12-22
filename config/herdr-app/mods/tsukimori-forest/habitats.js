@@ -15,6 +15,27 @@ const PARTLY = 16; // px apart that animals at different depths keep, so one doe
 const BACK = 9; // px a second row stands behind the first, up in the undergrowth
 const EDGE = 14; // px from either end that an animal's middle keeps to
 
+// Those with a place of their own, who are always at home. The floor has room for about five of the
+// others, so they take turns: `turns` puts `names` in the order they are given a place in, those first and
+// the rest as `salt` draws them. Without one, as they are.
+const SETTLED = ["owl", "bird", "moth", "frog", "snail"];
+/**
+ * @param {readonly string[]} names
+ * @param {string} salt changed by every shake of the seed spirit
+ */
+export function turns(names, salt) {
+  /** @param {string} name */
+  const drawn = (name) => {
+    let n = 2166136261;
+    for (const c of `${salt}:${name}`) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+    n = Math.imul(n ^ (n >>> 16), 0x85ebca6b); // or salts that differ at the end draw much the same
+    return (n ^ (n >>> 13)) >>> 0;
+  };
+  const rest = names.filter((name) => !SETTLED.includes(name));
+  if (salt) rest.sort((a, b) => drawn(a) - drawn(b));
+  return [...names.filter((name) => SETTLED.includes(name)), ...rest];
+}
+
 // Where the kodama sit, one among the leaves of each tree (the middle of each, in px from the forest's
 // top left), inside `limit`. In the first tree, on the side away from its owl's branch; in the others,
 // in the smaller crown, away from the bird on the top, so neither covers an animal.
@@ -112,6 +133,12 @@ export function homes(names, cols, pixel, limit, kodama = []) {
     frog: 150,
     snail: 170,
     moth: 120,
+    hare: limit - 70, // in the open as well
+    squirrel: tx(trees[1], 24) ?? 130,
+    badger: tx(trees[0], -24) ?? 30,
+    boar: patches[0] ? (patches[0].at - 4) * pixel : 140, // after the mushrooms
+    lynx: stones[0] ? (stones[0].x + 8) * pixel : 180,
+    bear: tx(trees[0], 44) ?? 60,
   };
   // Each of the rest takes the free place nearest where it would like to be, the front row before the
   // back one.

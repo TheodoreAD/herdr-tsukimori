@@ -120,9 +120,9 @@ What the user settled over the looks of 2026-12-20. A new element follows these 
   activity ribbon in a band across the card.
 - **Creatures are original art, read at a glance** as a silhouette, in profile where it can be.
   Their cost ladder (`views/sprigs.js`) is fixed dollar steps, $0, 0.25, 0.75, 2, 5, 12 and 30, each
-  about half as common as the one below, with the third split at $1.25 between the butterfly and the
-  moth. Checked on 2026-12-20 against 1,875 turns over 135 days: half cost under $0.39, nine in ten
-  under $4.63, 99 in 100 under $34, the most $140.
+  about half as common as the one below, and four of them are split between creatures: at $1.25, at
+  $2.75 and 3.75, at $8 and at $18. Checked on 2026-12-20 against 1,875 turns over 135 days: half
+  cost under $0.39, nine in ten under $4.63, 99 in 100 under $34, the most $140.
 
 Judge a change on a picture of the running app (`inv herdr.shot`), not on the headless outline.
 

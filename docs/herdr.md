@@ -314,12 +314,13 @@ runs; click a segment to open that call.
 status line script can print nothing when it finds that.
 
 **A turn's creature** is chosen by what the turn cost at the API's list prices: a sprout under
-$0.25, a mushroom from there, a butterfly from $0.75, a moth from $1.25, a fox from $2, a boar from
-$5, a bear from $12 and, from $30, a stag spirit with light in its antlers. The cost is beside the
-time, and hovering the creature says how many tokens were read and how much of that from the cache.
-A subscription is not billed this way, and Anthropic does not publish how tokens count against the 5
-hour and weekly limits; list price is the closest measure of one turn's share, since it weighs
-output, cache writes, cache reads and the model as they cost.
+$0.25, a mushroom from there, a butterfly from $0.75, a moth from $1.25, a squirrel from $2, a hare
+from $2.75, a fox from $3.75, a badger from $5, a boar from $8, a lynx from $12, a bear from $18
+and, from $30, a stag spirit with light in its antlers. The cost is beside the time, and hovering
+the creature says how many tokens were read and how much of that from the cache. A subscription is
+not billed this way, and Anthropic does not publish how tokens count against the 5 hour and weekly
+limits; list price is the closest measure of one turn's share, since it weighs output, cache writes,
+cache reads and the model as they cost.
 
 **Under the ribbon an open card** is a tree: Subagents, Commands, Files (grouped by folder),
 Explored (reads, searches, web) and Other. The lists start open; a long one shows its first and last
@@ -553,11 +554,12 @@ only it is redrawn, not the scene. A test holds the two equal, so the forest nev
 than its sleepers already do. Raise `TICK_MS` to spend less. The animals keep clear of the kodama
 (`habitats.js`).
 
-**The animals** (`animals.js`) are the ten creatures of the agent states below, in their own coats
-and asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and
-beside itself (hopping without a break). Each click that follows takes it a step further, and left
-alone it settles a step every five seconds until it sleeps again. Hover to see how it is. A narrow
-sidebar has room for fewer of them.
+**The animals** (`animals.js`) are the creatures of the agent states below, in their own coats and
+asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and beside
+itself (hopping without a break). Each click that follows takes it a step further, and left alone it
+settles a step every five seconds until it sleeps again. Hover to see how it is. A narrow sidebar
+has room for fewer of them. Not all sixteen fit in a wide one either, so those without a home of
+their own take turns: each shake of the seed spirit draws who is out.
 
 Each lives where it would (`habitats.js`, from the places `scene.js` records as it paints): the owl
 on a branch, the bird on a treetop, the moth among its leaves, the frog in a pool, the snail on a
@@ -578,20 +580,20 @@ the agent states below need its font.
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the sidebar
 and in pane headers. The session panel's header has none: the window's own title already shows it.
-There are ten, each with an outline of its own. **Which one says what the agent costs**, in four
-steps:
+There are sixteen, each with an outline of its own. **Which one says what the agent costs**, in four
+steps, larger as it costs more:
 
 - **Sprout, mushroom** — Haiku.
-- **Hedgehog, frog, bird, moth** — Sonnet.
-- **Fox, fawn** — Opus, and Sonnet on `xhigh`.
-- **Owl** — Opus on `xhigh`, and Fable.
+- **Hedgehog, frog, bird, moth, hare, squirrel** — Sonnet.
+- **Fox, fawn, badger, boar** — Opus, and Sonnet on `xhigh`.
+- **Owl, lynx, bear** — Opus on `xhigh`, and Fable.
 - **Snail** — not known: an agent that is not Claude Code, or whose session was not found yet.
 
 Within a step an agent gets one from its address and the seed spirit's last shake, so it is the same
 one everywhere it shows, and a shake deals new ones within each step. The tooltip on an agent's name
 in the sidebar has its model and effort in words. Both come from the herdr-sessions mod, which reads
 what the [status line script](#session-panel) saves, every 5 seconds: without that mod each agent
-gets any of the ten, and without the script every agent is a snail.
+gets any of the sixteen, and without the script every agent is a snail.
 
 The colour is still the state's, and so are the pose and the way it moves:
 
@@ -606,7 +608,9 @@ folded and spread while it works, and in a flutter when it needs you.
 
 The others have something of their own to do while they work: the frog leaps, the hedgehog rummages
 in a pile of leaves, the owl rolls its eyes round, the mushroom bounces and puffs out spores, the
-fox wags its tail and the sprout flaps its leaves. A sleeper breathes, once while its "z" rises.
+squirrel nibbles an acorn, the badger digs, the lynx bats at a firefly, the bear eats from a pot of
+honey, the fox wags its tail and the sprout flaps its leaves. A sleeper breathes, once while its "z"
+rises.
 
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates

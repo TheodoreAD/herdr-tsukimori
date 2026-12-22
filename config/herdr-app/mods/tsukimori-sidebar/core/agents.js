@@ -179,6 +179,7 @@ export function tabTitle(tab, lead) {
  * @property {Readonly<Record<string, { s: string | null, at: number }>>} changes when each agent's state last changed
  * @property {Readonly<Record<string, { key: string, label: string }>>} parents main space of each space
  * @property {ProjectState} projects
+ * @property {ReadonlySet<string>} [asking] the sessions with a question that holds up work
  */
 
 /**
@@ -191,23 +192,40 @@ function nestedAddresses(children, agents) {
 }
 
 /**
+ * How much a session needs the person: its own state, the most urgent of its sub-agents', and a question
+ * that holds up work, which ranks as a blocked agent does.
+ * @param {string} status
+ * @param {readonly string[]} subStatuses
+ * @param {boolean} asks whether a question of it, or of a sub-agent, holds up work
+ * @returns {number} a RANK
+ */
+export function urgencyOf(status, subStatuses, asks) {
+  return Math.max(RANK[status] ?? 0, ...subStatuses.map((sub) => RANK[sub] ?? 0), asks ? (RANK.blocked ?? 0) : 0);
+}
+
+/**
  * @param {AgentsInput} input
  * @returns {AgentsView}
  */
-export function buildAgentsView({ agents, children, spaces, panes, sort, changes, parents, projects }) {
+export function buildAgentsView(input) {
+  const { agents, children, spaces, panes, sort, changes, parents, projects, asking = new Set() } = input;
   const listed = new Map(agents.map((agent) => [agent.address, agent.status]));
   const nested = nestedAddresses(children, agents);
   // A kept sub-agent (one with a pane) is in agents() too: where a tree shows it, it gets no row, unless pinned.
   const shown = agents.filter((agent) => agent.pinned || !nested.has(agent.address));
   const byPriority = sort === "priority";
   const urgency = new Map(
-    shown.map((agent) => [
-      agent.address,
-      Math.max(
-        RANK[agent.status] ?? 0,
-        ...subAgents(children, agent.address).map((sub) => RANK[kidStatus(sub.t, listed)] ?? 0),
-      ),
-    ]),
+    shown.map((agent) => {
+      const subs = subAgents(children, agent.address);
+      return [
+        agent.address,
+        urgencyOf(
+          agent.status,
+          subs.map((sub) => kidStatus(sub.t, listed)),
+          asking.has(agent.address) || subs.some((sub) => asking.has(sub.t.address)),
+        ),
+      ];
+    }),
   );
   const since = (/** @type {AgentFacts} */ agent) => changes[agent.address]?.at ?? 0;
   const ordered = byPriority

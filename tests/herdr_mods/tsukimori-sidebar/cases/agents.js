@@ -105,6 +105,9 @@ export const cases = [
   { name: "an agent nothing is known of has no model name", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6" } }, "t2"], expect: null },
   { name: "without herdr-sessions no agent has a model name", fn: "modelName", args: [undefined, "t1"], expect: null },
   { name: "a folded header says its most urgent member", fn: "topMemberStatus", args: [["idle", "done", "working"]], expect: "done" },
+  { name: "an idle session ranks as idle", fn: "urgencyOf", args: ["idle", [], false], expect: 1 },
+  { name: "a question that holds up work ranks it as a blocked one", fn: "urgencyOf", args: ["idle", ["working"], true], expect: 4 },
+  { name: "without one the most urgent sub-agent ranks it", fn: "urgencyOf", args: ["idle", ["working"], false], expect: 2 },
   { name: "the four ways of gathering", fn: "agentSorts", args: [], expect: ["priority", "space", "main-space", "project"] },
 
   {

@@ -146,7 +146,7 @@ def code_point(appearance: int, creature: int, state: int, frame: int) -> int:
     return FIRST_CODE_POINT + appearance * APPEARANCE_STEP + (creature * len(STATES) + state) * FRAMES + frame
 
 
-def _mix(colour: str, toward: str, amount: float) -> str:
+def mix(colour: str, toward: str, amount: float) -> str:
     pairs = [(int(colour[i : i + 2], 16), int(toward[i : i + 2], 16)) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(a + (b - a) * amount):02x}" for a, b in pairs)
 
@@ -155,11 +155,11 @@ def colours(appearance: str, state: int, coat: tuple[str, str] | None = None) ->
     """One colour per layer: body, shade, lit side, then the accents. Shade leans cool, light warm. The
     body is the state's colour, or the creature's own where `coat` gives one."""
     body = _STATE_COLOURS[appearance][state] if coat is None else coat[APPEARANCES.index(appearance)]
-    shade, lit = _mix(body, "#151a38", 0.38), _mix(body, "#fff6d6", _LIT[appearance])
+    shade, lit = mix(body, "#151a38", 0.38), mix(body, "#fff6d6", _LIT[appearance])
     accents = _ACCENTS[appearance]
     if coat is None and STATES[state] == "idle":
         accents = tuple(
-            colour if key == "D" else _mix(colour, body, _DIMMED)
+            colour if key == "D" else mix(colour, body, _DIMMED)
             for key, colour in zip(LAYERS[3:], accents, strict=True)
         )
     return body, shade, lit, *accents

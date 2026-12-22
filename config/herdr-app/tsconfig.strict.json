@@ -4,6 +4,7 @@
   "compilerOptions": { "noImplicitAny": true },
   "include": [
     "types/*.d.ts",
+    "mods/tsukimori-clearing/**/*.js",
     "mods/tsukimori-forest/**/*.js",
     "shared/**/*.js",
     "mods/herdr-sessions/**/*.js",

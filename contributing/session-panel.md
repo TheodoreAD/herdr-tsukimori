@@ -149,5 +149,5 @@ spirit passed there while the sidebar's creatures never changed.
   to a session. It lists the plans of that repo and of the store, and leaves unscoped ideas out.
 - **The panel is called Session.** That word is the `title` in its `mod.json`, and the toolbar's
   button takes it from there, so another name is one edit.
-- No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
+- No inbox of blocked and done agents: the sidebar's Waiting view already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.

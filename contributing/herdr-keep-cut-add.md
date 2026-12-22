@@ -108,7 +108,12 @@ buttons. So the rewrite is a **toolbar** mod, not a tab bar, and is far smaller 
   nesting is recomputed on every draw). Added without a row: **grouped by project** for the agents
   list, a **"Unavailable"** placeholder for a machine whose layout cannot be read (upstream would
   offer "New space there", which fails), and projects added, renamed and removed (first on a tab of
-  their own, since on their headings and from the sidebar's menu).
+  their own, since on their headings and from a space's menu).
+- **Cut since, 2026-12-23, whatever the rows above say:** the two tabs, the list's menu, the
+  sidebar's **+**, and the agent orders by space, by main space and by project. With one list in
+  three views (Spaces, Recent, Waiting) the orders did the tabs' work, and two plus signs side by
+  side (a new space here, a new tab on the toolbar) did not say which was which. The **+** is on
+  each space's row.
 
 ## Not decided here, because it decides the shape
 

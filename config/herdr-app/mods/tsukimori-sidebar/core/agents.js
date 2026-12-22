@@ -154,12 +154,14 @@ export function tabTitle(tab, lead) {
 
 /**
  * @typedef {object} AgentsView everything one draw of the agents list needs
- * @property {readonly AgentFacts[]} model the agents that get a row of their own
+ * @property {readonly AgentFacts[]} all every agent, each of which has a tab: the Spaces tab gives each its own row there
+ * @property {readonly AgentFacts[]} model the agents that get a row of their own in the Agents tab
  * @property {readonly AgentFacts[]} list those, pinned first, in the order next-agent follows
  * @property {Group[]} groups the list cut into its headings
  * @property {boolean} byPriority
  * @property {number} count
  * @property {Map<string, TerminalFacts[]>} children live sub-agents by parent address
+ * @property {Map<string, TerminalFacts[]>} tabless those of them that have no tab, so no row but the one under their parent
  * @property {ReadonlyMap<string, string>} listed status by address of the agents `agents()` lists
  * @property {(agent: AgentFacts) => string} label what a row calls an agent
  * @property {Map<string, PaneFacts[]>} panesByTab
@@ -230,7 +232,7 @@ export function buildAgentsView({ agents, children, spaces, panes, sort, changes
   for (const pane of panes) panesByTab.set(pane.tab, [...(panesByTab.get(pane.tab) ?? []), pane]);
   /** @type {Map<string, number>} */
   const tabCounts = new Map();
-  for (const agent of shown) tabCounts.set(agent.tab, (tabCounts.get(agent.tab) ?? 0) + 1);
+  for (const agent of agents) tabCounts.set(agent.tab, (tabCounts.get(agent.tab) ?? 0) + 1);
   const label = (/** @type {AgentFacts} */ agent) => {
     const tab = tabById.get(agent.tab);
     if (tab === undefined) return agent.title || agent.program.name || "";
@@ -251,12 +253,14 @@ export function buildAgentsView({ agents, children, spaces, panes, sort, changes
           sort === "project" ? listProjects(projects).map((project) => `project-${project.id}`) : [],
         );
   return {
+    all: agents,
     model: shown,
     list: [...pinned, ...rest],
     groups: makeGroups(pinned, rest, groupOf, byPriority, urgency),
     byPriority,
     count: shown.length,
     children: /** @type {Map<string, TerminalFacts[]>} */ (children),
+    tabless: new Map([...children].map(([parent, kids]) => [parent, kids.filter((kid) => !listed.has(kid.address))])),
     listed,
     label,
     panesByTab,

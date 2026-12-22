@@ -451,19 +451,22 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
 - **Spaces** lists this computer's spaces. A space's name sits on a faint wash of its colour, with
   its branch (not `main`, `master` or a repeat of the name; "detached" for a detached HEAD), `↑n ↓m`
   from its upstream, and its PR. A worktree hangs under the open main space of its repository. Under
-  each space its tabs hang as a tree: a tab with an agent is that agent's row (sub-agents beneath),
-  any other tab a row of its own with its program's icon, a tab put away shows nothing. Pinned
-  agents sit in a group above every space. The buttons beside the tabs choose **Manual** (Herdr's
-  order, the one dragging changes) or **Recent** (where something last changed state, a main space
-  and its worktrees moving together), and open a new space. Drag a space onto another row to move it
-  and its worktrees there (Herdr's own order is moved to match, so the number keys pick what the
-  list shows), or onto a project's header. The list scrolls the shown space into view when something
-  else shows it, not after a click in the list.
+  each space come its tabs: a tab with an agent is that agent's row, any other tab a row of its own
+  with its program's icon, a tab put away shows nothing. An agent another one started has its one
+  row here, in the space it works in; only a sub-agent without a tab is drawn beneath its starter,
+  and only those are indented. Pinned agents sit in a group above every space. The buttons beside
+  the tabs choose **Manual** (Herdr's order, the one dragging changes) or **Recent** (where
+  something last changed state, a main space and its worktrees moving together), and open a new
+  space. Drag a space onto another row to move it and its worktrees there (Herdr's own order is
+  moved to match, so the number keys pick what the list shows), or onto a project's header. The list
+  scrolls the shown space into view when something else shows it, not after a click in the list.
 - **Agents** are gathered by the grouping buttons: **priority** (needs you, done, working, idle),
   **space**, **main space** (a worktree's agents with its main checkout's) or **project**. A row is
-  the tab's name (or, by the `agentName` setting, the terminal's live title), how long ago the agent
-  changed state, a pin, and the live sub-agents beneath it. A sub-agent that is kept shows once,
-  under its parent. The order the rows are drawn in is the order next-agent follows.
+  the tab's name (or, by the `agentName` setting, the terminal's live title), `+N` for the agents it
+  started, how long ago it changed state, and its program's logo. Under the pointer the logo gives
+  way to the pin; a pinned agent shows its pin in place of the time. This tab draws who started
+  whom: every live agent another one started is beneath it, also one with a tab of its own. The
+  order the rows are drawn in is the order next-agent follows.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all

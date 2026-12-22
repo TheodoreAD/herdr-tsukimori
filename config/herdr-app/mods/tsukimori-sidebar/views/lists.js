@@ -84,7 +84,7 @@ export class ListsView {
         const [first, ...subs] =
           line.agent === null
             ? [line.tab === null ? undefined : agents?.tabRow(row.space, line.tab, model, t)]
-            : (agents?.agentRows(line.agent, model, t) ?? []);
+            : (agents?.agentRows(line.agent, model, t, model.agents.tabless) ?? []);
         if (first === undefined) return [];
         return [nested(line.lines, first, t), ...subs.map((sub) => nested(line.subLines, sub, t))];
       });

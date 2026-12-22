@@ -12,6 +12,7 @@ import { div } from "gpui-kit";
 import { TONE_COLOURS } from "../core/pr-status.js";
 import { FIRST_LOOK, stepReveal } from "../core/reveal.js";
 import { groupOrder } from "../core/worktrees.js";
+import { insideCount } from "./questions.js";
 import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
@@ -26,6 +27,7 @@ import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT
  * @property {Theme} t
  * @property {(row: SpaceRow) => Element[]} under the rows beneath a space (its tabs and agents), none in a list of spaces alone
  * @property {Element[]} above rows drawn above every space (the pinned agents)
+ * @property {(rows: readonly SpaceRow[]) => number} inside how many questions a fold over these spaces hides
  */
 
 /** How long the copy button shows that it copied. */
@@ -208,9 +210,10 @@ export class SpacesPanel {
   /**
    * @param {MachineHeader} header
    * @param {Theme} t
+   * @param {number} questions those its fold hides
    * @returns {Element}
    */
-  machineHeader(header, t) {
+  machineHeader(header, t, questions) {
     const name = header.machine ?? "";
     return h_flex()
       .id(`machine-${name}`)
@@ -235,6 +238,7 @@ export class SpacesPanel {
           .truncate()
           .child(header.title),
       )
+      .when(questions > 0, (el) => el.child(insideCount(`machine-${name}`, questions, t)))
       .when(header.stateWord !== null, (el) =>
         el.child(
           div()
@@ -311,9 +315,10 @@ export class SpacesPanel {
    * @param {boolean} folded
    * @param {number} count
    * @param {Theme} t
+   * @param {number} questions those its fold hides
    * @returns {Element}
    */
-  projectHeader(project, folded, count, t) {
+  projectHeader(project, folded, count, t, questions) {
     return h_flex()
       .id(`project-${project.id}`)
       .h(ROW_HEIGHT)
@@ -331,6 +336,7 @@ export class SpacesPanel {
       .child(icon(folded ? "chevron-right" : "chevron-down", 12).text_color(t.dim))
       .child(groupLabel(project.name.toUpperCase(), t))
       .child(badge(count, t))
+      .when(questions > 0, (el) => el.child(insideCount(`project-${project.id}`, questions, t)))
       .child(div().flex_1().h(1).bg(t.border));
   }
 
@@ -392,7 +398,7 @@ export class SpacesPanel {
    * @param {DrawContext} draw
    * @returns {{ items: Element[], at: Map<string, number> }} the list's children, and where each space's group is
    */
-  items(model, { t, under, above }) {
+  items(model, { t, under, above, inside }) {
     /** @type {Element[]} */
     const items = [...above];
     /** @type {Map<string, number>} */
@@ -422,11 +428,17 @@ export class SpacesPanel {
     };
     if (model.notice !== null) items.push(this.notice(model.notice, t));
     for (const group of model.machines) {
-      if (group.header !== null) items.push(this.machineHeader(group.header, t));
+      if (group.header !== null) {
+        // A folded machine has no rows in its group, so its spaces are read from all there are.
+        const folded = group.header.folded ? this.host.spaces().filter((space) => space.machine === group.machine) : [];
+        const hidden = inside(/** @type {SpaceRow[]} */ (folded.map((space) => ({ space }))));
+        items.push(this.machineHeader(group.header, t, hidden));
+      }
       if (group.header?.folded === true) continue;
       if (group.machine === null && model.projects !== null) {
         for (const part of model.projects.groups) {
-          items.push(this.projectHeader(part.project, part.folded, part.rows.length, t));
+          const hidden = part.folded ? inside(part.rows) : 0;
+          items.push(this.projectHeader(part.project, part.folded, part.rows.length, t, hidden));
           if (!part.folded) for (const row of part.rows) block(row);
         }
       } else for (const row of group.rows) block(row);

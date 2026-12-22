@@ -22,8 +22,9 @@ import {
   toggleProject,
   unfoldProject,
 } from "../core/projects.js";
+import { holdsUp, placeQuestions } from "../core/questions.js";
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../core/sorting.js";
-import { liveChildren, parseTerminals } from "../core/terminals.js";
+import { liveChildren, parseTerminals, subAgents } from "../core/terminals.js";
 import { nestRows, planMoves, readParents, spaceParents } from "../core/worktrees.js";
 import { createForges } from "./forge.js";
 import { createGitReader } from "./git.js";
@@ -35,6 +36,7 @@ import {
   FOLDED_MACHINES_KEY,
   PARENTS_KEY,
   PROJECTS_KEY,
+  QUESTIONS_KEY,
   SPACES_SORT_KEY,
   UPSTREAM_PROJECTS_KEY,
 } from "./keys.js";
@@ -45,6 +47,7 @@ import { createPrRefresher } from "./pr-refresh.js";
 /** @import { CheckoutInfo } from "../core/checkouts.js" */
 /** @import { MachineGroup } from "../core/machines.js" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
+/** @import { PlacedQuestions } from "../core/questions.js" */
 /** @import { ProjectGroup, ProjectState } from "../core/projects.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { TabsPlan } from "../core/lists.js" */
@@ -76,6 +79,7 @@ import { createPrRefresher } from "./pr-refresh.js";
  *   this computer's rows cut into projects, null with only Main
  * @property {ReturnType<typeof describeNotice>} notice what to do about PR status, once for the list
  * @property {AgentsView} agents
+ * @property {PlacedQuestions} questions
  * @property {TabsPlan} plan
  * @property {string[]} order the agents' addresses in next-agent's order
  * @property {"manual" | "recent"} spacesSort
@@ -249,9 +253,18 @@ export function createSidebar(host, initial) {
       const local = groups.find((group) => group.machine === null)?.rows ?? [];
       const cut = groupByProject(local, projects);
       const parents = readParents(host.shared(PARENTS_KEY));
+      const listed = host.agents();
+      const children = liveChildren(parseTerminals(host.terminals()));
+      // A session is on screen when it has a row: its own, or one beneath the agent that started it.
+      const onScreen = listed.flatMap((agent) => [
+        agent.address,
+        ...subAgents(children, agent.address).map((sub) => sub.t.address),
+      ]);
+      const questions = placeQuestions(host.shared(QUESTIONS_KEY), new Set(onScreen));
       const agents = buildAgentsView({
-        agents: host.agents(),
-        children: liveChildren(parseTerminals(host.terminals())),
+        agents: listed,
+        children,
+        asking: new Set([...questions.bySession].filter(([, asked]) => holdsUp(asked)).map(([address]) => address)),
         spaces,
         panes,
         sort: agentsSortId(),
@@ -271,6 +284,7 @@ export function createSidebar(host, initial) {
         projects: cut,
         notice: describeNotice(Object.values(prs.entries())),
         agents,
+        questions,
         plan,
         order: agentOrder(drawn, plan),
         spacesSort: mode,

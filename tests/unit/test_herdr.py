@@ -130,7 +130,7 @@ def test_the_toolbar_is_deployed_whole() -> None:
 
 
 def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
-    """The layout's lists, footer and panel toggle are this repo's own mod, which every run deploys with
+    """The layout's top row, lists, footer and panel toggle are this repo's own mod, which every run deploys with
     its icons and the shared spirit beside its views."""
     files = herdr.managed_files()
     deployed = {m.path.relative_to(herdr.MODS_DIR).as_posix() for m in files if herdr.MODS_DIR in m.path.parents}
@@ -144,5 +144,5 @@ def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
     assert "tsukimori-sidebar" in herdr.own_mod_names()
     assert not (herdr._REPO_ROOT / "config" / "herdr-app" / "additions").exists()
     layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
-    assert layout.count('"mod": "tsukimori-sidebar"') == 4
+    assert layout.count('"mod": "tsukimori-sidebar"') == 5
     assert "better-sidebar" not in layout

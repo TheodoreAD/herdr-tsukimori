@@ -353,6 +353,93 @@ test("a project name already taken is refused with the reason", async (t) => {
   assert.match(textOf(render()), /That project exists/u);
 });
 
+// ---- managing projects on their headings
+
+const PROJECTS = "tsukimori-sidebar.projects";
+
+/**
+ * A sidebar with one project, "Work", that no space is in.
+ * @param {import("node:test").TestContext} t
+ */
+async function withProject(t) {
+  const made = await sidebar(t, {
+    seed: (f) => f.world.shared.set(PROJECTS, { projects: [{ id: "p", name: "Work" }], assigned: [], folded: [] }),
+  });
+  /** @returns {string[]} */
+  const names = () => /** @type {{ projects: { name: string }[] }} */ (made.fake.world.shared.get(PROJECTS)).projects.map((one) => one.name);
+  /** The state of the field the list shows. */
+  const field = () => {
+    const input = byId(made.render(), "project-name-row")?.kids[1];
+    const state = typeof input === "object" ? input.kids[0] : undefined;
+    return /** @type {{ value: () => string, type: (text: string) => void, submit: (cx: unknown) => void }} */ (called(/** @type {never} */ (state), "state")[0]);
+  };
+  const hover = (/** @type {string} */ id) => fire(byId(made.render(), `project-${id}`), "on_hover", true, made.world.cx);
+  return { ...made, names, field, hover };
+}
+
+test("an empty project is drawn under Main, and takes a dragged space", async (t) => {
+  const { render, fake, world } = await withProject(t);
+  fire(byId(render(), "space-api"), "on_mouse_down:left", {}, world.cx);
+  fire(byId(render(), "empty-p"), "on_mouse_up:left", {}, world.cx);
+  const stored = /** @type {{ assigned: { project: string }[] }} */ (fake.world.shared.get(PROJECTS));
+  assert.deepEqual(stored.assigned.map((entry) => entry.project), ["p"]);
+});
+
+test("a heading offers its pencil and bin only under the pointer, and Main has neither", async (t) => {
+  const { render, hover } = await withProject(t);
+  assert.equal(byId(render(), "rename-p"), undefined);
+  hover("p");
+  assert.ok(byId(render(), "rename-p") && byId(render(), "remove-p"));
+  hover("main");
+  assert.equal(byId(render(), "rename-main") ?? byId(render(), "remove-main"), undefined);
+});
+
+test("the pencil turns the heading into a field: Enter saves, a taken name says so, Escape leaves it", async (t) => {
+  const { render, world, names, field, hover } = await withProject(t);
+  hover("p");
+  fire(byId(render(), "rename-p"), "on_click", {}, world.cx);
+  assert.equal(byId(render(), "project-p"), undefined);
+  assert.equal(field().value(), "Work");
+  field().type("main");
+  field().submit(world.cx);
+  assert.match(textOf(byId(render(), "project-name-problem") ?? ""), /That project exists/u);
+  fire(byId(render(), "project-name-row"), "on_key_down", { key: "escape" }, world.cx);
+  assert.deepEqual(names(), ["Work"]);
+  assert.ok(byId(render(), "project-p"));
+  fire(byId(render(), "rename-p"), "on_click", {}, world.cx);
+  field().type("Clients");
+  field().submit(world.cx);
+  assert.deepEqual(names(), ["Clients"]);
+});
+
+test("the bin asks in place, and only a second click in time removes", async (t) => {
+  const { render, fake, world, names, hover } = await withProject(t);
+  const bin = () => fire(byId(render(), "remove-p"), "on_click", {}, world.cx);
+  hover("p");
+  bin();
+  assert.match(textOf(byId(render(), "confirm-p") ?? ""), /Remove\? Its spaces go to Main/u);
+  fake.world.now += 3000;
+  hover("p");
+  assert.equal(byId(render(), "confirm-p"), undefined, "the question lapses");
+  bin();
+  assert.deepEqual(names(), ["Work"]);
+  fake.world.now += 1000;
+  bin();
+  assert.deepEqual(names(), []);
+});
+
+test("a fresh request for a new project opens a field at the top of the list, an old one does not", async (t) => {
+  const { render, fake, world, names, field } = await withProject(t);
+  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now - 60_000);
+  assert.equal(byId(render(), "project-name"), undefined);
+  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now);
+  assert.equal(idsOf(byId(render(), "spaces-list") ?? "")[1], "project-name");
+  field().type("Home");
+  field().submit(world.cx);
+  assert.deepEqual(names(), ["Work", "Home"]);
+  assert.equal(byId(render(), "project-name"), undefined, "and the same request does not open it again");
+});
+
 // ---- the other parts
 
 test("the footer has Settings and Add machine, and a dot while an update waits", async (t) => {

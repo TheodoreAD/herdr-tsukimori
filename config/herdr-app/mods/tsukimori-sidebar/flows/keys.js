@@ -6,6 +6,8 @@
 export const PROJECTS_KEY = "tsukimori-sidebar.projects";
 /** What the upstream mod kept its projects under: read once, never written, so existing projects carry over. */
 export const UPSTREAM_PROJECTS_KEY = "better-sidebar.projects";
+/** When a new project was last asked for, epoch ms: the menu writes it, the list opens a name field. */
+export const NEW_PROJECT_KEY = "tsukimori-sidebar.new-project";
 /** The spaces list's chosen order: "manual" or "recent". */
 export const SPACES_SORT_KEY = "tsukimori-sidebar.spaces-sort";
 /** The agents list's chosen grouping. */

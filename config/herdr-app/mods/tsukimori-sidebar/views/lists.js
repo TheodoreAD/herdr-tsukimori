@@ -225,6 +225,7 @@ export class ListsView {
         above: this.mode === "lists" ? [...agents.endedRows(model, t), ...agents.pinnedRows(model, t)] : [],
         // A list of spaces alone shows no session, so no fold of it hides a question.
         inside: this.mode === "lists" ? (rows) => this.questionsUnder(model, rows) : () => 0,
+        cx,
       });
     if (this.mode === "spaces") {
       this.publish(model.order);

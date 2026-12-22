@@ -416,34 +416,28 @@ function familyName(model) {
  * @property {{ model: string | null, effort: string | null }} runs what its spirit is chosen by
  */
 
-/** How many of a session's subagents get a row, so one session cannot fill the sidebar. */
-export const SUBAGENT_ROWS = 3;
-
 /**
- * The subagents of one session as rows, from what herdr-sessions published.
+ * The subagents of one session as rows, every one of them, from what herdr-sessions published.
  * @param {unknown} published by terminal address
  * @param {string} address
  * @param {unknown} models what each session runs on, by address: a subagent that names no model runs on its session's
- * @returns {{ rows: SubagentRow[], more: number }}
+ * @returns {SubagentRow[]}
  */
 export function subagentRows(published, address, models) {
   const mine = isRecord(published) ? published[address] : undefined;
   const all = (Array.isArray(mine) ? mine : []).filter(isRecord);
   const session = isRecord(models) ? models[address] : undefined;
-  return {
-    rows: all.slice(0, SUBAGENT_ROWS).map((one) => {
-      const from = textOrNull(one.model) === null && isRecord(session) ? session : one;
-      const runs = { model: textOrNull(from.model), effort: textOrNull(from.effort) };
-      return {
-        id: String(one.id),
-        name: String(one.name),
-        model: runs.model === null ? "" : familyName(runs.model),
-        at: typeof one.at === "number" ? one.at : null,
-        runs,
-      };
-    }),
-    more: Math.max(0, all.length - SUBAGENT_ROWS),
-  };
+  return all.map((one) => {
+    const from = textOrNull(one.model) === null && isRecord(session) ? session : one;
+    const runs = { model: textOrNull(from.model), effort: textOrNull(from.effort) };
+    return {
+      id: String(one.id),
+      name: String(one.name),
+      model: runs.model === null ? "" : familyName(runs.model),
+      at: typeof one.at === "number" ? one.at : null,
+      runs,
+    };
+  });
 }
 
 /**

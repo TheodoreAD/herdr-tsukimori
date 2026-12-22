@@ -345,7 +345,7 @@ export class AgentsPanel {
    */
   subagents(agent, t, followed) {
     const models = this.host.shared(AGENT_MODELS_KEY);
-    const { rows, more } = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address, models);
+    const rows = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address, models);
     const { icon: file, tint } = agent.program;
     const line = (/** @type {string} */ id) =>
       h_flex()
@@ -363,31 +363,28 @@ export class AgentsPanel {
           this.show(agent);
           cx.notify();
         });
-    const lines = [
-      ...rows.map(({ id, name, model, at, runs }) =>
-        line(`subagent-${id}`)
-          .tooltip([name, model, "a subagent of the session above"].filter(Boolean).join(" · "))
-          .child(this.puff.mark(id, "working", t, runs))
-          .child(div().flex_1().min_w(0).truncate().child(name))
-          .child(
-            div()
-              .flex_none()
-              .text_size(TEXT.caption)
-              .text_color(t.dim)
-              .child(at === null ? "" : formatAge(this.host.now() - at)),
-          )
-          .child(
-            h_flex()
-              .size(ROW_HEIGHT - 4)
-              .flex_none()
-              .items_center()
-              .justify_center()
-              .opacity(0.7)
-              .child(programPicture(file === null ? null : { icon: file, tint }, 12, t.muted)),
-          ),
-      ),
-      ...(more > 0 ? [line(`subagents-more-${agent.address}`).text_color(t.dim).child(`+${more} more`)] : []),
-    ];
+    const lines = rows.map(({ id, name, model, at, runs }) =>
+      line(`subagent-${id}`)
+        .tooltip([name, model, "a subagent of the session above"].filter(Boolean).join(" · "))
+        .child(this.puff.mark(id, "working", t, runs))
+        .child(div().flex_1().min_w(0).truncate().child(name))
+        .child(
+          div()
+            .flex_none()
+            .text_size(TEXT.caption)
+            .text_color(t.dim)
+            .child(at === null ? "" : formatAge(this.host.now() - at)),
+        )
+        .child(
+          h_flex()
+            .size(ROW_HEIGHT - 4)
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .opacity(0.7)
+            .child(programPicture(file === null ? null : { icon: file, tint }, 12, t.muted)),
+        ),
+    );
     return lines.map((row, n) => nested([n < lines.length - 1 || followed ? "├" : "└"], row, t));
   }
 

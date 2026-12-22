@@ -4,5 +4,8 @@
   "extends": ".repo-tasks/dprint-base.json",
   // Golden files, written whole by generators (one case per line, megabytes long). dprint would spread each
   // case over many lines, and a one-case edit would become a rewrite of the file.
-  "excludes": ["tests/herdr_mods/**/golden/*.json"]
+  //
+  // `.claude/worktrees` holds whole checkouts of other sessions, where the line above does not match: a
+  // format run here rewrote 25 golden files in one of them, on 2026-12-22.
+  "excludes": ["tests/herdr_mods/**/golden/*.json", ".claude/worktrees"]
 }

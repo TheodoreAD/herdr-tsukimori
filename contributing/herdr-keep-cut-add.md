@@ -107,7 +107,8 @@ buttons. So the rewrite is a **toolbar** mod, not a tab bar, and is far smaller 
   and the one-second retry of `nest()` were not carried over (the rows have fixed heights, and the
   nesting is recomputed on every draw). Added without a row: **grouped by project** for the agents
   list, a **"Unavailable"** placeholder for a machine whose layout cannot be read (upstream would
-  offer "New space there", which fails), and a **Projects tab** with add, rename and remove.
+  offer "New space there", which fails), and projects added, renamed and removed (first on a tab of
+  their own, since on their headings and from the sidebar's menu).
 
 ## Not decided here, because it decides the shape
 

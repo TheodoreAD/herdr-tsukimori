@@ -1,4 +1,4 @@
-// Tsukimori toolbar: the + for a new tab, the panel buttons (drag to reorder, drop on the ⋮ to hide, the
+// Tsukimori toolbar: the + for a new tab, the "Search or run" field, the panel buttons (drag to reorder, drop on the ⋮ to hide, the
 // ⋮ menu for what is hidden or has no room), the window's own buttons where the layout has to draw them,
 // and which panel each space had open. It replaces Better Tabs, whose tab strip this setup no longer
 // has. Everything it decides is in core/ (pure, tested on Node and QuickJS) and flows/ (against a Host);

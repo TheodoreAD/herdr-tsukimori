@@ -17,6 +17,7 @@ import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark
 /** @import { Host, HostSpace, Theme } from "../flows/host-type.js" */
 /** @import { SidebarModel } from "../flows/sidebar.js" */
 /** @import { createSidebar } from "../flows/sidebar.js" */
+/** @import { Puff } from "./puff.js" */
 
 /** What each way of gathering agents is called, in the order the sort buttons show them. */
 const SORT_LABELS = /** @type {const} */ ({
@@ -30,9 +31,11 @@ export class AgentsPanel {
   /**
    * @param {Host} host
    * @param {ReturnType<typeof createSidebar>} sidebar
+   * @param {Puff} puff
    */
-  constructor(host, sidebar) {
+  constructor(host, sidebar, puff) {
     this.host = host;
+    this.puff = puff;
     this.sidebar = sidebar;
     /** @type {Set<string>} the headings someone folded */
     this.folded = new Set();
@@ -122,7 +125,7 @@ export class AgentsPanel {
         this.show(agent);
         cx.notify();
       })
-      .child(statusMark(agent.address, agent.status))
+      .child(this.puff.mark(agent.address, agent.status, t))
       .child(
         div()
           .flex_1()
@@ -160,7 +163,7 @@ export class AgentsPanel {
             .text_color(t.dim)
             .hover((s) => s.bg(t.hover))
             .on_click(() => this.host.run("pane.focus", { terminal: kid.address }))
-            .child(statusMark(kid.address, kidStatus(kid, view.listed)))
+            .child(this.puff.mark(kid.address, kidStatus(kid, view.listed), t))
             .child(
               div()
                 .flex_1()

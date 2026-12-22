@@ -551,7 +551,8 @@ are, so an art pixel is a whole number of screen pixels; any other size smears t
 
 The puffball near its right edge is the **seed spirit** (`seed.js`). Click it, or run **Shake the
 seed spirit** from the palette, and its seeds blow away, it hops, and every agent gets a new forest
-spirit (below). The choice is shared by every mod and stays across restarts.
+spirit (below): in the sidebar the old ones vanish in a puff of seeds, and the new ones come back
+from the top down. The choice is shared by every mod and stays across restarts.
 
 To have the sidebar without the forest, delete the `forest` block from the layout and keep the mod:
 the agent states below need its font.

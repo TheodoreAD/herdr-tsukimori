@@ -168,6 +168,26 @@ export function groupLabel(text, theme) {
 }
 
 /**
+ * The line across the list that shows where a dragged space would land. It takes no height: it lies over the
+ * gap before or after the element it is in, which is `relative`.
+ * @param {Theme} theme
+ * @param {"before" | "after"} edge
+ * @returns {Element}
+ */
+export function dropLine(theme, edge) {
+  return div()
+    .id(`drop-line-${edge}`)
+    .absolute()
+    .left(0)
+    .right(0)
+    .h(2)
+    .rounded(1)
+    .bg(theme.accent)
+    .when(edge === "before", (el) => el.top(-1))
+    .when(edge === "after", (el) => el.bottom(-1));
+}
+
+/**
  * A name on the faint wash of its space's colour, cut short when it is long.
  * @param {string} name
  * @param {`#${string}` | null} wash

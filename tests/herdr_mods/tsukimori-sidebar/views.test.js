@@ -202,21 +202,6 @@ test("a rebuilt machine offers Connect, and it runs the repair", async (t) => {
   assert.deepEqual(fake.hcCalls.filter((args) => args[1] !== "ls").map((args) => args[1]), ["rm", "add"]);
 });
 
-test("a press on a main space and a release on another moves the group in Herdr's order", async (t) => {
-  const { render, tick, fake, world } = await sidebar(t, {
-    seed: (fake) => {
-      const second = fake.addSpace("second");
-      fake.addPane(second);
-      fake.addRepo("/work/second", { head: "refs/heads/main" });
-    },
-  });
-  await tick();
-  const tree = render();
-  fire(byId(tree, "space-second"), "on_mouse_down:left", {}, world.cx);
-  fire(byId(tree, "space-api"), "on_mouse_up:left", {}, world.cx);
-  assert.deepEqual(fake.ran, [{ name: "space.move", args: { id: "second", index: 1 } }]);
-});
-
 test("the spaces tab shows each space's tabs and agents beneath it, with the spirit as the agent's mark", async (t) => {
   const { render, tick } = await sidebar(t, {
     seed: (fake) => {
@@ -483,14 +468,6 @@ async function withProject(t) {
   return { ...made, names, field, hover };
 }
 
-test("an empty project is drawn under Main, and takes a dragged space", async (t) => {
-  const { render, fake, world } = await withProject(t);
-  fire(byId(render(), "space-api"), "on_mouse_down:left", {}, world.cx);
-  fire(byId(render(), "empty-p"), "on_mouse_up:left", {}, world.cx);
-  const stored = /** @type {{ assigned: { project: string }[] }} */ (fake.world.shared.get(PROJECTS));
-  assert.deepEqual(stored.assigned.map((entry) => entry.project), ["p"]);
-});
-
 test("a heading offers its pencil and bin only under the pointer, and Main has neither", async (t) => {
   const { render, hover } = await withProject(t);
   assert.equal(byId(render(), "rename-p"), undefined);
@@ -554,6 +531,192 @@ test("a new project asked for during a rename starts with an empty field", async
   render();
   for (const timer of world.later) timer.body(world.cx);
   assert.equal(field().value(), "");
+});
+
+// ---- moving a space
+
+/**
+ * Main with "api" (two agents beneath it) and "second", and the project "Work" with "third". With `empty`, a
+ * project with no space too.
+ * @param {import("node:test").TestContext} t
+ * @param {{ sort?: string, projects?: boolean }} [how]
+ */
+async function threeSpaces(t, { sort = "manual", projects = true } = {}) {
+  const made = await sidebar(t, {
+    seed: (f) => {
+      for (const id of ["second", "third"]) {
+        f.addPane(f.addSpace(id));
+        f.addRepo(`/work/${id}`);
+      }
+      f.world.agents = [agent("t1")];
+      f.world.shared.set("tsukimori-sidebar.spaces-sort", sort);
+      if (projects)
+        f.world.shared.set(PROJECTS, {
+          projects: [
+            { id: "p", name: "Work" },
+            { id: "e", name: "Empty" },
+          ],
+          assigned: [{ space: "third", machine: null, folder: "/work/third", project: "p" }],
+          folded: [],
+        });
+    },
+  });
+  await made.tick();
+  const { render, world, fake } = made;
+  const node = (/** @type {string} */ id) => byId(render(), id);
+  /** @param {number} y window px */
+  const press = (/** @type {string} */ space, y = 0) =>
+    fire(node(`space-${space}`), "on_mouse_down:left", { position: { x: 50, y } }, world.cx);
+  const event = (/** @type {number} */ y, height = 26, at = 10) => ({
+    position: { x: 50, y },
+    local_position: { x: 46, y: at },
+    bounds: { x: 4, y: y - at, width: 260, height },
+    pressed_button: "left",
+  });
+  /** The list's own view of the pointer, which it gets wherever the pointer is. */
+  const inList = (/** @type {number} */ y, x = 46, button = /** @type {string | null} */ ("left")) => ({
+    position: { x: x + 4, y },
+    local_position: { x, y },
+    bounds: { x: 4, y: 0, width: 260, height: 600 },
+    pressed_button: button ?? undefined,
+  });
+  /** Moves the pointer to a height within the element with this id. */
+  const over = (/** @type {string} */ id, /** @type {number} */ at, y = 200, height = 26) => {
+    const move = event(y, height, at);
+    fire(node("spaces-list"), "on_window_mouse_move", inList(y), world.cx);
+    fire(node(id), "on_mouse_move", move, world.cx);
+  };
+  const release = (x = 46, y = 200) => fire(node("spaces-list"), "on_window_mouse_up:left", inList(y, x), world.cx);
+  /** Where the lines and marks are: each as `<element>:<line or mark>`. */
+  const shown = () => {
+    const tree = render();
+    return idsOf(tree).flatMap((id) =>
+      id.startsWith("group-") || id.startsWith("project-")
+        ? idsOf(byId(tree, id) ?? "")
+            .filter((inner) => inner.startsWith("drop-"))
+            .map((inner) => `${id}:${inner}`)
+        : [],
+    );
+  };
+  const assigned = () =>
+    /** @type {{ assigned: { space: string, project: string }[] }} */ (fake.world.shared.get(PROJECTS)).assigned.map(
+      (entry) => `${entry.space}>${entry.project}`,
+    );
+  return { ...made, node, press, over, release, shown, assigned, inList };
+}
+
+const dimmed = (/** @type {import("./support/view-world.js").Node | undefined} */ node) => called(node, "opacity")[0] === 0.5;
+
+test("a drag down draws the line under the group below, and the release does that", async (t) => {
+  const { fake, press, over, release, shown, node } = await threeSpaces(t);
+  press("api");
+  over("group-second", 20);
+  assert.deepEqual(shown(), ["group-second:drop-line-after"]);
+  assert.ok(dimmed(node("group-api")) && !dimmed(node("group-second")));
+  release();
+  assert.deepEqual(fake.ran, [{ name: "space.move", args: { id: "second", index: 1 } }]);
+  assert.deepEqual(shown(), []);
+  assert.equal(dimmed(node("group-api")), false);
+});
+
+test("a drag up draws the line over the group above, and the release does that", async (t) => {
+  const { fake, press, over, release, shown } = await threeSpaces(t);
+  press("second", 100);
+  over("group-api", 4, 40, 60);
+  assert.deepEqual(shown(), ["group-api:drop-line-before"]);
+  release();
+  assert.deepEqual(fake.ran, [{ name: "space.move", args: { id: "second", index: 1 } }]);
+});
+
+test("the sessions beneath a space are part of it: low among them is after the group", async (t) => {
+  const { press, over, shown, node } = await threeSpaces(t);
+  assert.ok(byId(node("group-api"), "agent-t1"), "the session is inside the group that reports the pointer");
+  press("second", 100);
+  over("group-api", 70, 90, 80);
+  assert.deepEqual(shown(), [], "after api is where second already is");
+  over("group-api", 10, 30, 80);
+  assert.deepEqual(shown(), ["group-api:drop-line-before"]);
+});
+
+test("a space over another project's heading, or its empty row, marks that heading and joins it", async (t) => {
+  const { fake, press, over, release, shown, assigned } = await threeSpaces(t);
+  press("api");
+  over("project-main", 10);
+  assert.deepEqual(shown(), [], "its own project takes nothing");
+  over("empty-e", 10);
+  assert.deepEqual(shown(), ["project-e:drop-target-e"]);
+  over("project-p", 10);
+  assert.deepEqual(shown(), ["project-p:drop-target-p"]);
+  release();
+  assert.deepEqual(assigned(), ["third>p", "api>p"]);
+  assert.deepEqual(fake.ran, [], "the order stays");
+});
+
+test("a place in another project takes the space there and into that order", async (t) => {
+  const { fake, press, over, release, shown, assigned } = await threeSpaces(t);
+  press("api");
+  over("group-third", 20);
+  assert.deepEqual(shown(), ["group-third:drop-line-after"]);
+  release();
+  assert.deepEqual(assigned(), ["third>p", "api>p"]);
+  assert.deepEqual(fake.ran.map((one) => one.args), [
+    { id: "second", index: 1 },
+    { id: "third", index: 2 },
+  ]);
+});
+
+test("by latest activity there is no line, and another project's heading is marked from anywhere in it", async (t) => {
+  const { fake, press, over, release, shown, assigned } = await threeSpaces(t, { sort: "recent" });
+  press("api");
+  over("group-second", 20);
+  assert.deepEqual(shown(), []);
+  over("group-third", 2);
+  assert.deepEqual(shown(), ["project-p:drop-target-p"]);
+  release();
+  assert.deepEqual(assigned(), ["third>p", "api>p"]);
+  assert.deepEqual(fake.ran, []);
+});
+
+test("a release off the list, a move without the button, or a pointer off every group drops nothing", async (t) => {
+  const { fake, press, over, release, shown, node, world, inList } = await threeSpaces(t);
+  press("api");
+  over("group-second", 20);
+  release(300);
+  assert.deepEqual(fake.ran, []);
+
+  press("api");
+  over("group-second", 20);
+  fire(node("spaces-list"), "on_window_mouse_move", inList(500), world.cx);
+  assert.deepEqual(shown(), [], "over nothing that takes a drop");
+  release(46, 500);
+  assert.deepEqual(fake.ran, []);
+
+  press("api");
+  over("group-second", 20);
+  fire(node("spaces-list"), "on_window_mouse_move", inList(200, 46, null), world.cx);
+  assert.deepEqual(shown(), []);
+  assert.equal(dimmed(node("group-api")), false);
+  release();
+  assert.deepEqual(fake.ran, []);
+});
+
+test("a press that barely slips is a click: nothing dims, and the space shows", async (t) => {
+  const { fake, press, release, node, world, inList } = await threeSpaces(t);
+  press("second", 100);
+  fire(node("spaces-list"), "on_window_mouse_move", inList(102), world.cx);
+  assert.equal(dimmed(node("group-second")), false);
+  release(46, 102);
+  fire(node("space-second"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.ran, [{ name: "space.select", args: { id: "second" } }]);
+});
+
+test("a drag that comes back to its own row is no click", async (t) => {
+  const { fake, press, over, release, node, world } = await threeSpaces(t);
+  press("second", 100);
+  over("group-second", 10, 130);
+  release(46, 130);
+  fire(node("space-second"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.ran, []);
 });
 
 // ---- the other parts

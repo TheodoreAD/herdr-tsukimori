@@ -113,25 +113,35 @@ export function readParents(value) {
 }
 
 /**
- * Where the spaces stand after a drag: the dragged main space and its worktrees move together to the place
- * of the group they were dropped on (before it when going up, after it when going down, as a list does).
- * A worktree cannot be dragged, and a drop on a worktree is a drop on its main space.
- * @param {readonly { space: { id: string }, tree: string | null }[]} rows in the order they are drawn
- * @param {string} dragged a space id
- * @param {string} onto a space id
- * @returns {string[]} every id in the new order; the same order when nothing can move
+ * @param {readonly { space: { id: string }, tree: string | null }[]} rows in nested order
+ * @returns {string[][]} the ids of each main space with its worktrees, the main space first
  */
-export function groupOrder(rows, dragged, onto) {
+export function groupRows(rows) {
   /** @type {string[][]} */
   const groups = [];
   for (const row of rows) {
     if (row.tree === null || groups.length === 0) groups.push([]);
     groups.at(-1)?.push(row.space.id);
   }
-  const from = groups.findIndex((group) => group[0] === dragged);
-  const to = groups.findIndex((group) => group.includes(onto));
-  if (from === -1 || to === -1 || from === to) return groups.flat();
-  const [moving] = groups.splice(from, 1);
-  groups.splice(to, 0, moving ?? []);
-  return groups.flat();
+  return groups;
+}
+
+/**
+ * Where the spaces stand after a move: the moved main space and its worktrees go together before or after
+ * another group. A worktree cannot be moved, and naming a worktree as the place names its main space.
+ * @param {readonly { space: { id: string }, tree: string | null }[]} rows in the order they are drawn
+ * @param {string} dragged a space id
+ * @param {string} onto a space id
+ * @param {"before" | "after"} side which side of the group of `onto`
+ * @returns {string[]} every id in the new order; the same order when nothing can move
+ */
+export function groupOrder(rows, dragged, onto, side) {
+  const groups = groupRows(rows);
+  const moving = groups.find((group) => group[0] === dragged);
+  if (moving === undefined || moving.includes(onto) || !groups.some((group) => group.includes(onto)))
+    return groups.flat();
+  const rest = groups.filter((group) => group !== moving);
+  const to = rest.findIndex((group) => group.includes(onto));
+  rest.splice(side === "before" ? to : to + 1, 0, moving);
+  return rest.flat();
 }

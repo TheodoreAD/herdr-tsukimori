@@ -23,6 +23,7 @@ import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/cor
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
+import { dropPlan, isDrag, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
 import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
 import { menuAnchor, readTab, rowPlan, sidebarToggle } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
 
@@ -222,6 +223,9 @@ function onlyOne(published, open) {
 }
 
 /** @type {FunctionTable} */
+/** @param {readonly string[]} ids */
+const rowsOf = (ids) => ids.map((id) => ({ space: { id: id.replace("*", "") }, tree: id.endsWith("*") ? "└─" : null }));
+
 export const coreFunctions = {
   // questions.js
   placeQuestions: placed,
@@ -283,12 +287,18 @@ export const coreFunctions = {
   nestDetail,
   planMoves,
   spaceParents,
-  groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto) =>
+  groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto, /** @type {"before" | "after"} */ side) =>
     groupOrder(
       rows.map((row) => ({ space: { id: row.id }, tree: row.tree })),
       dragged,
       onto,
+      side,
     ),
+
+  // moving.js; a row is written as its id, with a `*` on a worktree
+  sideAt,
+  isDrag,
+  dropPlan: (/** @type {{ rows: string[] } & Omit<Parameters<typeof dropPlan>[0], "rows">} */ input) => dropPlan({ ...input, rows: rowsOf(input.rows) }),
 
   // sorting.js
   spaceSortOf: (/** @type {unknown} */ id, /** @type {"manual" | "recent"} */ fallback) => spaceSortOf(id, fallback).id,

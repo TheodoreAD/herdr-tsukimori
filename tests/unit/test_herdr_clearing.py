@@ -9,6 +9,7 @@ for it).
 
 import json
 import re
+import zlib
 from io import BytesIO
 from typing import cast
 
@@ -23,6 +24,21 @@ _REDRAW = "run `inv herdr.render-clearing`"
 _GROUND = 72  # the row of the stag's picture his hooves stand on
 
 
+def _unpacked(png: bytes) -> tuple[list[tuple[bytes, bytes]], bytes]:
+    """The chunks of a PNG and its pixels: another zlib packs the same pixels into other bytes."""
+    chunks: list[tuple[bytes, bytes]] = []
+    packed, at = b"", 8
+    while at < len(png):
+        size = int.from_bytes(png[at : at + 4], "big")
+        kind, body = png[at + 4 : at + 8], png[at + 8 : at + 8 + size]
+        if kind == b"IDAT":
+            packed += body
+        else:
+            chunks.append((kind, body))
+        at += size + 12
+    return chunks, zlib.decompress(packed)
+
+
 def test_the_committed_font_and_table_are_what_the_code_draws():
     font = herdr._REPO_ROOT / herdr._CLEARING_FONT
 
@@ -33,7 +49,10 @@ def test_the_committed_font_and_table_are_what_the_code_draws():
 
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_the_committed_landscape_is_what_the_code_paints(theme):
-    assert (_MOD / f"pictures/clearing-{theme}.png").read_bytes() == clearing_scenery.paint(theme), _REDRAW
+    committed = (_MOD / f"pictures/clearing-{theme}.png").read_bytes()
+    same = _unpacked(committed) == _unpacked(clearing_scenery.paint(theme))  # a bare name: a diff of it takes minutes
+
+    assert same, _REDRAW
 
 
 def test_every_letter_the_table_and_the_spirits_name_is_in_the_font():

@@ -521,15 +521,21 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   runs on, what it was asked to do, how long it has run and the logo; the model's name is in the
   tooltip. They have no pin, and a click shows the session, because a subagent is no session. At
   most three show, then "+N more". They need the herdr-sessions mod, which looks every 5 seconds.
-- **Needs you** is above the lists in every tab, and only while something waits for you. It holds
-  the questions agents put on your list, and the agents that stand still at a dialog (not in the
-  Agents tab by priority, which has them first anyway). What holds up work comes first, in the
-  colour of a blocked agent, with what it holds up. The tooltip has the whole question, its choices,
-  the recommended one and what happens without an answer. A click shows the session that asked. A
-  question outlives its session: with the tab gone, answer it in any session by the number in the
-  tooltip. Four show, then "+N more", and the heading folds the list. The questions come from the
+- **Questions** an agent put on your list belong to the session that asked. While it has open ones,
+  its row shows `1 question` or `N questions` where its age was, in the colour of a blocked agent; a
+  pinned agent keeps its pin beside it. Click that to show or hide them: a bulleted row for each
+  hangs from the session, before its subagents, with its title (or the question itself) and its age.
+  The bullet has the blocked colour when the question holds up work. A session that is idle or done
+  with such a question shows the blocked creature, and by priority it is among those that need you.
+  The tooltip has the whole question, and a click opens it on a card: what it holds up, the choices
+  with the recommended one marked, what happens without an answer, where the details are, who asked
+  and when, and **Go to the session**. Escape closes the card.
+- **A question outlives its session.** Those whose session is not on screen sit under **Asked by
+  ended sessions**, folded, at the top of the Spaces and Agents lists; answer one in any session by
+  the number on its card. A folded project, machine or agents heading says how many questions are
+  inside. The `spaces` view alone has no session rows, so it shows none. The questions come from the
   `parallel-agents-taudelta` skill (its `sessions.py ask` and `settle`) through the herdr-sessions
-  mod, which looks every 5 seconds; without the skill only dialogs are listed.
+  mod, which looks every 5 seconds.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all

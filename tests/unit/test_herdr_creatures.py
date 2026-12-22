@@ -111,9 +111,10 @@ def test_a_sleeper_breathes_once_while_its_z_rises():
     poses = creature_font.parse(_MAPS)
 
     for creature in creature_font.creatures(poses):
-        # Below the z's, which rise through the rows above.
+        # Without the z's, which rise at the right of the first seven rows.
         out, out_still, breathed, breathed_still = (
-            frame[7:] for frame in creature_font.frames(poses, creature, "idle")
+            [row[:9] if y < 7 else row for y, row in enumerate(frame)]
+            for frame in creature_font.frames(poses, creature, "idle")
         )
         assert out == out_still, creature
         assert breathed == breathed_still != out, creature
@@ -143,6 +144,14 @@ def test_a_font_has_one_number_wherever_it_is_named():
 
     assert _FONT.stem == creature_font.FAMILY.lower().replace(" ", "-")
     assert f'.font_family("{creature_font.FAMILY}")' in animals
+
+
+def test_more_creatures_than_there_are_letters_for_are_refused():
+    """A seventeenth would be drawn with the letters of the first in the next appearance."""
+    one_more = _MAPS + "".join(f"\n== newt {state}\n" + "BBBBBBB......\n" * 13 for state in creature_font.STATES)
+
+    with pytest.raises(ValueError, match="more creatures"):
+        _ = creature_font.build(one_more)
 
 
 def test_no_two_creatures_have_nearly_the_same_outline():
@@ -256,7 +265,7 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
     casts = cast(list[list[int]], json.loads(out))
 
     assert len({tuple(each) for each in casts}) == len(casts)
-    assert {creature for each in casts for creature in each} == set(range(10))
+    assert {creature for each in casts for creature in each} == set(range(16))
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
@@ -315,7 +324,8 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
     dealt = {what: {names[n] for n in numbers} for what, numbers in cast(dict[str, list[int]], json.loads(out)).items()}
 
     assert dealt.pop("a haiku subagent") < {"sprout", "mushroom"}
-    small, medium, high = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird", "moth"}, {"fox", "fawn"}
+    small, medium = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird", "moth", "hare", "squirrel"}
+    high, toughest = {"fox", "fawn", "badger", "boar"}, {"owl", "lynx", "bear"}
     assert dealt == {
         "haiku medium": small,
         "sonnet medium": medium,
@@ -323,8 +333,8 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         "sonnet xhigh": high,
         "opus medium": high,
         "opus high": high,
-        "opus xhigh": {"owl"},
-        "fable low": {"owl"},
+        "opus xhigh": toughest,
+        "fable low": toughest,
         "another": {"snail"},
         "not known": {"snail"},
         "no herdr-sessions": set(names),

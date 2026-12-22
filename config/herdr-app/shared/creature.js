@@ -1,22 +1,23 @@
 // An agent's state as a forest spirit, in place of Herdr's spinner, ring and dot. One source,
 // deployed into each mod that draws agent states (tasks/herdr.py).
 //
-// The pictures are letters of the "Tsukimori Spirits 7" colour font (tasks/creature_font.py), one per
+// The pictures are letters of the "Tsukimori Spirits 9" colour font (tasks/creature_font.py), one per
 // appearance, creature, state and frame, and `.frames` cycles them natively: no timer, no
 // re-render. The code points here and there have to agree (tests/unit/test_herdr_creatures.py).
 import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
-const FAMILY = "Tsukimori Spirits 7";
-// In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl, moth.
-const CREATURES = 10;
-// What an agent costs, as four steps, each with creatures of its own. The snail is for an agent whose
+const FAMILY = "Tsukimori Spirits 9";
+// In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl, moth, hare,
+// squirrel, badger, boar, lynx, bear.
+const CREATURES = 16;
+// What an agent costs, as four steps, each with creatures of its own, larger as it costs more. The snail is for an agent whose
 // model is not known.
 const CASTS = {
   small: [7, 5], // sprout, mushroom
-  medium: [4, 6, 2, 9], // hedgehog, frog, bird, moth
-  high: [0, 1], // fox, fawn
-  toughest: [8], // owl
+  medium: [4, 6, 2, 9, 10, 11], // hedgehog, frog, bird, moth, hare, squirrel
+  high: [0, 1, 12, 13], // fox, fawn, badger, boar
+  toughest: [8, 14, 15], // owl, lynx, bear
   unknown: [3], // snail
 };
 const STATES = ["working", "blocked", "done", "idle"];

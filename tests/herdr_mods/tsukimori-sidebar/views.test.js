@@ -319,6 +319,8 @@ test("next-agent follows the order the list draws, once per change", async (t) =
   render();
   render();
   assert.deepEqual(fake.orders, [["t1", "t2"]]);
+  // The status bar goes round the waiting sessions in the same order.
+  assert.deepEqual(fake.world.shared.get("tsukimori-sidebar.agent-order"), ["t1", "t2"]);
 });
 
 // ---- projects

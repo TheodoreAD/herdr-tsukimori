@@ -30,6 +30,7 @@ import { createForges } from "./forge.js";
 import { createGitReader } from "./git.js";
 import {
   AGENT_CHANGES_KEY,
+  AGENT_ORDER_KEY,
   AGENTS_SORT_KEY,
   CHANGES_KEY,
   COLOURS_KEY,
@@ -352,10 +353,13 @@ export function createSidebar(host, initial) {
     },
     /**
      * @param {readonly string[]} addresses
-     * @returns {void} gives next-agent the order the lists draw
+     * @returns {void} gives next-agent, and the status bar's "need you", the order the lists draw
      */
     publishOrder(addresses) {
       host.setAgentOrder([...addresses]);
+      // Setting a shared value draws every mod again, so only a change is told.
+      if (JSON.stringify(addresses) !== JSON.stringify(host.shared(AGENT_ORDER_KEY)))
+        host.setShared(AGENT_ORDER_KEY, [...addresses]);
     },
     /** @param {string} address @returns {number | undefined} when the agent last changed state, epoch ms */
     agentSince: (address) => agentChanges[address]?.at,

@@ -91,7 +91,7 @@ def test_the_layout_gives_the_forest_exactly_its_height(module):
     assert block["size"] == {"px": cast(int, _evaluate(module, "m.ROWS")) * pixel}
 
 
-_NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl"]
+_NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl", "moth"]
 
 
 type Homes = dict[str, dict[str, float]]
@@ -138,7 +138,7 @@ def test_each_animal_lives_where_it_would(tmp_path):
     in_a_tree = [name for name, home in homes.items() if home["feet"] < 60]
 
     assert in_a_pool == ["frog"]  # and nobody else stands in the water
-    assert sorted(in_a_tree) == ["bird", "owl"]
+    assert sorted(in_a_tree) == ["bird", "moth", "owl"]
     assert homes["snail"]["feet"] < homes["fox"]["feet"]  # on a stone, above the floor
 
 

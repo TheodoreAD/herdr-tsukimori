@@ -1,4 +1,4 @@
-// The animals of the sidebar forest: the nine creatures that stand for agent states, in their own
+// The animals of the sidebar forest: the ten creatures that stand for agent states, in their own
 // coats, asleep until clicked. Each click stirs one a step further; left alone it settles again.
 //
 // They are letters of the same font as the state marks (tasks/creature_font.py), past the states'
@@ -7,7 +7,7 @@ import { div } from "gpui-kit";
 import { settings } from "herdr";
 
 // In the order of config/herdr-app/creatures.txt, which is their order in the font.
-export const NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl"];
+export const NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl", "moth"];
 export const CALM_MS = 5000; // left alone this long, an animal settles a step
 
 // From asleep to beside itself: the pose (working 0, blocked 1, done 2, idle 3), how long a step of
@@ -43,7 +43,7 @@ export function animal(index, level, dark) {
   return div()
     .id(`pose-${NAMES[index]}-${level}`)
     .size(size)
-    .font_family("Tsukimori Spirits")
+    .font_family("Tsukimori Spirits 2")
     .text_size(size)
     .line_height(`${size}px`)
     .frames(

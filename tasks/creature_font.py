@@ -14,8 +14,12 @@ and frame. `config/herdr-app/shared/creature.js` computes the same code points.
 # pyright: reportUnknownArgumentType=false
 
 from io import BytesIO
+from itertools import cycle
 
-FAMILY = "Tsukimori Spirits"
+# Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
+# font takes the next number, here, in its file's name and in the two modules that draw with it, and
+# shows without a restart.
+FAMILY = "Tsukimori Spirits 2"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the
@@ -30,6 +34,7 @@ COATS = {
     "frog": ("#a2c766", "#5d8c40"),
     "sprout": ("#cdbf8f", "#9a8a5a"),
     "owl": ("#b07f55", "#8a5a33"),
+    "moth": ("#a99bd0", "#6f60a0"),
 }
 # The map characters each colour layer draws. A layer is stacked on the one before it.
 LAYERS = ("B", "S", "H", "WC", "L")
@@ -114,13 +119,15 @@ def _with_z(canvas: Pose, at: tuple[int, int] | None) -> Pose:
 
 
 def frames(poses: dict[str, Pose], creature: str, state: str) -> list[Pose]:
-    """The animation frames of one state, each a canvas."""
-    base = poses[f"{creature} {state}"]
-    if state == "idle" and any(row[_Z_LEFT:].strip(".") for row in base[:_Z_ROWS]):
+    """The animation frames of one state, each a canvas. More maps than one are played there and back."""
+    title = f"{creature} {state}"
+    maps = [poses[name] for name in (title, *(f"{title} {n}" for n in range(2, FRAMES))) if name in poses]
+    if state == "idle" and any(row[_Z_LEFT:].strip(".") for rows in maps for row in rows[:_Z_ROWS]):
         raise ValueError(f"{creature} idle: the top right is the z's, so leave it empty")
-    if state == "blocked" and base == [row[::-1] for row in base]:
+    if state == "blocked" and len(maps) == 1 and maps[0] == [row[::-1] for row in maps[0]]:
         raise ValueError(f"{creature} blocked: the same mirrored, so turning about would not show")
-    moved = [_placed(base, *step) for step in _MOTION[state]]
+    beat = cycle([*maps, *maps[-2:0:-1]])
+    moved = [_placed(next(beat), *step) for step in _MOTION[state]]
     return [_with_z(canvas, at) for canvas, at in zip(moved, _Z, strict=True)] if state == "idle" else moved
 
 

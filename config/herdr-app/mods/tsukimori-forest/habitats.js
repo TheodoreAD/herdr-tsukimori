@@ -1,6 +1,6 @@
 // Where each animal of the forest lives, from where the scene (scene.js) has its trees, pools, stones
-// and mushrooms: the owl on a branch, the bird on a treetop, the frog in a pool, the snail on a stone,
-// and the rest on the floor, each near something and none standing in the water or on another.
+// and mushrooms: the owl on a branch, the bird on a treetop, the moth among its leaves, the frog in a pool, the
+// snail on a stone, and the rest on the floor, each near something and none standing in the water or on another.
 // No Herdr imports, so tests/unit/test_herdr_forest.py runs it under node.
 import { GROUND, places, ROWS } from "./scene.js";
 
@@ -73,6 +73,8 @@ export function homes(names, cols, pixel, limit, kodama = []) {
     const aside = tree === trees[0] ? 9 : 0;
     spots.bird = { x: tree.x * pixel + aside, feet: Math.max(29, (tree.cy - tree.radius + 2) * pixel) };
   }
+  // Among the leaves of the bird's tree, away from its kodama. High enough to take no room on the floor.
+  if (trees[1]) spots.moth = { x: trees[1].x * pixel - trees[1].side * PARTLY, feet: (trees[1].cy + 2) * pixel };
   if (pools[0]) spots.frog = { x: (pools[0].x + pools[0].length / 2) * pixel, feet: (ROWS - 2) * pixel };
   if (stones[0]) spots.snail = { x: (stones[0].x + stones[0].width / 2) * pixel, feet: (GROUND - 1) * pixel + 2 };
 
@@ -109,6 +111,7 @@ export function homes(names, cols, pixel, limit, kodama = []) {
     bird: 100,
     frog: 150,
     snail: 170,
+    moth: 120,
   };
   // Each of the rest takes the free place nearest where it would like to be, the front row before the
   // back one.

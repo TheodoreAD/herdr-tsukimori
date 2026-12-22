@@ -553,17 +553,18 @@ only it is redrawn, not the scene. A test holds the two equal, so the forest nev
 than its sleepers already do. Raise `TICK_MS` to spend less. The animals keep clear of the kodama
 (`habitats.js`).
 
-**The animals** (`animals.js`) are the nine creatures of the agent states below, in their own coats
+**The animals** (`animals.js`) are the ten creatures of the agent states below, in their own coats
 and asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and
 beside itself (hopping without a break). Each click that follows takes it a step further, and left
 alone it settles a step every five seconds until it sleeps again. Hover to see how it is. A narrow
 sidebar has room for fewer of them.
 
 Each lives where it would (`habitats.js`, from the places `scene.js` records as it paints): the owl
-on a branch, the bird on a treetop, the frog in a pool, the snail on a stone, and the rest on the
-moss near a tree, a stone or the mushrooms, in a second row up in the undergrowth when the front one
-is full. None stands in the water or on another. An animal is sized by the zoom as the state marks
-are, so an art pixel is a whole number of screen pixels; any other size smears the pixel art.
+on a branch, the bird on a treetop, the moth among its leaves, the frog in a pool, the snail on a
+stone, and the rest on the moss near a tree, a stone or the mushrooms, in a second row up in the
+undergrowth when the front one is full. None stands in the water or on another. An animal is sized
+by the zoom as the state marks are, so an art pixel is a whole number of screen pixels; any other
+size smears the pixel art.
 
 The puffball near its right edge is the **seed spirit** (`seed.js`). Click it, or run **Shake the
 seed spirit** from the palette, and its seeds blow away, it hops, and every agent gets a new forest
@@ -577,11 +578,11 @@ the agent states below need its font.
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the sidebar
 and in pane headers. The session panel's header has none: the window's own title already shows it.
-There are nine, each with an outline of its own. **Which one says what the agent costs**, in four
+There are ten, each with an outline of its own. **Which one says what the agent costs**, in four
 steps:
 
 - **Sprout, mushroom** — Haiku.
-- **Hedgehog, frog, bird** — Sonnet.
+- **Hedgehog, frog, bird, moth** — Sonnet.
 - **Fox, fawn** — Opus, and Sonnet on `xhigh`.
 - **Owl** — Opus on `xhigh`, and Fable.
 - **Snail** — not known: an agent that is not Claude Code, or whose session was not found yet.
@@ -590,7 +591,7 @@ Within a step an agent gets one from its address and the seed spirit's last shak
 one everywhere it shows, and a shake deals new ones within each step. The tooltip on an agent's name
 in the sidebar has its model and effort in words. Both come from the herdr-sessions mod, which reads
 what the [status line script](#session-panel) saves, every 5 seconds: without that mod each agent
-gets any of the nine, and without the script every agent is a snail.
+gets any of the ten, and without the script every agent is a snail.
 
 The colour is still the state's, and so are the pose and the way it moves:
 
@@ -600,6 +601,9 @@ The colour is still the state's, and so are the pose and the way it moves:
 - **Done** — content, with two hops and then a wait.
 - **Idle** — asleep, sending up a "z".
 
+The moth is seen from above and looks the same turned about, so it beats its wings instead: slowly
+folded and spread while it works, and in a flutter when it needs you.
+
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the
@@ -607,7 +611,10 @@ letters. The Tsukimori sidebar imports it as written. In pane headers it is Bett
 author's mod, that draws it, once `config/herdr-app/patches/better-changes-creatures.patch` is
 applied to it, which is part of installing [the whole layout](#the-whole-estro-layout).
 
-- **Restart Herdr after the font changes.** It loads each font file once.
+- **A changed font takes the next number**, in its family and its file's name (`FAMILY` in
+  `tasks/creature_font.py` says where else; a test holds them equal). Herdr loads each font file
+  once, and a new file at the next change of the look: a theme, the zoom, a newer file time on
+  `settings.json`, or a restart. Until then its letters are missing, so put the font in place first.
 - **A letter's stated left bearing is where its outline starts**, or a renderer slides it there:
   with a 0, every letter with an empty first column drew a pixel to the left of where it was drawn,
   and a frame that moved sideways was put back. `tests/unit/test_herdr_creatures.py` holds it.

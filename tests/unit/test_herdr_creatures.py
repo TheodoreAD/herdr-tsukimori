@@ -66,6 +66,39 @@ def test_every_state_of_every_creature_moves_in_its_own_way():
             assert len({tuple(frame) for frame in drawn}) > 1, f"{creature} {state} does not move"
 
 
+def _width(canvas):
+    columns = [x for x, _y in _filled(canvas)]
+    return max(columns) - min(columns) + 1
+
+
+def test_the_moth_beats_its_wings_while_it_works_and_while_it_waits_for_you():
+    """Seen from above it is its own mirror image, so turning about shows nothing and the wings must."""
+    poses = creature_font.parse(_MAPS)
+
+    wide, half, folded, back = (_width(frame) for frame in creature_font.frames(poses, "moth", "working"))
+    assert wide > half == back > folded
+
+    wide, half, *_ = (_width(frame) for frame in creature_font.frames(poses, "moth", "blocked"))
+    assert wide > half
+
+
+def test_a_blocked_creature_that_cannot_show_it_turns_about_is_refused():
+    poses = creature_font.parse(_MAPS)
+    del poses["moth blocked 2"]
+    poses["moth blocked"] = [row.replace("H", "B") for row in poses["moth blocked"]]
+
+    with pytest.raises(ValueError, match="turning about would not show"):
+        _ = creature_font.frames(poses, "moth", "blocked")
+
+
+def test_a_font_has_one_number_wherever_it_is_named():
+    """An old number would show missing letters, or the last font until Herdr restarts."""
+    animals = (herdr._REPO_ROOT / "config/herdr-app/mods/tsukimori-forest/animals.js").read_text(encoding="utf-8")
+
+    assert _FONT.stem == creature_font.FAMILY.lower().replace(" ", "-")
+    assert f'.font_family("{creature_font.FAMILY}")' in animals
+
+
 def test_no_two_creatures_have_nearly_the_same_outline():
     """What tells them apart at a glance: the pixels one fills and the other doesn't."""
     poses = creature_font.parse(_MAPS)
@@ -177,7 +210,7 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
     casts = cast(list[list[int]], json.loads(out))
 
     assert len({tuple(each) for each in casts}) == len(casts)
-    assert {creature for each in casts for creature in each} == set(range(9))
+    assert {creature for each in casts for creature in each} == set(range(10))
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
@@ -236,7 +269,7 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
     dealt = {what: {names[n] for n in numbers} for what, numbers in cast(dict[str, list[int]], json.loads(out)).items()}
 
     assert dealt.pop("a haiku subagent") < {"sprout", "mushroom"}
-    small, medium, high = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird"}, {"fox", "fawn"}
+    small, medium, high = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird", "moth"}, {"fox", "fawn"}
     assert dealt == {
         "haiku medium": small,
         "sonnet medium": medium,

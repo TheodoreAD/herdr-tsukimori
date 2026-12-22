@@ -3,7 +3,7 @@
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
 
-const DEFAULTS = { pullRequests: true, agentName: "tab", gitRetryMs: 15000, spacesSort: "manual", agentsSort: "priority" };
+const DEFAULTS = { pullRequests: true, agentName: "tab", gitRetryMs: 15000, view: "spaces", agentsSort: "priority" };
 
 /** @type {GoldenCase[]} */
 export const cases = [
@@ -25,8 +25,13 @@ export const cases = [
     name: "every setting can be given",
     fn: "loadSettings",
     args: [{ pullRequests: false, agentName: "title", git: { retryAfter: "1m" }, sort: { spaces: "recent", agents: "project" } }],
-    expect: { pullRequests: false, agentName: "title", gitRetryMs: 60000, spacesSort: "recent", agentsSort: "project" },
+    expect: { pullRequests: false, agentName: "title", gitRetryMs: 60000, view: "recent", agentsSort: "project" },
   },
+  { name: "the list starts on the view named", fn: "loadSettings", args: [{ view: "waiting" }], expect: { ...DEFAULTS, view: "waiting" } },
+  { name: "a view named wins over the old order", fn: "loadSettings", args: [{ view: "spaces", sort: { spaces: "recent" } }], expect: DEFAULTS },
+  { name: "the old order by activity starts the list on Recent", fn: "loadSettings", args: [{ sort: { spaces: "recent" } }], expect: { ...DEFAULTS, view: "recent" } },
+  { name: "the old order of the user's own is where it starts anyway", fn: "loadSettings", args: [{ sort: { spaces: "manual" } }], expect: DEFAULTS },
+  { name: "a view that is none is refused, naming the three", fn: "loadSettings", args: [{ view: "agents" }], expect: { issues: ['"view" must be one of spaces, recent, waiting'] } },
   { name: "one setting leaves the rest at their defaults", fn: "loadSettings", args: [{ sort: { agents: "main-space" } }], expect: { ...DEFAULTS, agentsSort: "main-space" } },
   { name: "pullRequests must be a boolean", fn: "loadSettings", args: [{ pullRequests: "yes" }], expect: { issues: ['"pullRequests" must be true or false'] } },
   { name: "agentName is tab or title", fn: "loadSettings", args: [{ agentName: "pane" }], expect: { issues: ['"agentName" must be "tab" or "title"'] } },

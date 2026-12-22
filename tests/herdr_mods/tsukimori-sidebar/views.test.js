@@ -73,10 +73,10 @@ async function sidebar(t, { view = "lists", checking = false, seed = () => {} } 
 
 // ---- the lists
 
-test("in a layout without the top row the lists draw the tabs and buttons, and show the spaces first", async (t) => {
+test("in a layout without the top row the lists draw the views, and show the spaces first", async (t) => {
   const { render } = await sidebar(t);
   const ids = idsOf(render());
-  assert.ok(["lists-tab-spaces", "lists-tab-agents", "list-options", "new-space", "space-api"].every((id) => ids.includes(id)));
+  assert.ok(["view-spaces", "view-recent", "view-waiting", "space-api"].every((id) => ids.includes(id)));
   assert.ok(!ids.includes("agents-list") && !ids.includes("sidebar-fold"));
 });
 
@@ -232,8 +232,8 @@ test("a session another one started has one row, in its own space, and its start
   assert.equal(ids.includes("sub-t2"), false);
   assert.ok(ids.includes("sub-t3"), "a sub-agent without a tab has no other place");
   assert.equal(textOf(byId(render(), "started-t1") ?? ""), "+2");
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
-  assert.ok(idsOf(render()).includes("sub-t2"), "the agents tab shows who started whom");
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
+  assert.ok(idsOf(render()).includes("sub-t2"), "the Waiting view shows who started whom");
 });
 
 test("a pinned agent shows its pin in place of the time, beside its logo", async (t) => {
@@ -247,14 +247,14 @@ test("a pinned agent shows its pin in place of the time, beside its logo", async
   assert.ok(ids.includes("pin-t1") && ids.includes("logo-t1"));
 });
 
-test("the agents tab lists them under their priority, and a click shows the agent", async (t) => {
+test("the Waiting view lists them under their priority, and a click shows the agent", async (t) => {
   const { render, tick, fake, world } = await sidebar(t, {
     seed: (fake) => {
       fake.world.agents = [agent("t1", { status: "blocked" }), agent("t2", { status: "working", tab: "api-t2", pane: "p2" })];
     },
   });
   await tick();
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
   const tree = render();
   const ids = idsOf(tree);
   assert.ok(ids.indexOf("heading-sec-4") < ids.indexOf("agent-t1") && ids.indexOf("agent-t1") < ids.indexOf("heading-sec-2"));
@@ -266,20 +266,20 @@ test("the agents tab lists them under their priority, and a click shows the agen
   ]);
 });
 
-test("pinning an agent asks Herdr, and the last tab chosen is remembered", async (t) => {
+test("pinning an agent asks Herdr, and the view chosen is remembered", async (t) => {
   const { render, tick, fake, world } = await sidebar(t, {
     seed: (fake) => {
       fake.world.agents = [agent("t1")];
     },
   });
   await tick();
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
   assert.equal(byId(render(), "pin-t1"), undefined, "the pin is offered only under the pointer");
   fire(byId(render(), "agent-t1"), "on_hover", true, world.cx);
   assert.equal(byId(render(), "logo-t1"), undefined, "in the logo's place");
   fire(byId(render(), "pin-t1"), "on_click", {}, world.cx);
   assert.deepEqual(fake.ran, [{ name: "terminal.pin", args: { terminal: "t1", pinned: true } }]);
-  assert.equal(fake.world.shared.get("tsukimori-sidebar.tab"), "agents");
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.view"), "waiting");
 });
 
 test("what the agents list is called follows the setting: the tab's name, or the terminal's title", async (t) => {
@@ -290,7 +290,7 @@ test("what the agents list is called follows the setting: the tab's name, or the
     },
   });
   await tick();
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
   assert.match(textOf(byId(render(), "agent-t1") ?? ""), /Fixing the login/u);
 });
 
@@ -310,7 +310,7 @@ test("next-agent follows the order the list draws, once per change", async (t) =
 
 // ---- projects
 
-// ---- the top row and its menu
+// ---- the top row and its views
 
 /**
  * A layout with the sidebar's width, the top row and the lists, as Estro places them.
@@ -346,46 +346,134 @@ const placed = (t, view, { width = 268, mac = false, more = () => {} } = {}) =>
   });
 
 const rowIds = (/** @type {import("./support/view-world.js").Node} */ tree) =>
-  idsOf(tree).filter((id) => /^(sidebar-fold|lists-tab-.*|list-options|new-space)$/u.test(id));
-const ROW = ["sidebar-fold", "lists-tab-spaces", "lists-tab-agents", "list-options", "new-space"];
+  idsOf(tree).filter((id) => /^(sidebar-fold|view-(spaces|recent|waiting)|list-options|new-space)$/u.test(id));
+const VIEWS = ["view-spaces", "view-recent", "view-waiting"];
+const ROW = ["sidebar-fold", ...VIEWS];
+const VIEW = "tsukimori-sidebar.view";
 
-test("the top row has the fold button, the tabs with the agents counted, the menu and the +, and the lists none of them", async (t) => {
-  const top = await placed(t, "top", { more: (f) => (f.world.agents = [agent("t1")]) });
+/** @returns {string[]} what each view's button says */
+const words = (/** @type {import("./support/view-world.js").Node} */ tree) =>
+  VIEWS.map((id) => textOf(byId(tree, id) ?? ""));
+
+test("the top row has the fold button and the three views with their words, and the lists none of them", async (t) => {
+  const top = await placed(t, "top");
   assert.deepEqual(rowIds(top.render()), ROW);
-  assert.equal(textOf(byId(top.render(), "lists-tab-agents") ?? ""), "Agents 1");
-  fire(byId(top.render(), "new-space"), "on_click", {}, { ...top.world.cx });
-  assert.deepEqual(top.fake.ran, [{ name: "space.new", args: undefined }]);
+  assert.deepEqual(words(top.render()), ["Spaces", "Recent", "Waiting"]);
+  assert.deepEqual(
+    VIEWS.map((id) => byId(top.render(), id)?.tooltip),
+    ["Spaces in your own order (drag to change)", "Spaces with the latest activity first", "Agents by who needs you first"],
+  );
   const lists = await placed(t, "lists");
   assert.equal(byId(lists.render(), "lists-header"), undefined);
 });
 
-test("a tab picked on the top row is the one the lists show", async (t) => {
+test("the chosen view has the selected ground, and a click chooses another", async (t) => {
   const top = await placed(t, "top");
-  fire(byId(top.render(), "lists-tab-agents"), "on_click", {}, top.world.cx);
+  const lit = () => VIEWS.filter((id) => called(byId(top.render(), id), "bg")[0] === "#selected");
+  assert.deepEqual(lit(), ["view-spaces"]);
+  fire(byId(top.render(), "view-recent"), "on_click", {}, top.world.cx);
+  assert.deepEqual(lit(), ["view-recent"]);
+  assert.equal(top.fake.world.shared.get(VIEW), "recent");
+});
+
+test("a view picked on the top row is the one the lists show", async (t) => {
+  const top = await placed(t, "top");
+  fire(byId(top.render(), "view-waiting"), "on_click", {}, top.world.cx);
   const lists = await placed(t, "lists", { more: (f) => (f.world.shared = top.fake.world.shared) });
   assert.ok(idsOf(lists.render()).includes("agents-list"));
 });
 
-test("the tab kept in local storage is taken over once, and the Projects tab becomes Spaces", async (t) => {
-  const kept = async (/** @type {string} */ saved, /** @type {string | undefined} */ shared) => {
-    const { fake } = await sidebar(t, {
-      seed: (f) => {
-        f.world.storage.set("lists-tab", saved);
-        if (shared !== undefined) f.world.shared.set("tsukimori-sidebar.tab", shared);
-      },
-    });
-    return fake.world.shared.get("tsukimori-sidebar.tab");
-  };
-  assert.equal(await kept("agents", undefined), "agents");
-  assert.equal(await kept("projects", undefined), "spaces");
-  assert.equal(await kept("agents", "spaces"), "spaces");
+test("narrower, only the chosen view says its word", async (t) => {
+  const top = await placed(t, "top", { width: 220 });
+  assert.deepEqual(words(top.render()), ["Spaces", "", ""]);
+  fire(byId(top.render(), "view-waiting"), "on_click", {}, top.world.cx);
+  assert.deepEqual(words(top.render()), ["", "", "Waiting"]);
 });
 
-test("beside macOS' window buttons the tabs have no room, and the lists draw them under the row", async (t) => {
+test("Waiting has a dot while somebody needs the person", async (t) => {
+  const dot = async (/** @type {(fake: ReturnType<typeof createFakeHost>) => void} */ more) => {
+    const top = await placed(t, "top", { more });
+    return byId(top.render(), "view-waiting-dot");
+  };
+  assert.equal(await dot((f) => (f.world.agents = [agent("t1")])), undefined);
+  assert.deepEqual(called(await dot((f) => (f.world.agents = [agent("t1", { status: "blocked" })])), "bg"), ["#blocked"]);
+  assert.ok(
+    await dot((f) => {
+      f.world.agents = [agent("t1", { status: "idle" })];
+      f.world.shared.set("tsukimori.questions", [question("a", { blocks: "x" })]);
+    }),
+  );
+});
+
+test("the views the lists draw themselves have the dot too", async (t) => {
+  const { render } = await sidebar(t, { seed: (f) => (f.world.agents = [agent("t1", { status: "blocked" })]) });
+  assert.ok(byId(render(), "view-waiting-dot"));
+});
+
+test("the setting says where the list starts, on the top row and in the lists alike", async (t) => {
+  const seed = (/** @type {ReturnType<typeof createFakeHost>} */ f) =>
+    f.world.files.set(MOD_JSON, JSON.stringify({ settings: { view: "waiting" } }));
+  const top = await placed(t, "top", { more: seed });
+  assert.equal(called(byId(top.render(), "view-waiting"), "bg")[0], "#selected");
+  const lists = await placed(t, "lists", { more: seed });
+  assert.ok(idsOf(lists.render()).includes("agents-list"));
+  assert.equal(lists.fake.world.shared.get(VIEW), undefined, "nothing was chosen, so nothing is kept");
+});
+
+test("the old tab and order become the chosen view once, and are not written again", async (t) => {
+  const kept = async (/** @type {(fake: ReturnType<typeof createFakeHost>) => void} */ seed) => {
+    const { fake } = await sidebar(t, { seed });
+    return ["view", "tab", "spaces-sort"].map((key) => fake.world.shared.get(`tsukimori-sidebar.${key}`));
+  };
+  assert.deepEqual(await kept((f) => f.world.storage.set("lists-tab", "agents")), ["waiting", undefined, undefined]);
+  assert.deepEqual(await kept((f) => f.world.shared.set("tsukimori-sidebar.tab", "agents")), ["waiting", "agents", undefined]);
+  assert.deepEqual(await kept((f) => f.world.shared.set("tsukimori-sidebar.spaces-sort", "recent")), ["recent", undefined, "recent"]);
+  assert.deepEqual(
+    await kept((f) => {
+      f.world.shared.set(VIEW, "spaces");
+      f.world.shared.set("tsukimori-sidebar.tab", "agents");
+    }),
+    ["spaces", "agents", undefined],
+  );
+  assert.deepEqual(await kept((f) => f.world.storage.set("lists-tab", "projects")), [undefined, undefined, undefined]);
+});
+
+test("a layout block of spaces follows Recent, and one of agents is always by who needs you", async (t) => {
+  const spaces = await sidebar(t, {
+    view: "spaces",
+    seed: (f) => {
+      f.addPane(f.addSpace("second", { tabs: [{ id: "second-t1", name: "1", named: false, settled: false, status: "working", changed_at: 50, working_since: 50 }] }));
+    },
+  });
+  await spaces.tick();
+  const order = () => idsOf(spaces.render()).filter((id) => id.startsWith("space-"));
+  assert.deepEqual(order(), ["space-api", "space-second"]);
+  spaces.fake.world.shared.set(VIEW, "recent");
+  assert.deepEqual(order(), ["space-second", "space-api"]);
+  const agents = await sidebar(t, {
+    view: "agents",
+    seed: (f) => {
+      f.world.agents = [agent("t1"), agent("t2", { status: "blocked", tab: "api-t2", pane: "p2" })];
+      f.world.shared.set(VIEW, "recent");
+    },
+  });
+  const ids = idsOf(agents.render());
+  assert.ok(ids.indexOf("heading-sec-4") < ids.indexOf("heading-sec-2"));
+});
+
+test("beside macOS' window buttons the chosen view alone says its word, and the lists draw nothing", async (t) => {
   const top = await placed(t, "top", { mac: true });
-  assert.deepEqual(rowIds(top.render()), ["sidebar-fold", "list-options", "new-space"]);
+  assert.deepEqual(words(top.render()), ["Spaces", "", ""]);
   const lists = await placed(t, "lists", { mac: true });
-  assert.deepEqual(rowIds(lists.render()), ["lists-tab-spaces", "lists-tab-agents"]);
+  assert.equal(byId(lists.render(), "lists-header"), undefined);
+});
+
+test("narrower beside them the lists draw the views under the row, with every word", async (t) => {
+  const top = await placed(t, "top", { mac: true, width: 230 });
+  assert.deepEqual(rowIds(top.render()), ["sidebar-fold"]);
+  const lists = await placed(t, "lists", { mac: true, width: 231 });
+  assert.deepEqual(rowIds(lists.render()), VIEWS);
+  assert.deepEqual(words(lists.render()), ["Spaces", "Recent", "Waiting"]);
 });
 
 test("on a rail the top row is the fold button alone, which brings back the width it had", async (t) => {
@@ -398,52 +486,6 @@ test("on a rail the top row is the fold button alone, which brings back the widt
   fire(byId(top.render(), "sidebar-fold"), "on_click", {}, top.world.cx);
   assert.deepEqual(top.fake.ran[1], { name: "layout.resize", args: { id: "sidebar", px: 268 } });
   assert.equal(top.fake.world.shared.get("sidebar.collapsed"), false);
-});
-
-test("the menu opens under its button, and centered when the button's place is not known", async (t) => {
-  /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/flows/host-type.js").OverlaySpec[]} */
-  const opened = [];
-  const { render, world } = await placed(t, "top", {
-    more: (f) => {
-      f.host.openOverlay = (spec) => {
-        opened.push(spec);
-        return "overlay-1";
-      };
-    },
-  });
-  fire(byId(render(), "list-options"), "on_click", {}, world.cx);
-  fire(byId(render(), "list-options"), "on_mouse_down:left", { bounds: { x: 200, y: 8, width: 22, height: 22 } }, world.cx);
-  fire(byId(render(), "list-options"), "on_click", {}, world.cx);
-  assert.deepEqual(
-    opened.map((spec) => [spec.kind, /** @type {{ at?: unknown }} */ (spec).at, spec.props]),
-    [
-      ["dialog", undefined, { view: "menu", tab: "spaces" }],
-      ["popup", { x: 0, y: 36 }, { view: "menu", tab: "spaces" }],
-    ],
-  );
-});
-
-test("the menu ticks the current order, and a choice is kept and closes it", async (t) => {
-  const { render, fake, world } = await sidebar(t, {
-    seed: (f) => (f.world.props = { view: "menu", tab: "agents", overlay: "overlay-3" }),
-  });
-  const ticked = () =>
-    idsOf(render()).filter((id) => id.startsWith("order-") && /check\.svg/u.test(JSON.stringify(byId(render(), id), (_key, value) => (value instanceof Map ? [...value] : value))));
-  assert.deepEqual(ticked(), ["order-priority"]);
-  fire(byId(render(), "order-project"), "on_click", {}, world.cx);
-  assert.equal(fake.world.shared.get("tsukimori-sidebar.agents-sort"), "project");
-  assert.deepEqual(ticked(), ["order-project"]);
-  assert.deepEqual(fake.closed, ["overlay-3"]);
-});
-
-test("New project in the menu shows Spaces and asks the list for a name field", async (t) => {
-  const { render, fake, world } = await sidebar(t, {
-    seed: (f) => (f.world.props = { view: "menu", tab: "agents", overlay: "overlay-3" }),
-  });
-  fire(byId(render(), "new-project"), "on_click", {}, world.cx);
-  assert.equal(fake.world.shared.get("tsukimori-sidebar.tab"), "spaces");
-  assert.deepEqual(fake.world.shared.get("tsukimori-sidebar.asked"), { what: "new-project", at: fake.world.now });
-  assert.deepEqual(fake.closed, ["overlay-3"]);
 });
 
 // ---- managing projects on their headings
@@ -542,9 +584,9 @@ test("a new project asked for during a rename starts with an empty field", async
  * Main with "api" (two agents beneath it) and "second", and the project "Work" with "third". With `empty`, a
  * project with no space too.
  * @param {import("node:test").TestContext} t
- * @param {{ sort?: string, projects?: boolean }} [how]
+ * @param {{ view?: string, projects?: boolean }} [how]
  */
-async function threeSpaces(t, { sort = "manual", projects = true } = {}) {
+async function threeSpaces(t, { view = "spaces", projects = true } = {}) {
   const made = await sidebar(t, {
     seed: (f) => {
       for (const id of ["second", "third"]) {
@@ -552,7 +594,7 @@ async function threeSpaces(t, { sort = "manual", projects = true } = {}) {
         f.addRepo(`/work/${id}`);
       }
       f.world.agents = [agent("t1")];
-      f.world.shared.set("tsukimori-sidebar.spaces-sort", sort);
+      f.world.shared.set("tsukimori-sidebar.view", view);
       if (projects)
         f.world.shared.set(PROJECTS, {
           projects: [
@@ -669,7 +711,7 @@ test("a place in another project takes the space there and into that order", asy
 });
 
 test("by latest activity there is no line, and another project's heading is marked from anywhere in it", async (t) => {
-  const { fake, press, over, release, shown, assigned } = await threeSpaces(t, { sort: "recent" });
+  const { fake, press, over, release, shown, assigned } = await threeSpaces(t, { view: "recent" });
   press("api");
   over("group-second", 20);
   assert.deepEqual(shown(), []);
@@ -817,8 +859,15 @@ test("New project from a space's menu asks its name, and moves the space in once
   assert.deepEqual(assigned(), [`api>${stored.projects[0]?.id}`]);
 });
 
+test("New project asked for under Recent shows the spaces in the user's own order", async (t) => {
+  const { fake, choose, render } = await withGlyph(t, { view: "recent" });
+  await choose("api", "move-new-project");
+  assert.equal(fake.world.shared.get("tsukimori-sidebar.view"), "spaces");
+  assert.ok(byId(render(), "project-name-row"));
+});
+
 test("the menu by latest activity offers no moves up or down", async (t) => {
-  const { node, world, opened } = await withGlyph(t, { sort: "recent" });
+  const { node, world, opened } = await withGlyph(t, { view: "recent" });
   fire(node("space-second"), "on_hover", true, world.cx);
   fire(node("move-second"), "on_click", {}, world.cx);
   assert.deepEqual([opened[0]?.kind, opened[0]?.props?.up, opened[0]?.props?.down], ["dialog", false, false]);
@@ -903,7 +952,7 @@ test("the panel toggle hides the panel on a click and on its command, and says w
 test("the spaces view and the agents view draw one list each", async (t) => {
   const spaces = await sidebar(t, { view: "spaces" });
   assert.ok(idsOf(spaces.render()).includes("space-api"));
-  assert.ok(!idsOf(spaces.render()).includes("lists-tab-spaces"));
+  assert.ok(!idsOf(spaces.render()).includes("view-spaces"));
   const agents = await sidebar(t, { view: "agents" });
   assert.ok(idsOf(agents.render()).includes("agents-list"));
 });
@@ -1100,12 +1149,12 @@ test("the card of an ended session says how to answer it instead", async (t) => 
   assert.match(textOf(render()), /Its session has ended\. Answer 3f9c in any session\./u);
 });
 
-test("questions of ended sessions sit folded above the Spaces and Agents lists", async (t) => {
+test("questions of ended sessions sit folded above the list, whichever view it is in", async (t) => {
   const { render, world } = await asking(t, [question("a", { address: null }), question("b", { address: "gone" })]);
-  for (const tab of ["spaces", "agents"]) {
-    fire(byId(render(), `lists-tab-${tab}`), "on_click", {}, world.cx);
+  for (const view of ["spaces", "recent", "waiting"]) {
+    fire(byId(render(), `view-${view}`), "on_click", {}, world.cx);
     const ids = idsOf(render());
-    assert.ok(ids.indexOf("ended-questions") < ids.indexOf("agent-t1"), tab);
+    assert.ok(ids.indexOf("ended-questions") < ids.indexOf("agent-t1"), view);
     assert.match(textOf(byId(render(), "ended-questions") ?? ""), /ASKED BY ENDED SESSIONS 2/u);
     assert.equal(ids.includes("question-a"), false);
   }
@@ -1136,7 +1185,7 @@ test("a folded project heading and a folded heading of the agents say how many q
   const counts = () => idsOf(render()).filter((id) => id.startsWith("inside-"));
   assert.deepEqual(counts(), ["inside-project-main"]);
   assert.equal(textOf(byId(render(), "inside-project-main") ?? ""), "? 2");
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
   assert.deepEqual(counts(), []);
   fire(byId(render(), "heading-sec-2"), "on_click", {}, world.cx);
   assert.deepEqual(counts(), ["inside-sec-2"]);
@@ -1144,7 +1193,7 @@ test("a folded project heading and a folded heading of the agents say how many q
 
 test("by priority a session whose question holds up work is among those that need you", async (t) => {
   const { render, world } = await asking(t, [question("a", { address: "t2", blocks: "x" })], [agent("t1"), agent("t2", { status: "idle", tab: "api-t2", pane: "p2" })]);
-  fire(byId(render(), "lists-tab-agents"), "on_click", {}, world.cx);
+  fire(byId(render(), "view-waiting"), "on_click", {}, world.cx);
   const ids = idsOf(render());
   assert.ok(ids.indexOf("heading-sec-4") < ids.indexOf("agent-t2") && ids.indexOf("agent-t2") < ids.indexOf("heading-sec-2"));
 });

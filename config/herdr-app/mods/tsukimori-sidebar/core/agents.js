@@ -175,7 +175,7 @@ export function agentLabel(agent, tab, together, panes) {
  * @property {readonly AgentFacts[]} list those, pinned first, in the order next-agent follows
  * @property {Group[]} groups the list cut into its headings
  * @property {boolean} byPriority
- * @property {number} count
+ * @property {boolean} waits whether somebody needs the person now
  * @property {Map<string, TerminalFacts[]>} children live sub-agents by parent address
  * @property {Map<string, TerminalFacts[]>} tabless those of them that have no tab, so no row but the one under their parent
  * @property {ReadonlyMap<string, string>} listed status by address of the agents `agents()` lists
@@ -210,9 +210,9 @@ function nestedAddresses(children, agents) {
  * A kept sub-agent (one with a pane) is in agents() too: where a tree shows it, it gets no row, unless pinned.
  * @param {ReadonlyMap<string, TerminalFacts[]>} children
  * @param {readonly AgentFacts[]} agents
- * @returns {AgentFacts[]} the agents that have a row of their own, which the Agents tab counts
+ * @returns {AgentFacts[]} the agents that have a row of their own
  */
-export function listedAgents(children, agents) {
+function listedAgents(children, agents) {
   const nested = nestedAddresses(children, agents);
   return agents.filter((agent) => agent.pinned || !nested.has(agent.address));
 }
@@ -230,15 +230,14 @@ export function urgencyOf(status, subStatuses, asks) {
 }
 
 /**
- * @param {AgentsInput} input
- * @returns {AgentsView}
+ * @param {readonly AgentFacts[]} shown the agents with a row of their own
+ * @param {ReadonlyMap<string, TerminalFacts[]>} children
+ * @param {ReadonlyMap<string, string>} listed statuses by address
+ * @param {ReadonlySet<string>} asking
+ * @returns {Map<string, number>} each one's urgency
  */
-export function buildAgentsView(input) {
-  const { agents, children, spaces, panes, sort, changes, parents, projects, asking = new Set() } = input;
-  const listed = new Map(agents.map((agent) => [agent.address, agent.status]));
-  const shown = listedAgents(children, agents);
-  const byPriority = sort === "priority";
-  const urgency = new Map(
+function urgencies(shown, children, listed, asking) {
+  return new Map(
     shown.map((agent) => {
       const subs = subAgents(children, agent.address);
       return [
@@ -251,6 +250,29 @@ export function buildAgentsView(input) {
       ];
     }),
   );
+}
+
+/**
+ * The rule the Waiting list ranks by, asked of everybody at once.
+ * @param {Pick<AgentsInput, "agents" | "children" | "asking">} input
+ * @returns {boolean} whether an agent is blocked, or a session has a question that holds up work
+ */
+export function anyoneWaits({ agents, children, asking = new Set() }) {
+  const listed = new Map(agents.map((agent) => [agent.address, agent.status]));
+  const ranks = urgencies(listedAgents(children, agents), children, listed, asking);
+  return [...ranks.values()].includes(RANK.blocked ?? 0);
+}
+
+/**
+ * @param {AgentsInput} input
+ * @returns {AgentsView}
+ */
+export function buildAgentsView(input) {
+  const { agents, children, spaces, panes, sort, changes, parents, projects, asking = new Set() } = input;
+  const listed = new Map(agents.map((agent) => [agent.address, agent.status]));
+  const shown = listedAgents(children, agents);
+  const byPriority = sort === "priority";
+  const urgency = urgencies(shown, children, listed, asking);
   const since = (/** @type {AgentFacts} */ agent) => changes[agent.address]?.at ?? 0;
   const ordered = byPriority
     ? shown
@@ -294,7 +316,7 @@ export function buildAgentsView(input) {
     list: [...pinned, ...rest],
     groups: makeGroups(pinned, rest, groupOf, byPriority, urgency),
     byPriority,
-    count: shown.length,
+    waits: [...urgency.values()].includes(RANK.blocked ?? 0),
     children: /** @type {Map<string, TerminalFacts[]>} */ (children),
     tabless: new Map([...children].map(([parent, kids]) => [parent, kids.filter((kid) => !listed.has(kid.address))])),
     listed,

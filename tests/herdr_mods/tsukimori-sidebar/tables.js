@@ -9,6 +9,7 @@ import { cases as pullRequests } from "./cases/pull-requests.js";
 import { cases as projects } from "./cases/projects.js";
 import { cases as settings } from "./cases/settings.js";
 import { cases as spaces } from "./cases/spaces.js";
+import { cases as view } from "./cases/view.js";
 import { cases as questions } from "./cases/questions.js";
 
-export const TABLES = { settings, "pull-requests": pullRequests, checkouts, spaces, projects, moving, machines, agents, questions, "pane-line": paneLine, misc };
+export const TABLES = { settings, "pull-requests": pullRequests, checkouts, spaces, projects, moving, machines, agents, questions, "pane-line": paneLine, view, misc };

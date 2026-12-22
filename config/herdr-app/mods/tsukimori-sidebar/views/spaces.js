@@ -4,12 +4,11 @@
 //
 // Projects are managed on their headings: under the pointer a heading offers a pencil, which turns it into
 // a name field (views/name-field.js), and a bin, which asks in place and removes at a second click. Main
-// has neither. A new project's field opens at the top of the list when the sidebar's menu asks for one.
+// has neither. A new project's field opens at the top of the list when a space's menu asks for one.
 //
 // A main space of this computer moves by a drag (views/space-drag.js): a line across the list shows where it
 // lands, a marked heading which project it joins. Under the pointer its row also has a glyph that opens a
-// menu to move it without dragging (views/move-menu.js), which asks by a shared value, as the sidebar's menu
-// asks for a new project.
+// menu to move it without dragging (views/move-menu.js), which asks by a shared value, for a new project too.
 
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
@@ -170,6 +169,7 @@ export class SpacesPanel {
       down: offer.down !== null,
       projects: listProjects(model.projectState).map(({ id, name }) => ({ id, name })),
       current: offer.current,
+      shown: model.view,
     };
     const at = menuAnchor(this.moveBounds, MOVE_MENU_WIDTH * this.host.zoom());
     this.host.openOverlay({

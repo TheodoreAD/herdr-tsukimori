@@ -1,16 +1,17 @@
-// The lists block: Spaces (each space with its tabs and agents beneath it as a tree) and Agents (gathered
-// by the chosen sort), whichever tab is chosen. The tabs are on the sidebar's top row (views/top-row.js);
-// this draws them itself in a layout without that row, and when the row has no room for them. A layout may
-// also place the spaces or the agents alone, by `props.view`. One class serves all three, because the
-// spaces tab draws agents, and the agents and spaces share one state (flows/sidebar.js) that the views do
-// not copy.
+// The lists block: one list in three views (core/view.js). "spaces" and "recent" show each space with its
+// tabs and agents beneath it as a tree, "waiting" shows the agents by who needs the person. The views are
+// chosen on the sidebar's top row (views/top-row.js); this draws their buttons itself in a layout without
+// that row, and when the row has no room for them. A layout may also place the spaces or the agents alone,
+// by `props.view`. One class serves all three, because the spaces draw agents, and both share one state
+// (flows/sidebar.js) that the views do not copy.
 
 import { h_flex, v_flex } from "gpui-base";
 import { hasView } from "../core/layout-tree.js";
 import { treeLines } from "../core/lists.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
-import { readTab } from "../core/top-row.js";
-import { LISTS_TAB_KEY, TAB_KEY } from "../flows/keys.js";
+import { DEFAULT_WIDTH, viewWords } from "../core/top-row.js";
+import { takenOver } from "../core/view.js";
+import { LISTS_TAB_KEY, SPACES_SORT_KEY, TAB_KEY, VIEW_KEY } from "../flows/keys.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { createSidebar } from "../flows/sidebar.js";
 import { AgentsPanel } from "./agents.js";
@@ -26,6 +27,8 @@ import { nested, TEXT } from "./ui.js";
 
 /** How often the sidebar looks at the world for work to start, in ms. */
 const TICK_MS = 250;
+/** The padding on each side of the row the lists draw above themselves. */
+const HEADER_PADDING = 8;
 
 export class ListsView {
   /**
@@ -53,20 +56,26 @@ export class ListsView {
     this.agents = new AgentsPanel(host, this.sidebar, this.puff);
     // A check loads the mod and runs init for real: what follows reads files and starts timers.
     if (host.checking()) return;
-    this.takeOverTab();
+    this.takeOverView();
     cx.spawn(async (inner) => {
-      this.sidebar.useSettings(await readSettings(host));
+      const settings = await readSettings(host);
+      this.parts.settings = settings;
+      this.sidebar.useSettings(settings);
       this.sidebar.tick(runner);
       inner.notify();
     });
     cx.timer.every(TICK_MS, () => this.sidebar.tick(runner));
   }
 
-  /** The tab was kept in local storage once: it becomes the shared one, so the top row agrees. */
-  takeOverTab() {
-    if (this.host.shared(TAB_KEY) !== null) return;
-    const saved = this.host.recall(LISTS_TAB_KEY);
-    if (saved !== null) this.host.setShared(TAB_KEY, readTab(saved));
+  /**
+   * The choice made with the two tabs and the menu becomes the chosen view, once. With neither saying, the
+   * view stays unchosen, so that the setting goes on deciding where the list starts.
+   */
+  takeOverView() {
+    const { host } = this;
+    if (host.shared(VIEW_KEY) !== null) return;
+    const view = takenOver(host.shared(TAB_KEY) ?? host.recall(LISTS_TAB_KEY), host.shared(SPACES_SORT_KEY));
+    if (view !== null) host.setShared(VIEW_KEY, view);
   }
 
   /**
@@ -111,18 +120,18 @@ export class ListsView {
   }
 
   /**
-   * @returns {"full" | "tabs" | "toggle" | null} what stands above the list: the whole row in a layout
-   *   without the `top` view (the prop `tabs` overrides), else what that view has no room for
+   * @returns {"views" | "toggle" | null} what stands above the list: the views in a layout without the
+   *   `top` view (the prop `tabs` overrides), else what that view has no room for
    */
   header() {
     const { host } = this;
     const { tabs } = host.props();
     const own = typeof tabs === "boolean" ? tabs : !hasView(host.layout(), MOD_NAME, "top");
-    return own ? "full" : this.parts.plan().under;
+    return own ? "views" : this.parts.plan().under;
   }
 
   /**
-   * @param {"full" | "tabs" | "toggle"} what
+   * @param {"views" | "toggle"} what
    * @param {Theme} t
    * @param {SidebarModel} model
    * @returns {Element}
@@ -130,7 +139,7 @@ export class ListsView {
   headerRow(what, t, model) {
     const row = h_flex()
       .id("lists-header")
-      .px(8)
+      .px(HEADER_PADDING)
       .py(6)
       .mb(4)
       .border_b(1)
@@ -139,8 +148,8 @@ export class ListsView {
       .gap(4)
       .items_center();
     if (what === "toggle") return row.justify_center().child(this.parts.foldButton(t, true));
-    row.child(this.parts.tabs(t, model.agents.count));
-    return what === "full" ? row.children(this.parts.buttons(t)) : row;
+    const words = viewWords((this.parts.width() ?? DEFAULT_WIDTH) - 2 * HEADER_PADDING);
+    return row.child(this.parts.views(t, words, model.agents.waits));
   }
 
   /**
@@ -176,7 +185,7 @@ export class ListsView {
     const header = this.header();
     if (header === null) root.pt(4);
     else root.child(this.headerRow(header, t, model));
-    if (this.parts.tab() === "agents") {
+    if (model.view === "waiting") {
       this.publish(model.agents.list.map((agent) => agent.address));
       return root.child(agents.render(model, t));
     }

@@ -6,11 +6,13 @@
 export const PROJECTS_KEY = "tsukimori-sidebar.projects";
 /** What the upstream mod kept its projects under: read once, never written, so existing projects carry over. */
 export const UPSTREAM_PROJECTS_KEY = "better-sidebar.projects";
-/** The list's chosen tab: "spaces" or "agents". The top row and the lists both read it. */
+/** The view on show: "spaces", "recent" or "waiting". The top row and the lists both read it. */
+export const VIEW_KEY = "tsukimori-sidebar.view";
+/** The tab the list had before there were views. Read to take the choice over, never written. */
 export const TAB_KEY = "tsukimori-sidebar.tab";
 /** What a popup last asked of the lists (core/requests.js): the menus write it, the lists carry it out. */
 export const ASK_KEY = "tsukimori-sidebar.asked";
-/** The spaces list's chosen order: "manual" or "recent". */
+/** The order the spaces had before there were views. Read to take the choice over, never written. */
 export const SPACES_SORT_KEY = "tsukimori-sidebar.spaces-sort";
 /** The agents list's chosen grouping. */
 export const AGENTS_SORT_KEY = "tsukimori-sidebar.agents-sort";
@@ -44,5 +46,5 @@ export const CHANGES_KEY = "changes";
 export const OLD_AGENT_CHANGES_KEY = "agent-changes";
 /** Local storage: the machines whose group is folded. */
 export const FOLDED_MACHINES_KEY = "machines-folded";
-/** Local storage: the tab the `lists` view kept before the choice was shared. Read once. */
+/** Local storage: the tab the `lists` view kept before the choice was shared. Read to take it over. */
 export const LISTS_TAB_KEY = "lists-tab";

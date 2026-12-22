@@ -3,19 +3,22 @@
 // defaults and says so, because a typo in a setting must not take the sidebar away.
 //
 //   { "settings": { "pullRequests": true, "agentName": "tab", "git": { "retryAfter": "15s" },
-//                   "sort": { "spaces": "manual", "agents": "priority" } } }
+//                   "view": "spaces" } }
 //
 // `pullRequests` turns the PR badge on or off (off: no `gh` call at all); `agentName` is what an agent
 // row is called, its tab's name or the terminal's live title; `git.retryAfter` is how long a failed or
-// quiet checkout waits before it is read again; `sort` is where the two lists start (the menu beside
-// each list changes the choice for good and wins over it).
+// quiet checkout waits before it is read again; `view` is where the list starts (a view picked on the
+// sidebar wins over it for good). `sort.spaces: "recent"` from before there were views starts it on
+// "recent" when `view` is not given.
 
 import { ConfigurationError } from "./errors.js";
 import { isRecord } from "./json.js";
+import { readView, VIEWS } from "./view.js";
 
-/** @typedef {"manual" | "recent"} SpacesSort */
+/** @import { View } from "./view.js" */
+
 /** @typedef {"priority" | "space" | "main-space" | "project"} AgentsSort */
-/** @typedef {Readonly<{ pullRequests: boolean, agentName: "tab" | "title", gitRetryMs: number, spacesSort: SpacesSort, agentsSort: AgentsSort }>} Settings */
+/** @typedef {Readonly<{ pullRequests: boolean, agentName: "tab" | "title", gitRetryMs: number, view: View, agentsSort: AgentsSort }>} Settings */
 
 export const SPACES_SORTS = /** @type {const} */ (["manual", "recent"]);
 export const AGENTS_SORTS = /** @type {const} */ (["priority", "space", "main-space", "project"]);
@@ -25,7 +28,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   pullRequests: true,
   agentName: "tab",
   gitRetryMs: 15_000,
-  spacesSort: "manual",
+  view: "spaces",
   agentsSort: "priority",
 });
 
@@ -80,7 +83,7 @@ export function loadSettings(raw) {
   const given = raw == null ? {} : raw;
   if (!isRecord(given)) throw new ConfigurationError(['"settings" must be an object']);
   for (const key of Object.keys(given)) {
-    if (!["pullRequests", "agentName", "git", "sort"].includes(key)) issues.push(`"${key}" is not a setting`);
+    if (!["pullRequests", "agentName", "git", "view", "sort"].includes(key)) issues.push(`"${key}" is not a setting`);
   }
 
   let pullRequests = DEFAULT_SETTINGS.pullRequests;
@@ -106,11 +109,16 @@ export function loadSettings(raw) {
 
   const sort = groupOf(given, "sort", issues);
   refuseUnknown(sort, "sort", ["spaces", "agents"], issues);
-  let spacesSort = DEFAULT_SETTINGS.spacesSort;
+  let view = DEFAULT_SETTINGS.view;
   if (sort.spaces !== undefined) {
-    const found = SPACES_SORTS.find((id) => id === sort.spaces);
-    if (found === undefined) issues.push(`"sort.spaces" must be one of ${SPACES_SORTS.join(", ")}`);
-    else spacesSort = found;
+    if (!SPACES_SORTS.some((id) => id === sort.spaces))
+      issues.push(`"sort.spaces" must be one of ${SPACES_SORTS.join(", ")}`);
+    else if (sort.spaces === "recent") view = "recent";
+  }
+  if (given.view !== undefined) {
+    const named = readView(given.view);
+    if (named === null) issues.push(`"view" must be one of ${VIEWS.map(({ id }) => id).join(", ")}`);
+    else view = named;
   }
   let agentsSort = DEFAULT_SETTINGS.agentsSort;
   if (sort.agents !== undefined) {
@@ -120,5 +128,5 @@ export function loadSettings(raw) {
   }
 
   if (issues.length > 0) throw new ConfigurationError(issues);
-  return Object.freeze({ pullRequests, agentName, gitRetryMs, spacesSort, agentsSort });
+  return Object.freeze({ pullRequests, agentName, gitRetryMs, view, agentsSort });
 }

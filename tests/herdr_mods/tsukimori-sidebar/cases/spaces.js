@@ -72,9 +72,6 @@ export const cases = [
     args: [SPACES, { "c-t": { s: null, at: 99 } }, { mode: "recent", pressed: true, frozen: null }, [{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }]],
     expect: { ids: ["c", "a", "b"], frozen: ["c", "a", "b"] },
   },
-  { name: "the sort is read from shared state", fn: "spaceSortOf", args: ["recent", "manual"], expect: "recent" },
-  { name: "nonsense falls back to the setting's choice", fn: "spaceSortOf", args: ["nonsense", "recent"], expect: "recent" },
-  { name: "no choice and no setting is Manual", fn: "spaceSortOf", args: [null, "manual"], expect: "manual" },
 
   {
     name: "a tab seen for the first time starts at Herdr's own stamp, not now",

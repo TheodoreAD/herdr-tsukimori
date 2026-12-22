@@ -342,12 +342,15 @@ test("every space gets a colour published for Herdr's own menus, and the main sp
   assert.deepEqual(Object.keys(/** @type {object} */ (world.fake.world.shared.get("tsukimori-sidebar.space-parents"))), ["api"]);
 });
 
-test("the chosen sorts are read from shared state, with the setting as the default", () => {
+test("the view on show orders the spaces: by activity for Recent alone", () => {
   const fake = createFakeHost();
-  const sidebar = createSidebar(fake.host, { ...DEFAULT_SETTINGS, spacesSort: "recent" });
-  assert.equal(sidebar.build().spacesSort, "recent");
-  fake.world.shared.set("tsukimori-sidebar.spaces-sort", "manual");
-  assert.equal(sidebar.build().spacesSort, "manual");
+  const sidebar = createSidebar(fake.host, { ...DEFAULT_SETTINGS, view: "recent" });
+  const shown = () => [sidebar.build().view, sidebar.build().spacesSort];
+  assert.deepEqual(shown(), ["recent", "recent"]);
+  fake.world.shared.set("tsukimori-sidebar.view", "spaces");
+  assert.deepEqual(shown(), ["spaces", "manual"]);
+  fake.world.shared.set("tsukimori-sidebar.view", "waiting");
+  assert.deepEqual(shown(), ["waiting", "manual"]);
 });
 
 // ---- settings

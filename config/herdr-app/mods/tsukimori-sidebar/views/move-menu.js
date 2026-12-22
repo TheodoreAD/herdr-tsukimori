@@ -5,7 +5,7 @@
 import { v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { moveEntries } from "../core/moving.js";
-import { ASK_KEY } from "../flows/keys.js";
+import { ASK_KEY, VIEW_KEY } from "../flows/keys.js";
 import { icon, MENU_GAP, MENU_PADDING, menuRow, menuRule, ROW_HEIGHT, RULE_HEIGHT, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
@@ -35,6 +35,7 @@ export function moveMenuHeight(entries) {
  * @property {boolean} down
  * @property {{ id: string, name: string }[]} projects
  * @property {string} current
+ * @property {string} shown the view on show
  */
 
 export class MoveMenu {
@@ -54,6 +55,8 @@ export class MoveMenu {
 
   /** @param {Pick<Request, "what" | "project">} choice */
   ask(choice) {
+    // The name field of a new project opens in the list in the user's own order.
+    if (choice.what === "new-project" && this.offer.shown !== "spaces") this.host.setShared(VIEW_KEY, "spaces");
     this.host.setShared(ASK_KEY, { ...choice, space: this.offer.space, at: this.host.now() });
     this.close();
   }

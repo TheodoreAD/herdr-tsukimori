@@ -1,4 +1,4 @@
-// The "Search or run" field in the middle of the bar: what size it can be in the room the buttons leave,
+// The "Go to" field in the middle of the bar: what size it can be in the room the buttons leave,
 // and how its shortcut is written. The shortcut is read from the keys Herdr has bound, never assumed; one
 // this cannot write for certain is not shown.
 
@@ -8,8 +8,20 @@
 
 /** The narrowest and the widest the field is, and what its icon alone takes, in px. */
 export const SEARCH = Object.freeze({ min: 200, max: 420, icon: 26 });
-/** What the field opens: the picker Herdr's own search button opens. */
+/** What the field opens: the picker, which finds spaces, tabs and agents. Herdr's palette finds commands only. */
 export const SEARCH_ACTION = "mod.open:picker";
+
+/** The narrowest field that says all of what it finds, in px. */
+const FULL_LABEL_FROM = 300;
+
+/** What the field finds, in full: its tooltip and its name for a screen reader. */
+export const SEARCH_LABEL = "Go to a space, tab or agent";
+
+/**
+ * @param {number} width the field's
+ * @returns {string} what it says
+ */
+export const searchText = (width) => (width >= FULL_LABEL_FROM ? SEARCH_LABEL : "Go to…");
 
 /**
  * @param {number} free the room in the middle of the bar, which no button needs

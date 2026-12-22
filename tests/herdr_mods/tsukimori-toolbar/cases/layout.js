@@ -420,6 +420,8 @@ export const cases = [
   { name: "the field stops growing at 420 px", fn: "searchFit", args: [900], expect: { kind: "field", width: 420 } },
   { name: "under 200 px it is an icon", fn: "searchFit", args: [199], expect: { kind: "icon" } },
   { name: "where the icon does not fit it goes", fn: "searchFit", args: [25], expect: { kind: "none" } },
+  { name: "a wide field says all it finds", fn: "searchText", args: [300], expect: "Go to a space, tab or agent" },
+  { name: "a narrow one says it short", fn: "searchText", args: [299], expect: "Go to\u2026" },
   { name: "a shortcut is written as Herdr writes it", fn: "searchShortcut", args: ["ctrl-shift-k", false], expect: "Ctrl \u21e7 K" },
   { name: "on macOS it is the symbols", fn: "searchShortcut", args: ["cmd-k", true], expect: "\u2318K" },
   { name: "secondary is the platform's own modifier", fn: "searchShortcut", args: ["secondary-p", false], expect: "Ctrl P" },

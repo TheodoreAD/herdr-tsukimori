@@ -446,15 +446,17 @@ What the toolbar and the sidebar deliberately leave out of the upstream mods the
 is in [herdr-keep-cut-add.md](../contributing/herdr-keep-cut-add.md).
 
 The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
-replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), the **Search or
-run** field in the empty middle, the panel buttons (Files, Changes, PRs, Issues, Plans, Session),
-the **⋮**, and the window's own buttons where the layout has to draw them (minimise, maximise or
+replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), the **Go to**
+field in the empty middle, the panel buttons (Files, Changes, PRs, Issues, Plans, Session), the
+**⋮**, and the window's own buttons where the layout has to draw them (minimise, maximise or
 restore, close; Windows and Linux with no title bar).
 
-- **Search or run** opens Herdr's picker (`mod.open picker`), as the search button of Herdr's own
-  sidebar row does, and shows the keys bound to it (none when none are bound). It is 200 to 420 px
-  wide, centred in the room the buttons leave; in less it is a search icon, and where that does not
-  fit either it goes. It never sends a button to the ⋮, and the rest of the middle drags the window.
+- **Go to a space, tab or agent** opens Herdr's picker (`mod.open picker`), as the search button of
+  Herdr's own sidebar row does, and shows the keys bound to it (none when none are bound). Herdr's
+  command palette is another thing: it finds commands only, and has its own keys. It is 200 to 420
+  px wide, centred in the room the buttons leave; in less it is a search icon, and where that does
+  not fit either it goes. It never sends a button to the ⋮, and the rest of the middle drags the
+  window.
 - **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
   move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the
   order is saved on release. A quicker press is a click. Drop it on the **⋮** to hide it.

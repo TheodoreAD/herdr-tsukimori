@@ -1,7 +1,7 @@
 # The Herdr mods and layout
 
 [Herdr](https://herdr.dev/) runs terminals and coding agents that keep running when its window
-closes. This repository holds six mods for its desktop app, two colour themes, and a layout called
+closes. This repository holds seven mods for its desktop app, two colour themes, and a layout called
 Estro that uses them. This page says what each mod does and touches, how to install one and remove
 it again, and then how each works.
 
@@ -92,6 +92,17 @@ creatures. [How it works](#tsukimori-forest-1).
 - **Runs, reads and sends**: nothing.
 - **Writes**: one value in Herdr's shared state, when you shake the seed spirit.
 
+### tsukimori-clearing
+
+A moonlit clearing in the place of the sidebar and the terminals, with a creature for every agent
+and its subagents, and a festival of all the creatures. [How it works](#tsukimori-clearing-1).
+
+- **Runs**: only Herdr's own commands, to show and hide it and to select what you click.
+- **Reads**: Herdr's spaces, agents and terminals, and what herdr-sessions says of them.
+- **Writes**: two values in Herdr's shared state: which scene shows, and whether the sidebar was
+  open.
+- **Sends**: nothing.
+
 ## Install one mod
 
 You need Herdr desktop, started once so that `~/.config/herdr-app/` exists, `git`, and
@@ -110,19 +121,19 @@ should say `check passed`, and `errors:` lists what the open Herdr window compla
 nothing. Run it again after taking a newer release: it copies the new files over the old ones.
 
 **Without uv**, copy the folder `config/herdr-app/mods/<name>/` of the clone to
-`~/.config/herdr-app/mods/<name>/`. That is all the task does, except for `tsukimori-sidebar`, which
-also needs `config/herdr-app/shared/creature.js` copied to
-`~/.config/herdr-app/mods/tsukimori-sidebar/views/creature.js`.
+`~/.config/herdr-app/mods/<name>/`. That is all the task does, except for `tsukimori-sidebar` and
+`tsukimori-clearing`, which also need `config/herdr-app/shared/creature.js` copied to
+`~/.config/herdr-app/mods/<name>/views/creature.js`.
 
-**Install `tsukimori-forest` with `tsukimori-sidebar`.** The sidebar draws agent states with the
-forest's font, and shows missing letters without it. Restart Herdr once after installing it, because
-Herdr loads a font only when it starts.
+**Install `tsukimori-forest` with `tsukimori-sidebar` or `tsukimori-clearing`.** They draw agents
+and subagents with the forest's font, and show missing letters without it. Restart Herdr once after
+installing it, because Herdr loads a font only when it starts.
 
 ### Put it on screen
 
 - **session-panel** and **plans-panel** work in any layout: run **Session timeline** or **Plans of
   this space** from the command palette.
-- **The other four need a place in a layout**, and do nothing until they have one: herdr-sessions
+- **The other five need a place in a layout**, and do nothing until they have one: herdr-sessions
   saves only while it is on screen. Herdr replaces its own layouts at every start, so make a copy
   and edit that, with **Duplicate layout** in the command palette or:
 
@@ -142,10 +153,11 @@ Herdr loads a font only when it starts.
   }
   ```
 
-  For the sidebar, the forest and the toolbar, `config/herdr-app/layouts/estro.json` in the clone
-  has a working block of each to copy, with the toolbar's list of buttons. Herdr's own manual,
-  `~/.config/herdr-app/AGENTS.md`, describes the layout file; `herdr-app status` shows any error in
-  it.
+  For the sidebar, the forest, the toolbar and the clearing, `config/herdr-app/layouts/estro.json`
+  in the clone has a working block of each to copy, with the toolbar's list of buttons. The clearing
+  has two: `clearing-gate`, its button, and `clearing`, the hidden scene beside `main`. Herdr's own
+  manual, `~/.config/herdr-app/AGENTS.md`, describes the layout file; `herdr-app status` shows any
+  error in it.
 
 ### Remove it again
 
@@ -606,6 +618,45 @@ from the top down. The choice is shared by every mod and stays across restarts.
 
 To have the sidebar without the forest, delete the `forest` block from the layout and keep the mod:
 the agent states below need its font.
+
+## Tsukimori clearing
+
+Click the moon in the top bar, or run **Moonlit clearing: open or close** from the palette. The
+scene takes the place of the sidebar and the terminals; the panel on the right stays, for the
+details. The terminals go on running behind it. **Back to work**, or the moon again, brings
+everything back as it was. A light theme shows the same place at dusk.
+
+**The clearing** shows your agents as they are now:
+
+- **A stone lantern** is a space, with its name. Click it to select the space.
+- **A creature** is a session: the same [forest spirit](#agent-states-as-forest-spirits) as in the
+  sidebar, at work, asleep, done, or in need of you, then with a red lantern over it. Click it to
+  see the session in the panel on the right; double-click to go to its terminal.
+- **Lights on the ground** lead from a session to one it started, which stands beside it even when
+  it works in another space. Its tooltip names both.
+- **Small creatures** before a session are its running subagents: three, and a number for the rest.
+- **The stag** walks through when an agent finishes, and wild flowers grow where he treads. Click
+  the moon in the picture to call him, or run **Moonlit clearing: call the stag**.
+
+**The festival** is a show for all sixteen creatures, a night of about two minutes that begins
+again: they prepare, a first firework startles them, they cheer the stag, dance round the fire and
+fall asleep. The bar at the foot still counts who needs you.
+
+The pictures are drawn by code, in `tasks/clearing_*.py`: the landscape as two PNG files, and all
+that moves as letters of a colour font, which Herdr animates without a script.
+`inv herdr.render-clearing` writes them, and a test holds them equal to the code. Three rules keep
+the scene cheap (3% of one core with 14 sessions, 11% while the stag walks, measured 2026-12-22):
+
+- **Everything moves on one beat** of 150 ms (`BEAT` in `views/draw.js`). Each change draws the
+  whole window again, so changes that fall together cost one drawing.
+- **The stag is a view of its own**, so his steps don't draw the rest again.
+- **Nothing runs while the scene is hidden** or the window is minimized.
+
+A pixel of the picture is 2 of the window's, or 3 or 4 in a scene over 1,600 wide, whatever the
+zoom: any size between smears it. A changed font takes the next number (`FAMILY` in
+`tasks/clearing_font.py`), as the spirits' does.
+
+To have the layout without it, delete its blocks `clearing-gate` and `clearing`.
 
 ## Agent states as forest spirits
 

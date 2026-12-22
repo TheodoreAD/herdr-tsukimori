@@ -169,6 +169,19 @@
               "window_drag": true
             },
             {
+              "id": "clearing-gate",
+              "type": "block",
+              "size": {
+                "px": 36
+              },
+              "content": {
+                "mod": "tsukimori-clearing",
+                "props": {
+                  "gate": true
+                }
+              }
+            },
+            {
               "id": "panel-toggle",
               "type": "block",
               "size": {
@@ -214,6 +227,14 @@
                   "gap": 8,
                   "lone": true
                 }
+              }
+            },
+            {
+              "id": "clearing",
+              "type": "block",
+              "hidden": true,
+              "content": {
+                "mod": "tsukimori-clearing"
               }
             },
             {

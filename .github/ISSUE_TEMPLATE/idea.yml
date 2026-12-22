@@ -18,6 +18,7 @@ body:
         - tsukimori-sidebar
         - tsukimori-toolbar
         - tsukimori-forest
+        - tsukimori-clearing
         - the tsukimori layout
         - not sure
     validations:

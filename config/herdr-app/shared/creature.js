@@ -78,8 +78,9 @@ function stepOf(said) {
  * @param {string} who
  * @param {string} status working, blocked, done or idle
  * @param {unknown} [runs] `{ model, effort }` of what is not in a terminal of its own: a subagent
+ * @returns {{ letters: number[], ms: number } | null} its letters in turn, counted from the font's first, and how long each shows
  */
-export function creature(who, status, runs) {
+export function spirit(who, status, runs) {
   const state = STATES.indexOf(status);
   if (state < 0) return null;
   const salt = shared("tsukimori.spirit-salt");
@@ -89,11 +90,22 @@ export function creature(who, status, runs) {
   const cast = models || runs ? CASTS[stepOf(said)] : null;
   const picked = cast === null ? seed % CREATURES : (cast[seed % cast.length] ?? 0);
   const appearance = settings().dark ? 0 : 0x100;
-  const first = 0xe000 + appearance + (picked * STATES.length + state) * FRAMES;
+  const first = appearance + (picked * STATES.length + state) * FRAMES;
   // Each starts at its own step, so a list of them doesn't move as one.
   const { ms, steps } = ANIMATION[/** @type {keyof typeof ANIMATION} */ (status)];
   const start = (seed >>> 8) % steps.length;
-  const sequence = [...steps.slice(start), ...steps.slice(0, start)].map(Number);
+  return { letters: [...steps.slice(start), ...steps.slice(0, start)].map((frame) => first + Number(frame)), ms };
+}
+
+/**
+ * The same, drawn as a row of a list has it.
+ * @param {string} who
+ * @param {string} status
+ * @param {unknown} [runs]
+ */
+export function creature(who, status, runs) {
+  const shows = spirit(who, status, runs);
+  if (shows === null) return null;
   const size = SIZE / settings().zoom;
   return (
     div()
@@ -109,8 +121,8 @@ export function creature(who, status, runs) {
       .text_size(size)
       .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
       .frames(
-        sequence.map((frame) => String.fromCharCode(first + frame)),
-        ms,
+        shows.letters.map((letter) => String.fromCharCode(0xe000 + letter)),
+        shows.ms,
       )
   );
 }

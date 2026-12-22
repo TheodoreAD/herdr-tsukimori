@@ -4,12 +4,12 @@
 // kodama are a view of their own (sprites.js) that steps about twice a second, so they cost the rest
 // of the forest nothing.
 import { div, View } from "gpui-kit";
-import { checking, nextCommand, setShared, settings, shared } from "herdr";
+import { checking, layout, nextCommand, run, setShared, settings, shared } from "herdr";
 import { ART, animal, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
 
 import { homes, kodamaSpots, turns } from "./habitats.js";
 
-import { PALETTE, scene } from "./scene.js";
+import { MOON, PALETTE, scene } from "./scene.js";
 import { BURST_MS, DRIFT_MS, HEIGHT, SALT_KEY, seedSpirit, WIDTH } from "./seed.js";
 import { Sprites } from "./sprites.js";
 
@@ -17,7 +17,17 @@ const PIXEL = 3; // px at zoom 1 for one pixel of the scene; the layout block is
 const MARGIN = 6; // px around the seed spirit that also take a click: it is small
 const STEP = 24; // the width of an animal's box, which takes its clicks
 
+const GATE = "clearing-gate"; // tsukimori-clearing's block in the layout, which hears its commands
+
 /** @typedef {import("gpui-kit").Context} Cx */
+/** @typedef {{ id?: string, children?: readonly Block[] }} Block */
+
+/**
+ * @param {Block | null | undefined} block
+ * @param {string} id
+ * @returns {boolean} whether the layout has a block of this name
+ */
+const has = (block, id) => block?.id === id || (block?.children ?? []).some((child) => has(child, id));
 
 export default class Forest extends View {
   /**
@@ -131,6 +141,23 @@ export default class Forest extends View {
       .map(({ el }) => el);
   }
 
+  // The moon takes a click, haze and all: it opens the moonlit clearing, where that is installed.
+  moon() {
+    const reach = MOON.radius + 1;
+    const across = (2 * reach + 1) * PIXEL;
+    return div()
+      .id("forest-moon")
+      .absolute()
+      .left((MOON.x - reach) * PIXEL)
+      .top((MOON.y - reach) * PIXEL)
+      .w(across)
+      .h(across)
+      .cursor_pointer()
+      .tooltip("The moonlit clearing")
+      .accessibility_label("The moonlit clearing")
+      .on_click(() => run("tsukimori-clearing.toggle"));
+  }
+
   /** @param {Cx} _cx */
   render(_cx) {
     const colours = PALETTE[settings().dark ? "dark" : "light"];
@@ -160,6 +187,7 @@ export default class Forest extends View {
         ),
       )
       .child(this.sprites)
+      .when(has(/** @type {Block | null} */ (layout()), GATE), (el) => el.child(this.moon()))
       .child(
         div()
           .id("seed-spirit")

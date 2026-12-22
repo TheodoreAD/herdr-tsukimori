@@ -88,6 +88,10 @@ function every(cols, spacing, salt, draw) {
   }
 }
 
+// The moon's middle and its radius, in columns and rows: in the open sky between two trees. A fixed place
+// counted from the left, like the rest, so a wider sidebar does not move it.
+export const MOON = { x: 56, y: 6, radius: 4 };
+
 /**
  * @param {number} cols
  * @returns {{ grid: (Key | null)[][], places: Places }}
@@ -131,9 +135,7 @@ function paint(cols) {
     row(x, GROUND - 1, 1, "trunk");
   };
 
-  // The moon, behind everything, in the open sky between two trees. A fixed place counted from the
-  // left, like the rest, so a wider sidebar does not move it. A pale disc with one ring of haze.
-  const MOON = { x: 56, y: 6, radius: 4 };
+  // The moon, behind everything: a pale disc with one ring of haze.
   for (let dy = -MOON.radius - 1; dy <= MOON.radius + 1; dy++) {
     for (let dx = -MOON.radius - 1; dx <= MOON.radius + 1; dx++) {
       const d = dx * dx + dy * dy;

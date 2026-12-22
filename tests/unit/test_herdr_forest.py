@@ -173,6 +173,19 @@ def test_animals_keep_clear_of_each_other(tmp_path, salt):
 
 
 @pytest.mark.parametrize("salt", _SALTS)
+def test_nobody_sits_in_front_of_the_moon_which_takes_a_click(tmp_path, module, salt):
+    homes, _, spots = _forest(tmp_path, 90, 233, salt)
+    moon = cast(dict[str, int], _evaluate(module, "m.MOON"))
+    x, y, reach = moon["x"] * 3, moon["y"] * 3, moon["radius"] * 3
+
+    for name, home in homes.items():
+        # An animal's box is 24 px wide and reaches 30 px up from its feet.
+        clear = abs(home["x"] - x) >= 12 + reach or home["feet"] <= y - reach or home["feet"] - 30 >= y + reach
+        assert clear, f"the {name} covers the moon"
+    assert all(abs(spot["x"] - x) >= 5 + reach or abs(spot["y"] - y) >= 6 + reach for spot in spots)
+
+
+@pytest.mark.parametrize("salt", _SALTS)
 def test_a_kodama_sits_among_the_leaves_of_each_tree_clear_of_every_animal(tmp_path, salt):
     homes, _, spots = _forest(tmp_path, 90, 233, salt)
 

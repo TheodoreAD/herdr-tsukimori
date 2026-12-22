@@ -36,6 +36,7 @@ class Screen(TypedDict):
     unknown: list[str]  # builder methods Herdr doesn't have
     clipboard: str | None
     overlays: list[dict[str, object]]
+    ran: list[str]
     shared: dict[str, str]
     views: list[dict[str, dict[str, list[object]]]]  # per outline, each element's styles by id
 
@@ -77,10 +78,12 @@ def render(
     fonts: list[str] | None = None,
     plans: str = "[]",
     machine: str | None = None,
+    layout: dict[str, object] | None = None,
 ) -> Screen:
     """Take `steps` on the mod showing `transcript`, or opened with `props`.
 
-    `plans` is what plan-conveyor's listing says, `machine` the one the shown space is on.
+    `plans` is what plan-conveyor's listing says, `machine` the one the shown space is on,
+    and `layout` the window's, for a mod that asks what is in it.
     """
     main = prepare(root, mod)
     scenario = {
@@ -97,6 +100,7 @@ def render(
         "fonts": fonts or [],
         "plans": plans,
         "machine": machine,
+        "layout": layout,
     }
     file = root / "scenario.json"
     _ = file.write_text(json.dumps(scenario), encoding="utf-8")

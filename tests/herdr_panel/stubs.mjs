@@ -3,7 +3,7 @@
 // comes from `globalThis.scenario` (harness.mjs).
 
 export const unknown = new Set(); // builder methods Herdr's type file doesn't declare
-export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [] };
+export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [], ran: [] };
 
 const known = () => globalThis.scenario.methods; // null when there's no type file to check against
 
@@ -62,6 +62,8 @@ export const appHome = () => s().home;
 export const notify = (notice) => host.notices.push(notice);
 export const openOverlay = (spec) => String(host.overlays.push(spec));
 export const closeOverlay = () => null;
+export const layout = () => s().layout ?? null;
+export const run = (name) => host.ran.push(name);
 export const shared = (key) => host.shared.get(key);
 export const setShared = (key, value) => {
   host.shared.set(key, value);

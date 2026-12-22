@@ -621,10 +621,10 @@ the agent states below need its font.
 
 ## Tsukimori clearing
 
-Click the moon in the top bar, or run **Moonlit clearing: open or close** from the palette. The
-scene takes the place of the sidebar and the terminals; the panel on the right stays, for the
-details. The terminals go on running behind it. **Back to work**, or the moon again, brings
-everything back as it was. A light theme shows the same place at dusk.
+Click the moon in the top bar or the one over the forest, or run **Moonlit clearing: open or close**
+from the palette. The scene takes the place of the sidebar and the terminals; the panel on the right
+stays, for the details. The terminals go on running behind it. **Back to work**, or the moon again,
+brings everything back as it was. A light theme shows the same place at dusk.
 
 **The clearing** shows your agents as they are now:
 

@@ -1,10 +1,10 @@
-// The pills that say where a session stands and how much is left: the branch, the model, the context, the
-// prompt cache and the account's limits. The panel's header and the status bar draw the same ones; what a
+// The pills that say where a session stands and how much is left: the branch, the toolchains, the model, the
+// context, the prompt cache and the account's limits. The panel's header and the status bar draw the same ones; what a
 // narrow bar leaves out of one is an option here.
 
 import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { AFTER_GLYPH, battery, glyph, pie } from "./glyphs.js";
+import { AFTER_GLYPH, battery, fact, glyph, pie } from "./glyphs.js";
 import { duration, figure, timeColor, valueColor, whole } from "./ui.js";
 
 /** @typedef {import("herdr").HexColour} Colour */
@@ -92,6 +92,26 @@ export function gitPill(t, f, { changes = true, shrink = false } = {}) {
     .when(f.dirty > 0, (el) => el.child(div().flex_none().text_color(color).child(`●${f.dirty}`)))
     .when(f.added > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`+${f.added}`)))
     .when(f.removed > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`−${f.removed}`)));
+}
+
+/**
+ * The version of each toolchain the project uses: its own Python, from its virtual environment, and Node, Rust
+ * and Go.
+ * @param {Theme} t
+ * @param {Facts} f
+ * @returns {Element | null} nothing where the folder uses none
+ */
+export function toolchainsPill(t, f) {
+  const known = /** @type {[name: "python" | "node" | "rust" | "go", color: Colour, what: string][]} */ ([
+    ["python", t.ansi3, "The Python of the project's virtual environment (.venv)"],
+    ["node", t.ansi2, "Node"],
+    ["rust", t.ansi1, "Rust"],
+    ["go", t.ansi6, "Go"],
+  ]).filter(([name]) => f[name]);
+  if (!known.length) return null;
+  const box = pill(t, "st-toolchains");
+  for (const [name, color, what] of known) box.child(fact(`st-${name}`, name, f[name], what, valueColor(t), color));
+  return box;
 }
 
 /**

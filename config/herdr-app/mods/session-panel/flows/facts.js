@@ -118,6 +118,9 @@ export function newestSaved(host, store) {
   return remembered(store, host.now(), "snapshot", SNAPSHOT_MS, () => newestSnapshot(host, savedFolder(host)));
 }
 
+/** @param {string} folder @returns {string} the same for every way its path is written */
+const plainFolder = (folder) => folder.replaceAll("\\", "/").replace(/(?<=.)\/$/u, "");
+
 /**
  * @param {Host} host
  * @param {Store} store
@@ -125,8 +128,17 @@ export function newestSaved(host, store) {
  * @returns {Promise<Json>} git's answer for the folder, kept for a few seconds however the path is written
  */
 export function vcsAt(host, store, folder) {
-  const key = `git:${folder.replaceAll("\\", "/").replace(/(?<=.)\/$/u, "")}`;
-  return remembered(store, host.now(), key, GIT_MS, () => vcsOf(host, folder));
+  return remembered(store, host.now(), `git:${plainFolder(folder)}`, GIT_MS, () => vcsOf(host, folder));
+}
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @param {string} folder
+ * @returns {Promise<Json>} the versions of the toolchains the folder's project uses, looked for every few minutes
+ */
+export function runtimesAt(host, store, folder) {
+  return remembered(store, host.now(), `runtimes:${plainFolder(folder)}`, TOOLCHAIN_MS, () => runtimesOf(host, folder));
 }
 
 /**
@@ -144,8 +156,6 @@ export async function readFacts(host, store, state, session) {
   const windows = limitsOf(said, newest, now / 1000);
   const folder = state.cwd;
   const vcs = folder ? await vcsAt(host, store, folder) : {};
-  const runtimes = folder
-    ? await remembered(store, now, `runtimes:${folder}`, TOOLCHAIN_MS, () => runtimesOf(host, folder))
-    : {};
+  const runtimes = folder ? await runtimesAt(host, store, folder) : {};
   return buildFacts(state, said, windows, vcs, runtimes);
 }

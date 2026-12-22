@@ -1,12 +1,12 @@
 // What the status bar reads. It is on screen all the time, so it reads no transcript: the session under the
 // terminal (from Claude Code's record of it), what a status line script saved of it, git's answer for its
-// folder and the newest limits any session saved. The session, git's answer and the limits are kept in the
+// folder, the toolchains its project uses and the newest limits any session saved. The session, git's answer and the limits are kept in the
 // same store as the panel's, so asking for one costs once however many ask.
 
 import { parseSnapshot } from "../core/facts.js";
 import { pyStr } from "../core/python.js";
 import { programLimits, savedStanding } from "../core/status-bar.js";
-import { newestSaved, savedFolder, vcsAt } from "./facts.js";
+import { newestSaved, runtimesAt, savedFolder, vcsAt } from "./facts.js";
 import { sessionForPid } from "./sessions.js";
 
 /** @import { Standing, ProgramLimits } from "../core/status-bar.js" */
@@ -42,7 +42,9 @@ export async function statusFlow(host, store, request) {
       if (typeof cwd === "string" && cwd !== "") folder = cwd;
     }
   }
-  const vcs = folder ? await vcsAt(host, store, folder) : {};
+  const [vcs, runtimes] = folder
+    ? await Promise.all([vcsAt(host, store, folder), runtimesAt(host, store, folder)])
+    : [{}, {}];
   const limits = programLimits(await newestSaved(host, store), host.now() / 1000);
-  return { standing: { ...standing, ...vcs }, limits };
+  return { standing: { ...standing, ...vcs, ...runtimes }, limits };
 }

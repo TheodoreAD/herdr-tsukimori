@@ -28,7 +28,7 @@ edits, subagents, cost and time. [How it works](#session-panel-1). The same mod 
   whose command lines it keeps only the id after `claude attach`. The status bar reads no
   transcript: only the session records, `~/.cache/claude-status/`, git's answer, and from Herdr's
   shared state what herdr-sessions and the sidebar publish (each agent's model, the open questions,
-  the agents' order). It runs only `git` and the process listing.
+  the agents' order). It runs only `git`, the toolchains' version commands and the process listing.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
 - **Sends**: nothing.
@@ -306,25 +306,27 @@ newest first and the newest open.
 (`2M`, `45k`); hover for the decimals. Colour is left to the glyphs, the model's name, git and the
 green dollar sign. The glyphs that stand for time share one muted blue.
 
-**The header** has the session's title, then two rows. The first is what the session did: wall clock
-time and agent time (the part spent waiting on the model, with a spark for its glyph), its cost,
-prompts, subagents, commands, files changed and tool calls, and the version of each toolchain the
-project uses (Python from its `.venv`; Node, Rust and Go when it has their project file). The second
-is a pill of tokens read and one of tokens written.
+**The header** has the session's title, then a row of what the session did: wall clock time and
+agent time (the part spent waiting on the model, with a spark for its glyph), its cost, prompts,
+subagents, commands, files changed and tool calls, and the tokens in and out, then how many were
+stored, new and cached. A panel too narrow for one row breaks it before the tokens.
 
 **How the session stands and how much is left are the [status bar](#status-bar)'s.** In a layout
 without the bar the header shows them too: the branch with what is unpushed and uncommitted, the
-model and effort, the context, the prompt cache and the limits. The block's `header` prop, `"short"`
-or `"whole"`, decides it either way.
+toolchains, the model and effort, the context, the prompt cache and the limits. The block's `header`
+prop, `"short"` or `"whole"`, decides it either way.
 
 Claude Code tells the limits, the exact cost and the context's share only to a status line, so they
 show once a status line script of yours saves its input to
 `~/.cache/claude-status/<session id>.json`.
 
-**Tokens read come three ways.** _Cached_ was read back from the prompt cache, at a small fraction
-of the input price. _Stored_ was read and saved to the cache for later calls, at 1.25 times the
-input price for five minutes or twice for an hour. _New_ is the rest, at the input price and not
-cached.
+**Tokens read come three ways.** _Stored_ was read and saved to the prompt cache for later calls, at
+1.25 times the input price for five minutes or twice for an hour. _New_ is read at the input price
+and not saved. _Cached_ was read back from the cache, at a small fraction of the input price: every
+call sends the whole conversation again, so it grows with the number of calls and dwarfs the rest.
+**The up arrow is therefore stored and new together**, in the header, on a turn and on a subagent:
+what the model was sent that the cache did not hold, which can be weighed against the down arrow,
+what it wrote. When the cache lapses the conversation is stored again, and counts again.
 
 **The glyphs are drawn with CaskaydiaCove Nerd Font**, from
 [nerdfonts.com](https://www.nerdfonts.com/). Without it the panel uses its own icons and short
@@ -332,8 +334,8 @@ words, and the code font.
 
 **Between turns is a turn's heading**: its creature, when it began (the time today, `MM/DD HH:MM`
 before that, the year too when it isn't this one; hover for the exact moment), its cost, how long it
-took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
-written, and a moon with how long nothing happened before it.
+took, its subagents, commands, files with lines added and removed, failed calls, tokens in and out,
+and a moon with how long nothing happened before it.
 
 **A card** holds the prompt and, when open, the reply under it (a long one cut short until you ask
 for the rest), marked with an arrow, with the earlier replies folded below. The **activity ribbon**
@@ -405,10 +407,12 @@ The bar across the bottom of the Estro layout is the session panel mod's `status
 the focused session stands and how much is left; what the session did is in the
 [Session panel](#session-panel-1).
 
-- **On the left, the focused session**: the branch with what is unpushed and uncommitted, the model
-  and effort, the context's tokens with a pie of the window filled, and how long the prompt cache
-  lasts. A terminal without an agent shows the branch of its folder and nothing about a model. A
-  terminal on another machine shows the machine's name and what Herdr itself says of the branch.
+- **On the left, the focused session**: the branch with what is unpushed and uncommitted, the
+  version of each toolchain the project uses (Python from its `.venv`; Node, Rust and Go when it has
+  their project file), the model and effort, the context's tokens with a pie of the window filled,
+  and how long the prompt cache lasts. A terminal without an agent shows the branch and toolchains
+  of its folder and nothing about a model. A terminal on another machine shows the machine's name
+  and what Herdr itself says of the branch.
 - **On the right, the account.** **3 need you** counts the agents that are blocked and the sessions
   with an open question, each session once; a click goes to the next one, round the list, in the
   order the sidebar shows. Nobody waiting, nothing is drawn. A question whose session has ended has
@@ -417,7 +421,6 @@ the focused session stands and how much is left; what the session did is in the
   battery of what is left and the time until it resets. Hover one for both in words. One that is
   nearly used up turns red. Only Claude Code's are read so far; they are the newest any session
   saved.
-- **At the end**, the keys that open the command palette; a click opens it.
 
 **It reads no transcript.** What it says of a session comes from what a status line script saved
 (`~/.cache/claude-status/<session id>.json`, see [Session panel](#session-panel-1)). Without that it
@@ -426,7 +429,7 @@ focus shows at once what was last known for that terminal. It reads again no soo
 seconds, later (up to half a minute) while nothing changes, and not at all while the window is
 hidden; git and the process listing are shared with the panel.
 
-**In a narrow bar** parts go in this order: the keys hint, the cache, the limits' reset times, the
+**In a narrow bar** parts go in this order: the toolchains, the cache, the limits' reset times, the
 effort, the changes beside the branch, the context, the model, the limits, and last of all who needs
 you. A long branch name is cut short.
 
@@ -498,16 +501,18 @@ is in [herdr-keep-cut-add.md](../contributing/herdr-keep-cut-add.md).
 
 The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
 replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), the **Go to**
-field in the empty middle, the panel buttons (Files, Changes, PRs, Issues, Plans, Session), the
-**⋮**, and the window's own buttons where the layout has to draw them (minimise, maximise or
-restore, close; Windows and Linux with no title bar).
+field and the **Commands** button in the empty middle, the panel buttons (Files, Changes, PRs,
+Issues, Plans, Session), the **⋮**, and the window's own buttons where the layout has to draw them
+(minimise, maximise or restore, close; Windows and Linux with no title bar).
 
 - **Go to a space, tab or agent** opens Herdr's picker (`mod.open picker`), as the search button of
-  Herdr's own sidebar row does, and shows the keys bound to it (none when none are bound). Herdr's
-  command palette is another thing: it finds commands only, and has its own keys. It is 200 to 420
-  px wide, centred in the room the buttons leave; in less it is a search icon, and where that does
-  not fit either it goes. It never sends a button to the ⋮, and the rest of the middle drags the
-  window.
+  Herdr's own sidebar row does, and shows the keys bound to it (none when none are bound). It is 200
+  to 420 px wide, centred in the room the buttons leave; in less it is a search icon, and where that
+  does not fit either it goes. It never sends a button to the ⋮, and the rest of the middle drags
+  the window.
+- **Commands**, beside the field, opens Herdr's command palette (`app.palette`), which finds
+  commands only, and shows the keys bound to it. It is there while the field beside it has 300 px,
+  enough to say all of what it finds.
 - **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
   move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the
   order is saved on release. A quicker press is a click. Drop it on the **⋮** to hide it.

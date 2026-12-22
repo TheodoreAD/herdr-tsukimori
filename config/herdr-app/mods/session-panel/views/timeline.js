@@ -17,6 +17,7 @@ import {
   duration,
   exactly,
   figure,
+  fresh,
   icon,
   iconButton,
   input,
@@ -170,7 +171,7 @@ function header(panel, t, d) {
 function spentCreature(turn) {
   const k = turn.tokens;
   const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
-  const tip = `${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(input(k))} tokens read, ${cached}% of them from the cache, ${compact(k.out)} written`;
+  const tip = `${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(fresh(k))} tokens in and ${compact(k.out)} written; ${cached}% of all it read came from the cache`;
   return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
 }
 
@@ -425,7 +426,7 @@ function turnStats(t, turn, running) {
         .items_center()
         .tooltip(tip + by)
         .child(glyph("up", t.dim, 10))
-        .child(figure(whole(input(k)), value))
+        .child(figure(whole(fresh(k)), value))
         .child(div().w(4))
         .child(glyph("down", t.dim, 10))
         .child(figure(whole(k.out), value)),
@@ -1101,7 +1102,16 @@ function subagent(panel, t, call) {
     stat(`a-calls-${call.id}`, "terminal", String(a.calls.length + a.earlier), "Calls it made", t.muted, t.dim),
   );
   if (total(a.tokens) > 0) {
-    facts.child(stat(`a-in-${call.id}`, "up", compact(input(a.tokens)), "Tokens read", t.muted, t.dim));
+    facts.child(
+      stat(
+        `a-in-${call.id}`,
+        "up",
+        compact(fresh(a.tokens)),
+        "Tokens in, without those read back from the cache",
+        t.muted,
+        t.dim,
+      ),
+    );
     facts.child(stat(`a-out-${call.id}`, "down", compact(a.tokens.out), "Tokens written", t.muted, t.dim));
   }
   box.child(facts);

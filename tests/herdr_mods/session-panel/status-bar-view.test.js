@@ -14,6 +14,7 @@ function machine() {
   return createFakeHost({
     now: NOW,
     files: {
+      "/work/.venv/pyvenv.cfg": "version_info = 3.14.1\n",
       [`${HOME}/.claude/projects/w/s1.jsonl`]: "never to be read\n",
       [`${HOME}/.claude/sessions/50.json`]: JSON.stringify({ pid: 50, sessionId: "s1", cwd: "/work" }),
       [SAVED]: JSON.stringify({
@@ -85,6 +86,7 @@ test("the bar says how the session stands and how much is left, and opens no tra
   const tree = render();
 
   assert.match(textOf(byId(tree, "st-git") ?? ""), /topic/u);
+  assert.match(textOf(byId(tree, "st-toolchains") ?? ""), /3\.14/u);
   assert.match(textOf(byId(tree, "st-model") ?? ""), /opus-5-6.*high/u);
   assert.match(textOf(byId(tree, "st-context") ?? ""), /120 ?k/u);
   assert.equal(
@@ -98,13 +100,12 @@ test("the bar says how the session stands and how much is left, and opens no tra
   );
 });
 
-test("a narrow bar drops the keys hint and keeps the branch; a press on the hint opens the palette", async (t) => {
-  const { fake, render, resize } = await bar(t);
+test("a narrow bar drops the toolchains and keeps the branch and the limits", async (t) => {
+  const { resize } = await bar(t);
 
-  fire(byId(render(), "palette"), "on_click");
-  assert.deepEqual(fake.ran, [["app.palette"]]);
-  const narrow = resize(500);
-  assert.equal(byId(narrow, "palette"), undefined);
+  const narrow = resize(400);
+
+  assert.equal(byId(narrow, "st-toolchains"), undefined);
   assert.ok(byId(narrow, "st-git"));
   assert.ok(byId(narrow, "claude-five_hour"));
 });

@@ -39,6 +39,29 @@ export function descendsFrom(pid, ancestor, parents) {
 }
 
 /**
+ * The session a terminal shows: the most recently updated one that runs under its shell, else the one a
+ * `claude attach` there shows, which runs elsewhere and is known by its job id.
+ * @param {readonly ClaudeSession[]} sessions
+ * @param {number} pid of the terminal's shell
+ * @param {ReadonlyMap<number, number>} parents each process id and its parent's
+ * @param {ReadonlyMap<number, string>} attached each `claude attach` process and the job id it shows
+ * @returns {ClaudeSession | undefined}
+ */
+export function sessionUnder(sessions, pid, parents, attached) {
+  let under = sessions.filter((session) => descendsFrom(Number(session.pid), pid, parents));
+  if (under.length === 0) {
+    const shown = new Set([...attached].filter(([viewer]) => descendsFrom(viewer, pid, parents)).map(([, id]) => id));
+    under = sessions.filter((session) => session.jobId !== undefined && shown.has(session.jobId));
+  }
+  /** @type {ClaudeSession | undefined} */
+  let latest;
+  for (const session of under) {
+    if (latest === undefined || (session.updatedAt ?? 0) > (latest.updatedAt ?? 0)) latest = session;
+  }
+  return latest;
+}
+
+/**
  * The process table a per-OS command printed: `pid ppid` rows, optionally a `boot <ms>` row with the
  * machine's boot time as epoch milliseconds, and an `attach <pid> <id>` row for each `claude attach`.
  * Anything else in the text is skipped.

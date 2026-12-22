@@ -453,6 +453,20 @@ test("with little room the field is an icon, then nothing, and no panel button l
   assert.deepEqual([...seen], ["field", "icon", "none"]);
 });
 
+test("beside the field a button opens the command palette, and goes before the field is cut short", async (t) => {
+  const { fake, render, resize, world } = await toolbar(t);
+  fake.world.keys = [{ section: "global", keys: "ctrl-shift-p", action: "app.palette" }];
+  const ids = idsOf(render());
+  assert.equal(ids[ids.indexOf("commands") - 1], "search");
+  assert.equal(textOf(byId(render(), "commands-shortcut") ?? ""), "Ctrl ⇧ P");
+  fire(byId(render(), "commands"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.calls, [{ name: "app.palette", args: {} }]);
+  for (let barWidth = 1200; barWidth >= 400; barWidth -= 5) {
+    const tree = resize(barWidth);
+    if (byId(tree, "commands") !== undefined) assert.ok(Number(width(byId(tree, "search"))) >= 300, String(barWidth));
+  }
+});
+
 test("with no key bound the field names none", async (t) => {
   const { render } = await toolbar(t);
   assert.equal(byId(render(), "search-shortcut"), undefined);

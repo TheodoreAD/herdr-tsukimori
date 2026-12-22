@@ -13,6 +13,7 @@ import { ghFailure, ghStartFailure, listArgs, normaliseGithubPr, parseGhList } f
 import { findPanel, pixelSize } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/layout-tree.js";
 import { agentOrder, isQuiet, planSpacesTab, tabIconOf, treeLines } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/lists.js";
 import { isLoading, isRebuilt, loginCommand, machineGroups, parseMachines, readRepairs, reconnectCommands } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/machines.js";
+import { paneLine, shortFolder, strayFolder } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pane-line.js";
 import { describeBadge, describeFailure, describeNotice, entryFailed, entryFound } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-entry.js";
 import { selectPullRequests } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-select.js";
 import { PR_STATES, prState } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-status.js";
@@ -228,6 +229,14 @@ export const coreFunctions = {
   holdsUp,
   shownStatus,
   cardHeight: (/** @type {unknown} */ published) => cardHeight(onlyOne(published, [])),
+
+  // pane-line.js
+  shortFolder,
+  strayFolder,
+  paneLine: (/** @type {never} */ given) => {
+    const { space, agent, name, detail } = paneLine(given);
+    return { space: space?.name ?? null, agent: agent?.address ?? null, name, detail };
+  },
 
   // settings.js
   parseDuration,

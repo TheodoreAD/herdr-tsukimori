@@ -24,16 +24,9 @@ _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
 MODS_DIR = APP_HOME / "mods"
 
-# Added to an upstream mod that lacks them, by the machine installer, which reads these files from a tagged
-# release of this repository.
-_ADDED_PATCHES = (
-    # Agent states as forest spirits: the patch swaps the mod's marks for `shared/creature.js`.
-    ("better-changes", "config/herdr-app/patches/better-changes-creatures.patch"),
-)
-# Where `shared/creature.js` is copied to as `views/creature.js` on deploy: a mod that is patched to
-# import it, and this repo's own sidebar, which imports it as written.
+# Where `shared/creature.js` is copied to as `views/creature.js` on deploy: the mods that import it.
 _CREATURE_JS = "config/herdr-app/shared/creature.js"
-_CREATURE_MODS = ("better-changes", "tsukimori-clearing", "tsukimori-sidebar")
+_CREATURE_MODS = ("tsukimori-clearing", "tsukimori-sidebar")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).

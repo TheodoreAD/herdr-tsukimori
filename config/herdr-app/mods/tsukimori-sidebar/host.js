@@ -11,6 +11,7 @@ import {
   exec,
   focused,
   hc,
+  home,
   layout,
   machines,
   nextCommand,
@@ -72,6 +73,7 @@ export function createHost() {
       return isRecord(given) ? given : {};
     },
     appHome: () => appHome(),
+    home: () => home(),
     readText: async (path) => {
       try {
         return await readTextFile(path);

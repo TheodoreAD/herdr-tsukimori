@@ -12,6 +12,7 @@ export const closeOverlay = (/** @type {string} */ id) => fake().host.closeOverl
 export const exec = (/** @type {string} */ command, /** @type {string[]} */ args, /** @type {never} */ options) => fake().host.exec(command, args, options);
 export const focused = () => fake().host.focused();
 export const hc = (/** @type {string[]} */ args) => fake().host.hc(args);
+export const home = () => fake().host.home();
 export const layout = () => fake().host.layout();
 export const machines = () => fake().host.machines();
 export const nextCommand = () => fake().host.nextCommand();

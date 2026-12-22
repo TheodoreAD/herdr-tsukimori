@@ -146,6 +146,20 @@ export function tabTitle(tab, lead) {
 }
 
 /**
+ * @param {AgentFacts} agent
+ * @param {TabFacts | undefined} tab
+ * @param {boolean} together whether another agent is in the same tab, so its name says neither
+ * @param {readonly PaneFacts[]} panes
+ * @returns {string} what the tab is called for this agent
+ */
+export function agentLabel(agent, tab, together, panes) {
+  if (tab === undefined) return agent.title || agent.program.name || "";
+  return together
+    ? tabTitle({ ...tab, named: false }, { ...agent, terminal: null })
+    : tabTitle(tab, leadPane(tab.id, panes));
+}
+
+/**
  * @typedef {object} Group
  * @property {string} id
  * @property {string} label
@@ -252,15 +266,8 @@ export function buildAgentsView(input) {
   /** @type {Map<string, number>} */
   const tabCounts = new Map();
   for (const agent of agents) tabCounts.set(agent.tab, (tabCounts.get(agent.tab) ?? 0) + 1);
-  const label = (/** @type {AgentFacts} */ agent) => {
-    const tab = tabById.get(agent.tab);
-    if (tab === undefined) return agent.title || agent.program.name || "";
-    const many = (tabCounts.get(tab.id) ?? 0) > 1;
-    return tabTitle(
-      many ? { ...tab, named: false } : tab,
-      many ? { ...agent, terminal: null } : leadPane(tab.id, panesByTab.get(tab.id) ?? []),
-    );
-  };
+  const label = (/** @type {AgentFacts} */ agent) =>
+    agentLabel(agent, tabById.get(agent.tab), (tabCounts.get(agent.tab) ?? 0) > 1, panesByTab.get(agent.tab) ?? []);
 
   const groupOf = grouping(sort, parents, projects);
   const rest =

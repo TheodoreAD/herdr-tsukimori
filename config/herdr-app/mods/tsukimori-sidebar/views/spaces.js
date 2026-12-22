@@ -6,6 +6,9 @@
 // a name field (views/name-field.js), and a bin, which asks in place and removes at a second click. Main
 // has neither. A new project's field opens at the top of the list when a space's menu asks for one.
 //
+// Under the pointer a space of this computer offers a +, which shows the space and opens Herdr's own menu
+// of what can be started there, as the toolbar's + does.
+//
 // A main space of this computer moves by a drag (views/space-drag.js): a line across the list shows where it
 // lands, a marked heading which project it joins. Under the pointer its row also has a glyph that opens a
 // menu to move it without dragging (views/move-menu.js), which asks by a shared value, for a new project too.
@@ -45,6 +48,8 @@ import { badge, dropLine, groupLabel, icon, iconButton, nameChip, nested, ROW_HE
  * @property {Context} cx the draw's own context
  */
 
+/** Herdr's own menu of what a new tab can be, which starts it in the space on show. */
+const NEW_MENU = { mod: "new-menu", kind: /** @type {const} */ ("popup"), width: 250, height: 512 };
 /** How long the copy button shows that it copied. */
 const COPIED_MS = 1500;
 /** How long a bin waits for its second click. */
@@ -64,10 +69,12 @@ export class SpacesPanel {
     this.reveal = FIRST_LOOK;
     this.clickedAt = -Infinity;
     this.drag = new SpaceDrag(host, sidebar, (space, plan, model) => this.drop(space, plan, model));
-    /** @type {string | null} the space whose row the pointer is on, which offers to move it */
+    /** @type {string | null} the space whose row the pointer is on, which offers its glyphs */
     this.hoveredSpace = null;
     /** @type {{ x: number, y: number, width: number, height: number } | undefined} the move glyph's, when pressed */
     this.moveBounds = undefined;
+    /** @type {{ x: number, y: number, width: number, height: number } | undefined} the +'s, when pressed */
+    this.newBounds = undefined;
     /** Whether the PR notice's command was copied a moment ago. */
     this.copied = false;
     /** @type {string | null} the project whose heading the pointer is on, which offers its tools */
@@ -182,6 +189,21 @@ export class SpacesPanel {
     });
   }
 
+  // ---- starting something in a space
+
+  /**
+   * Shows the space and opens the menu under the +, or at the pointer, which is on it, when its place is not
+   * known.
+   * @param {string} space
+   */
+  openNewMenu(space) {
+    // The space may change on show; that was asked for here, so the list stays where it is.
+    this.clickedAt = this.host.now();
+    this.sidebar.select(space);
+    const at = menuAnchor(this.newBounds, NEW_MENU.width * this.host.zoom());
+    this.host.openOverlay({ ...NEW_MENU, ...(at === undefined ? {} : { at }) });
+  }
+
   // ---- managing projects
 
   /**
@@ -259,8 +281,8 @@ export class SpacesPanel {
    */
   spaceRow(row, model, t) {
     const { id } = row.space;
-    const movable =
-      row.tree === null && row.space.machine === null && this.hoveredSpace === id && this.drag.dragged() === null;
+    const offering = row.space.machine === null && this.hoveredSpace === id && this.drag.dragged() === null;
+    const movable = offering && row.tree === null;
     // No spirit on a space: the spirits are the sessions', on the tabs and agents beneath it.
     const lit = row.space.active && !model.quiet(row.space);
     const line = h_flex()
@@ -313,6 +335,21 @@ export class SpacesPanel {
         ),
       )
       .when(row.pr !== null, (el) => el.child(row.pr === null ? div() : this.prBadge(row.pr, t)))
+      .when(offering, (el) =>
+        el.child(
+          iconButton({
+            id: `new-here-${id}`,
+            icon: "plus",
+            label: "New session here",
+            theme: t,
+            size: 13,
+            onClick: () => this.openNewMenu(id),
+          }).on_mouse_down("left", (event, cx) => {
+            cx.stop_propagation();
+            this.newBounds = /** @type {typeof this.newBounds} */ (/** @type {unknown} */ (event.bounds));
+          }),
+        ),
+      )
       .when(movable, (el) =>
         el.child(
           iconButton({

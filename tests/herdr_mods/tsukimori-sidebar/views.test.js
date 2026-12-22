@@ -812,6 +812,44 @@ test("the move glyph is on a main space of this computer under the pointer, and 
   assert.ok(!idsOf(render()).includes("move-api"));
 });
 
+test("a space under the pointer has a + before the move glyph, which shows it and opens Herdr's new menu", async (t) => {
+  const { render, node, world, fake, opened } = await withGlyph(t);
+  assert.equal(node("new-here-second"), undefined);
+  fire(node("space-second"), "on_hover", true, world.cx);
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("new-here-second") < ids.indexOf("move-second"));
+  assert.equal(node("new-here-second")?.tooltip, "New session here");
+  const kept = { stopped: 0 };
+  const cx = { ...world.cx, stop_propagation: () => (kept.stopped += 1) };
+  fire(node("new-here-second"), "on_mouse_down:left", { bounds: { x: 240, y: 100, width: 22, height: 22 } }, cx);
+  fire(node("new-here-second"), "on_click", {}, cx);
+  assert.equal(kept.stopped, 2, "neither the press nor the click reaches the row");
+  assert.deepEqual(fake.ran, [{ name: "space.select", args: { id: "second" } }]);
+  assert.deepEqual(opened, [{ mod: "new-menu", kind: "popup", width: 250, height: 512, at: { x: 12, y: 128 } }]);
+});
+
+test("a worktree has the + too, and a space of another machine has none", async (t) => {
+  const { render, tick, world } = await sidebar(t, {
+    seed: (fake) => {
+      fake.addPane(fake.addSpace("wt"));
+      fake.addRepo("/work/wt", { top: "/work/wt", common: "/work/api/.git", head: "refs/heads/fix" });
+      fake.addRepo("/work/api", { common: "/work/api/.git", head: "refs/heads/feature" });
+      fake.addPane(fake.addSpace("far", { machine: "box" }));
+      fake.world.machines = [
+        { name: null, layout: "ready" },
+        { name: "box", layout: "ready" },
+      ];
+    },
+  });
+  await tick();
+  const offered = (/** @type {string} */ id) => {
+    assert.ok(byId(render(), `space-${id}`), id);
+    fire(byId(render(), `space-${id}`), "on_hover", true, world.cx);
+    return byId(render(), `new-here-${id}`) !== undefined;
+  };
+  assert.deepEqual([offered("wt"), offered("far")], [true, false]);
+});
+
 test("a worktree has no move glyph", async (t) => {
   const { render, tick, world } = await sidebar(t, {
     seed: (fake) => {

@@ -9,7 +9,7 @@
 
 import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { parseButtons } from "../core/buttons.js";
+import { parseButtons, withLabels } from "../core/buttons.js";
 import { aim, CLICK_GUARD_MS, dropOf, moveDrag, pressButton, previewLeft, previewWidth, slotAt } from "../core/drag.js";
 import { isPanelShown } from "../core/layout-tree.js";
 import { menuAnchor, menuHeight } from "../core/overflow.js";
@@ -17,6 +17,7 @@ import { parseRememberPanels } from "../core/panel-memory.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { runButton, runCommand } from "../flows/actions.js";
 import { hideButton, placeButton } from "../flows/arrange.js";
+import { FILES_EVERY_MS, lookForFiles, readTitles } from "../flows/button-facts.js";
 import { createCommandHandler } from "../flows/commands.js";
 import { createPanelMemory } from "../flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
@@ -43,6 +44,10 @@ export class ToolbarView {
     /** @type {Button[]} */
     this.buttons = parsed.buttons;
     this.problems = parsed.problems;
+    /** @type {Record<string, string>} */
+    this.titles = {}; // the names of the buttons the layout gives none, from their panels' mods
+    /** @type {Set<string>} */
+    this.files = new Set(); // the files a button's `when` names that are there
     this.settings = DEFAULT_SETTINGS;
     this.width = FIRST_WIDTH; // the bar's width in the px a mod writes, until it reports its size
     /** @type {Drag | undefined} */
@@ -68,6 +73,12 @@ export class ToolbarView {
       this.settings = await readSettings(host);
       cx.notify();
     });
+    cx.spawn(async (cx) => {
+      this.titles = await readTitles(host, this.buttons);
+      this.buttons = withLabels(this.buttons, this.titles);
+      cx.notify();
+      await this.lookForFiles(cx);
+    });
     const memory = parseRememberPanels(host.props().rememberPanels);
     if (memory.problem !== undefined) host.warn(memory.problem);
     if (memory.target !== undefined) {
@@ -75,7 +86,12 @@ export class ToolbarView {
       panels.tick();
       cx.timer.every(MEMORY_EVERY_MS, () => panels.tick());
     }
-    const handle = createCommandHandler({ host, buttons: () => this.buttons, openMenu: () => this.openMenu() });
+    const handle = createCommandHandler({
+      host,
+      buttons: () => this.buttons,
+      files: () => this.files,
+      openMenu: () => this.openMenu(),
+    });
     cx.spawn(async () => {
       for (;;) {
         const command = await host.nextCommand();
@@ -92,13 +108,24 @@ export class ToolbarView {
       }
     });
   }
+
+  /**
+   * Shows the buttons whose file is there, and looks again later for those whose file is not.
+   * @param {AsyncContext} cx
+   */
+  async lookForFiles(cx) {
+    const { changed, missing } = await lookForFiles(this.host, this.buttons, this.files);
+    if (changed) cx.notify();
+    if (missing) cx.timer.after(FILES_EVERY_MS, (cx) => void cx.spawn((cx) => this.lookForFiles(cx)));
+  }
+
   // ---- the ⋮ menu
 
   /** Opens the ⋮ menu: a popup that is another copy of this mod, handed what it needs as props. */
   openMenu() {
     const { host } = this;
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.width);
+    const model = toolbarModel(host, this.buttons, this.files, this.width);
     const at = menuAnchor(this.moreBounds, this.barBounds, this.settings.menuWidth * zoom);
     // A bar's place is only measured when the pointer crosses it, so a menu opened first from the keyboard
     // has no anchor, and a popup with none opens at the pointer, which can be anywhere. Centered, it is at
@@ -113,6 +140,7 @@ export class ToolbarView {
         menu: true,
         width: this.settings.menuWidth,
         buttons: host.props().buttons,
+        labels: this.titles,
         overflow: model.overflow.map((button) => button.id),
       },
     });
@@ -199,7 +227,7 @@ export class ToolbarView {
     const { host } = this;
     const t = host.theme();
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.width);
+    const model = toolbarModel(host, this.buttons, this.files, this.width);
     this.visibleIds = model.visible.map((button) => button.id);
     const drag = this.drag?.active ? this.drag : undefined;
     const root = h_flex()

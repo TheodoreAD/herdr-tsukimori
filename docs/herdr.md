@@ -69,7 +69,8 @@ The bar above the terminal: new tab, buttons for the right-hand panels, a menu f
 fit. [How it works](#tsukimori-toolbar-1).
 
 - **Runs**: only Herdr's own commands.
-- **Reads**: its own `mod.json`.
+- **Reads**: its own `mod.json`, the title in the `mod.json` of a panel whose button has no label,
+  and whether a file the layout ties a button to is there.
 - **Writes**: Herdr's shared state and its own local storage.
 - **Sends**: nothing.
 
@@ -430,9 +431,15 @@ layout has to draw them (minimise, maximise or restore, close; Windows and Linux
   to turn it off); it starts empty, nothing is carried over from Better Tabs.
 - **The buttons are the layout's `buttons` prop**: `id`, `label`, `icon` (a bundled name, `file` or
   `changes`, or an svg path under the app folder), `tooltip`, `group` (a separator shows between
-  groups), `when` (a node that must be present) and `action`: `panel` (`container`, `stack`,
-  `target`) or `command` (`name`, `args`). An unusable definition is left out and logged by name.
-  The arrangement is saved in Herdr's shared state under `tsukimori-toolbar.arrangement`, as
+  groups), `when` and `action`: `panel` (`container`, `stack`, `target`) or `command` (`name`,
+  `args`). An unusable definition is left out and logged by name. **A panel button with no `label`
+  takes the title of the mod its panel shows**, from that mod's `mod.json`, so a panel is named in
+  one place.
+- **`when` says when a button shows**: `node`, a layout node that must be there and not hidden, and
+  `file`, a file that must exist (`~/` is the home folder). A button whose file is missing is in the
+  ⋮ neither; the file is looked for again every minute, and `hint`, what would bring the button
+  back, is said once. The arrangement is saved in Herdr's shared state under
+  `tsukimori-toolbar.arrangement`, as
   `{ "<layout>": { "order": ["<id>", ...], "hidden": ["<id>", ...] } }`: by button id, per layout,
   so a button added or removed later does not disturb it.
 
@@ -441,7 +448,7 @@ the mod again puts back the file from the clone, so make the change there): `dra
 press waits before it can drag; a number of ms or `"400ms"`, `"1s"`) and `menu.width` (px, default
 240).
 
-It runs only Herdr's own commands, reads its own `mod.json`, and writes nothing but Herdr's shared
+It runs only Herdr's own commands, reads what is listed above, and writes nothing but Herdr's shared
 state and its own local storage. Its logic is in `core/` (pure, tested on Node, QuickJS and
 QuickJS-ng) and `flows/` (tested against a fake host); `host.js` is the only file that imports
 Herdr. What the tests cannot show is how it looks and feels: the width the bar estimates for a

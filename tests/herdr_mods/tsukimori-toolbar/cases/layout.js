@@ -150,13 +150,13 @@ export const cases = [
     name: "a button with no label is labelled by its id, and a command with no args has an empty object",
     fn: "parseButtons",
     args: [[{ id: "go", action: { type: "command", name: "tab.new" } }]],
-    expect: { buttons: [{ id: "go", label: "go", action: { type: "command", name: "tab.new", args: {} } }], problems: [] },
+    expect: { buttons: [{ id: "go", label: "go", unnamed: true, action: { type: "command", name: "tab.new", args: {} } }], problems: [] },
   },
   {
     name: "a button with a when keeps its node",
     fn: "parseButtons",
     args: [[{ id: "prs", when: { node: "pull-requests" }, action: { type: "command", name: "x.y" } }]],
-    expect: { buttons: [{ id: "prs", label: "prs", whenNode: "pull-requests", action: { type: "command", name: "x.y", args: {} } }], problems: [] },
+    expect: { buttons: [{ id: "prs", label: "prs", unnamed: true, whenNode: "pull-requests", action: { type: "command", name: "x.y", args: {} } }], problems: [] },
   },
   {
     name: "a repeated id keeps the first definition and reports the second",
@@ -191,7 +191,7 @@ export const cases = [
       ],
     ],
     expect: {
-      buttons: [{ id: "fine", label: "fine", action: { type: "command", name: "x.y", args: {} } }],
+      buttons: [{ id: "fine", label: "fine", unnamed: true, action: { type: "command", name: "x.y", args: {} } }],
       problems: [
         "button 1 is not an object",
         "button 2 has no id",
@@ -201,8 +201,8 @@ export const cases = [
         'button "no-name": a "command" action needs a name',
         'button "bad-args": the command\'s args must be an object',
         'button "half-panel": a "panel" action needs container, stack and target',
-        'button "bad-when": when must be { "node": "<layout node id>" }',
-        'button "empty-when": when must be { "node": "<layout node id>" }',
+        'button "bad-when": when must be { "node": "<layout node id>" } or { "file": "<path>" }',
+        'button "empty-when": when must be { "node": "<layout node id>" } or { "file": "<path>" }',
       ],
     },
   },
@@ -224,6 +224,60 @@ export const cases = [
     args: [[{ id: "a", label: "A", whenNode: "panel" }], CLOSED],
     expect: [],
   },
+  {
+    name: "a button with a when file keeps the file and its hint",
+    fn: "parseButtons",
+    args: [[{ id: "plans", label: "Plans", when: { file: "~/plans.py", hint: "Install it." }, action: { type: "command", name: "x.y" } }]],
+    expect: {
+      buttons: [{ id: "plans", label: "Plans", whenFile: "~/plans.py", hint: "Install it.", action: { type: "command", name: "x.y", args: {} } }],
+      problems: [],
+    },
+  },
+  {
+    name: "a button whose when file is not known to exist is not shown",
+    fn: "shownButtonIds",
+    args: [[{ id: "a", label: "A", whenFile: "~/one" }, { id: "b", label: "B", whenFile: "~/two" }], LAYOUT, ["~/two"]],
+    expect: ["b"],
+  },
+  {
+    name: "a button with a when node and a when file needs both",
+    fn: "shownButtonIds",
+    args: [
+      [
+        { id: "a", label: "A", whenNode: "nope", whenFile: "~/one" },
+        { id: "b", label: "B", whenNode: "panel-body", whenFile: "~/two" },
+        { id: "c", label: "C", whenNode: "panel-body", whenFile: "~/one" },
+      ],
+      LAYOUT,
+      ["~/one"],
+    ],
+    expect: ["c"],
+  },
+  {
+    name: "a panel button with no label is known by its panel's mod, and no other button is",
+    fn: "unnamedPanels",
+    args: [
+      [
+        { id: "own", label: "own", unnamed: true, action: { ...FILES, target: "with-mod" } },
+        { id: "labelled", label: "Mine", action: { ...FILES, target: "with-mod" } },
+        { id: "bare", label: "bare", unnamed: true, action: { ...FILES, target: "bare" } },
+        { id: "gone", label: "gone", unnamed: true, action: { ...FILES, target: "gone" } },
+        { id: "command", label: "command", unnamed: true, action: { type: "command", name: "x.y", args: {} } },
+      ],
+      { id: "root", children: [{ id: "with-mod", content: { mod: "session-panel" } }, { id: "bare" }] },
+    ],
+    expect: { own: "session-panel" },
+  },
+  {
+    name: "a title is used only where the layout gives no label",
+    fn: "labelsOf",
+    args: [
+      [{ id: "a", label: "a", unnamed: true }, { id: "b", label: "Mine" }, { id: "c", label: "c", unnamed: true }],
+      { a: "Session", b: "Theirs", c: 3 },
+    ],
+    expect: ["Session", "Mine", "c"],
+  },
+  { name: "with no titles every label stays", fn: "labelsOf", args: [[{ id: "a", label: "a", unnamed: true }], null], expect: ["a"] },
   { name: "a bundled icon is named without a path", fn: "iconPath", args: ["file"], expect: "mods/tsukimori-toolbar/icons/file.svg" },
   { name: "an icon with a slash is a path under the app's folder", fn: "iconPath", args: ["mods/branch-pr/icons/pull-request.svg"], expect: "mods/branch-pr/icons/pull-request.svg" },
 

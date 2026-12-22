@@ -115,6 +115,7 @@ export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
     theme: () => /** @type {Theme} */ (new Proxy({}, { get: (_target, name) => `#${String(name)}` })),
     props: () => world.props,
     appHome: () => world.appHome,
+    home: () => "/home/test",
     readText: async (path) => world.files.get(path) ?? null,
     openOverlay: (spec) => {
       overlays.push(spec);

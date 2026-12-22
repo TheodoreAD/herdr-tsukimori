@@ -2,12 +2,12 @@
 // of this mod. A click on a row does what the button does; the pin on a row brings the button back to the
 // front of the toolbar. The keyboard reaches every row: the arrows move, Enter runs the row, Escape closes.
 //
-// The popup is handed everything it needs as props (the layout's own button definitions, the ids of the
-// rows, its width and, from Herdr, its overlay id), because it shares no memory with the bar.
+// The popup is handed everything it needs as props (the layout's own button definitions, the
+// labels it leaves out, the ids of the rows, its width and, from Herdr, its overlay id), because it shares no memory with the bar.
 
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { parseButtons } from "../core/buttons.js";
+import { parseButtons, withLabels } from "../core/buttons.js";
 import { isPanelShown } from "../core/layout-tree.js";
 import { menuKey } from "../core/menu-keys.js";
 import { menuHeight } from "../core/overflow.js";
@@ -25,7 +25,7 @@ export class MenuView {
   constructor(host) {
     this.host = host;
     const given = host.props();
-    const all = parseButtons(given.buttons).buttons;
+    const all = withLabels(parseButtons(given.buttons).buttons, given.labels);
     this.all = all;
     const ids = Array.isArray(given.overflow) ? given.overflow : [];
     /** @type {Button[]} */

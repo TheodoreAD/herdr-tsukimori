@@ -175,7 +175,7 @@ test("a narrow bar sends what has no room to the ⋮, and the menu is handed tho
       width: 240,
       height: 76,
       at: { x: 786, y: 42 },
-      props: { menu: true, width: 240, buttons: ESTRO_BUTTON_PROPS, overflow: ["issues", "session"] },
+      props: { menu: true, width: 240, buttons: ESTRO_BUTTON_PROPS, labels: {}, overflow: ["issues", "session"] },
     },
   ]);
 });
@@ -299,6 +299,32 @@ test("a button definition that cannot be used is left out and logged once", asyn
   assert.deepEqual(fake.warnings, ['button "bad": has no action']);
 });
 
+test("a button with no label and a file to wait for appears, by its panel's title, once the file is there", async (t) => {
+  const fake = createFakeHost();
+  fake.world.layout = { id: "root", children: [{ id: "plans", content: { mod: "plans-panel" } }] };
+  const action = { type: "panel", container: "panel", stack: "panel-body", target: "plans" };
+  fake.world.props = { buttons: [{ id: "plans", when: { file: "~/plans.py" }, action }], rememberPanels: false };
+  fake.world.files.set("/home/test/.config/herdr-app/mods/plans-panel/mod.json", '{ "title": "Plans" }');
+  const View = await loadMod(t, fake);
+  const world = createCx();
+  const view = new View();
+  view.init(undefined, world.cx);
+  await world.settle();
+  assert.deepEqual(buttonIds(view.render(world.cx).node), []);
+
+  fake.world.files.set("/home/test/plans.py", "");
+  assert.deepEqual(
+    world.later.map((timer) => timer.ms),
+    [60_000],
+    "a missing file is looked for again",
+  );
+  world.later[0]?.body(world.cx);
+  await world.settle();
+  const tree = view.render(world.cx).node;
+  assert.equal(textOf(byId(tree, "button-plans") ?? ""), "Plans");
+  assert.equal(world.later.length, 1, "and not after it was found");
+});
+
 // ---- the ⋮ menu
 
 /** @param {string[]} overflow */
@@ -323,6 +349,17 @@ test("the menu lists the buttons it was handed, with a pin each, at the width an
   assert.deepEqual(called(tree, "w"), [240]);
   assert.deepEqual(called(tree, "h"), [76]);
   assert.equal(textOf(byId(tree, "menu-issues") ?? ""), "Issues");
+});
+
+test("a row for a button the layout does not name is called what the bar calls it", async (t) => {
+  const fake = createFakeHost();
+  const buttons = [{ id: "session", action: { type: "command", name: "x.y" } }];
+  fake.world.props = { menu: true, width: 240, buttons, labels: { session: "Session" }, overflow: ["session"], overlay: "overlay-7" };
+  const View = await loadMod(t, fake);
+  const world = createCx();
+  const view = new View();
+  view.init(undefined, world.cx);
+  assert.equal(textOf(byId(view.render(world.cx).node, "menu-session") ?? ""), "Session");
 });
 
 test("a click on a row closes the menu and does what the button does", async (t) => {

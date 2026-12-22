@@ -19,11 +19,14 @@ import { findNode } from "./layout-tree.js";
 /**
  * @typedef {object} Button
  * @property {string} id the arrangement is saved by it, so it must not change
- * @property {string} label
+ * @property {string} label the id until something better is known, when the layout gives none
+ * @property {true} [unnamed] the layout gives no label, so a panel's own title is used (`withLabels`)
  * @property {string | undefined} icon a bundled icon's name, or an svg path under the app's folder
  * @property {string | undefined} tooltip hover text; the label when absent
  * @property {string | undefined} group a separator is drawn where the group changes
  * @property {string | undefined} whenNode the button shows only while this layout node exists and is not hidden
+ * @property {string} [whenFile] the button shows only while this file exists; `~/` is the home folder
+ * @property {string} [hint] what to tell the person, once, when that file is missing
  * @property {Action} action
  */
 
@@ -123,22 +126,24 @@ export function parseButtons(raw) {
       problems.push(`${name}: ${action}`);
       return;
     }
-    /** @type {string | undefined} */
-    let whenNode;
-    if (entry.when !== undefined) {
-      whenNode = isRecord(entry.when) ? text(entry.when, "node") : undefined;
-      if (whenNode === undefined) {
-        problems.push(`${name}: when must be { "node": "<layout node id>" }`);
-        return;
-      }
+    const when = isRecord(entry.when) ? entry.when : {};
+    const whenNode = text(when, "node");
+    const whenFile = text(when, "file");
+    if (entry.when !== undefined && whenNode === undefined && whenFile === undefined) {
+      problems.push(`${name}: when must be { "node": "<layout node id>" } or { "file": "<path>" }`);
+      return;
     }
+    const label = text(entry, "label");
     buttons.push({
       id,
-      label: text(entry, "label") ?? id,
+      label: label ?? id,
+      unnamed: label === undefined ? true : undefined,
       icon: text(entry, "icon"),
       tooltip: text(entry, "tooltip"),
       group: text(entry, "group"),
       whenNode,
+      whenFile,
+      hint: text(when, "hint"),
       action,
     });
   });
@@ -148,12 +153,44 @@ export function parseButtons(raw) {
 /**
  * @param {readonly Button[]} buttons
  * @param {unknown} root the layout
+ * @param {ReadonlySet<string>} files the `when` files that are known to exist, as the layout writes them
  * @returns {Button[]} the buttons whose `when` holds now
  */
-export function shownButtons(buttons, root) {
+export function shownButtons(buttons, root, files) {
   return buttons.filter((button) => {
+    if (button.whenFile !== undefined && !files.has(button.whenFile)) return false;
     if (button.whenNode === undefined) return true;
     const node = findNode(root, button.whenNode);
     return node !== undefined && node.hidden !== true;
   });
+}
+
+/**
+ * The mods whose panels have a button with no label of its own.
+ * @param {readonly Button[]} buttons
+ * @param {unknown} root the layout
+ * @returns {Record<string, string>} each such button's id and the mod its panel shows
+ */
+export function unnamedPanels(buttons, root) {
+  /** @type {Record<string, string>} */
+  const mods = {};
+  for (const button of buttons) {
+    if (button.unnamed !== true || button.action.type !== "panel") continue;
+    const content = findNode(root, button.action.target)?.content;
+    const mod = isRecord(content) ? text(content, "mod") : undefined;
+    if (mod !== undefined) mods[button.id] = mod;
+  }
+  return mods;
+}
+
+/**
+ * @param {readonly Button[]} buttons
+ * @param {unknown} labels a label for each button id that has none in the layout
+ * @returns {Button[]}
+ */
+export function withLabels(buttons, labels) {
+  const given = isRecord(labels) ? labels : {};
+  return buttons.map((button) =>
+    button.unnamed === true ? { ...button, label: text(given, button.id) ?? button.label } : button,
+  );
 }

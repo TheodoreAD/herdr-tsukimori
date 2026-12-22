@@ -23,15 +23,16 @@ import { currentPreferences } from "./arrange.js";
 /**
  * @param {Host} host
  * @param {readonly Button[]} buttons every button the layout defines
+ * @param {ReadonlySet<string>} files the files a button's `when` names that exist
  * @param {number} barWidth the bar's width in the px a mod writes, which is the window's px divided by the zoom
  * @returns {ToolbarModel}
  */
-export function toolbarModel(host, buttons, barWidth) {
+export function toolbarModel(host, buttons, files, barWidth) {
   const root = host.layout();
   const win = host.window();
   const controls = windowControls(win);
   const inset = leftInset(win, root, host.zoom());
-  const shown = shownButtons(buttons, root);
+  const shown = shownButtons(buttons, root, files);
   const preferences = currentPreferences(host);
   const wanted = arranged(shown, preferences).filter((button) => !preferences.hidden.includes(button.id));
   const capacity = fitCount(wanted, toolbarSpace(barWidth, { windowControls: controls.length, inset }));

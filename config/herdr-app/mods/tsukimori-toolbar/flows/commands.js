@@ -13,6 +13,7 @@ import { toolbarModel } from "./toolbar-model.js";
  * @typedef {object} HandlerInput
  * @property {Host} host
  * @property {() => readonly Button[]} buttons every button the layout defines
+ * @property {() => ReadonlySet<string>} files the files a button's `when` names that exist
  * @property {() => void} openMenu opens the ⋮ menu
  */
 
@@ -20,7 +21,7 @@ import { toolbarModel } from "./toolbar-model.js";
  * @param {HandlerInput} input
  * @returns {(text: string) => void} handles one delivered command
  */
-export function createCommandHandler({ host, buttons, openMenu }) {
+export function createCommandHandler({ host, buttons, files, openMenu }) {
   return (text) => {
     const command = parseCommand(text);
     if (command === undefined) {
@@ -32,7 +33,7 @@ export function createCommandHandler({ host, buttons, openMenu }) {
       return;
     }
     // A width of nothing is fine here: only the order and the `when` filter are used, not what fits.
-    const { reachable } = toolbarModel(host, buttons(), 0);
+    const { reachable } = toolbarModel(host, buttons(), files(), 0);
     if (command.kind === "button") {
       const button = reachable.find((each) => each.id === command.id);
       if (button === undefined) {

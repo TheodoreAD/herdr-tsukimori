@@ -11,6 +11,7 @@ import { isRecord } from "./json.js";
  * @property {boolean} [hidden] set while the node is hidden (`layout.hide`)
  * @property {string} [active] a stack's selected child
  * @property {unknown[]} [children]
+ * @property {unknown} [content] what a block shows: `{ mod }` for a mod
  */
 
 /**

@@ -147,7 +147,7 @@ export function agentLabel(agent, tab, together, panes) {
 
 /**
  * @typedef {object} AgentsView everything one draw of the agents list needs
- * @property {readonly AgentFacts[]} all every agent, each of which has a tab: the Spaces tab gives each its own row there
+ * @property {readonly AgentFacts[]} all every agent, each of which has a tab: the spaces list gives each its own row there
  * @property {readonly AgentFacts[]} model the agents that get a row of their own in the Waiting view
  * @property {readonly AgentFacts[]} list those, pinned first, in the order next-agent follows
  * @property {Group[]} groups the list cut into its headings

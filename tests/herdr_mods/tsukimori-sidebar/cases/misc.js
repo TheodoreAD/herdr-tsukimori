@@ -1,4 +1,4 @@
-// Cases for the Spaces tab's tree, space colours and the layout lookups. No Node imports.
+// Cases for the spaces list's tree, space colours and the layout lookups. No Node imports.
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
 

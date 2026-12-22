@@ -7,7 +7,7 @@ import { isRecord } from "./json.js";
  * @typedef {object} Request
  * @property {"new-project" | "move-up" | "move-down" | "to-project"} what
  * @property {number} at when it was asked, epoch ms: what tells one request from the next
- * @property {string} [space] the space to move; with "new-project", the one to move into what is made
+ * @property {string} space the space to move; with "new-project", into what is made
  * @property {string} [project] where "to-project" moves it
  */
 
@@ -23,9 +23,7 @@ export function readRequest(value, now) {
   if (!isRecord(value)) return null;
   const { what, at, space, project } = value;
   if (typeof at !== "number" || now - at > ASKED_MS) return null;
-  const moved = typeof space === "string" ? space : undefined;
-  if (what === "new-project") return moved === undefined ? { what, at } : { what, at, space: moved };
-  if (moved === undefined) return null;
-  if (what === "move-up" || what === "move-down") return { what, at, space: moved };
-  return what === "to-project" && typeof project === "string" ? { what, at, space: moved, project } : null;
+  if (typeof space !== "string") return null;
+  if (what === "new-project" || what === "move-up" || what === "move-down") return { what, at, space };
+  return what === "to-project" && typeof project === "string" ? { what, at, space, project } : null;
 }

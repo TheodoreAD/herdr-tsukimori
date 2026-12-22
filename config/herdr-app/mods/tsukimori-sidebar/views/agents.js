@@ -213,7 +213,7 @@ export class AgentsPanel {
    * @param {SidebarModel} model
    * @param {Theme} t
    * @param {ReadonlyMap<string, readonly TerminalFacts[]>} [beneath] the sub-agents that get a row beneath their
-   *   parent: all of them, or in the Spaces tab those that have no tab of their own
+   *   parent: all of them, or in the spaces list those that have no tab of their own
    * @returns {Element[]} the agent's row, then its questions when unfolded, its subagents, and a row for each
    *   live sub-agent beneath it
    */
@@ -465,7 +465,7 @@ export class AgentsPanel {
   }
 
   /**
-   * The pinned agents, for the top of the Spaces tab, where an agent that has a tab is not beneath its parent.
+   * The pinned agents, for the top of the spaces list, where an agent that has a tab is not beneath its parent.
    * @param {SidebarModel} model
    * @param {Theme} t
    * @returns {Element[]}

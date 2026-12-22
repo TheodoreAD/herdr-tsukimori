@@ -1,4 +1,4 @@
-// The Spaces tab of the `lists` view: each space with its tabs beneath it as a tree. A tab that has an
+// The spaces list of the `lists` view: each space with its tabs beneath it as a tree. A tab that has an
 // agent shows as that agent, also when another agent started it, any other tab as itself, a tab put away
 // shows nothing. Only sub-agents that have no tab show beneath the agent that started them. A main space's worktrees come after its own tabs, so its line carries on to them. Pinned
 // agents sit in a group above every space. The order the rows are drawn in is the order next-agent follows.

@@ -104,7 +104,7 @@ export class SpacesPanel {
     this.asked = request.at;
     if (request.what === "new-project") {
       this.jumpTo = "field";
-      this.name.open(null, "", cx, request.space ?? null);
+      this.name.open(null, "", cx, request.space);
       return;
     }
     cx.timer.after(0, (later) => {
@@ -120,7 +120,7 @@ export class SpacesPanel {
   /** @param {Request} request one that moves a space */
   carryOut({ what, space, project }) {
     const { model } = this.drag;
-    if (model === undefined || space === undefined) return;
+    if (model === undefined) return;
     if (project !== undefined) {
       this.join(space, project);
       return;

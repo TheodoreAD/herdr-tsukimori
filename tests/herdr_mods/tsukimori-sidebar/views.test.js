@@ -202,7 +202,7 @@ test("a rebuilt machine offers Connect, and it runs the repair", async (t) => {
   assert.deepEqual(fake.hcCalls.filter((args) => args[1] !== "ls").map((args) => args[1]), ["rm", "add"]);
 });
 
-test("the spaces tab shows each space's tabs and agents beneath it, with the spirit as the agent's mark", async (t) => {
+test("the spaces list shows each space's tabs and agents beneath it, with the spirit as the agent's mark", async (t) => {
   const { render, tick } = await sidebar(t, {
     seed: (fake) => {
       fake.world.agents = [agent("t1")];
@@ -558,9 +558,9 @@ test("the bin asks in place, and only a second click in time removes", async (t)
 
 test("a fresh request for a new project opens a field at the top of the list, an old one does not", async (t) => {
   const { render, fake, world, names, field } = await withProject(t);
-  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now - 60_000 });
+  fake.world.shared.set(ASKED, { what: "new-project", space: "api", at: fake.world.now - 60_000 });
   assert.equal(byId(render(), "project-name"), undefined);
-  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now });
+  fake.world.shared.set(ASKED, { what: "new-project", space: "api", at: fake.world.now });
   assert.equal(idsOf(byId(render(), "spaces-list") ?? "")[1], "project-name");
   field().type("Home");
   field().submit(world.cx);
@@ -572,7 +572,7 @@ test("a new project asked for during a rename starts with an empty field", async
   const { render, fake, world, field, hover } = await withProject(t);
   hover("p");
   fire(byId(render(), "rename-p"), "on_click", {}, world.cx);
-  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now });
+  fake.world.shared.set(ASKED, { what: "new-project", space: "api", at: fake.world.now });
   render();
   for (const timer of world.later) timer.body(world.cx);
   assert.equal(field().value(), "");

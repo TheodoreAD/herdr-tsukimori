@@ -59,6 +59,7 @@ export const cases = [
 
   { name: "a fresh request to move a space", fn: "readRequest", args: [{ what: "move-up", at: 9000, space: "a" }, 10000], expect: { what: "move-up", at: 9000, space: "a" } },
   { name: "an old one is from before", fn: "readRequest", args: [{ what: "move-up", at: 1000, space: "a" }, 10000], expect: null },
-  { name: "the sidebar's menu names no space", fn: "readRequest", args: [{ what: "new-project", at: 10000 }, 10000], expect: { what: "new-project", at: 10000 } },
+  { name: "a new project names the space that goes into it", fn: "readRequest", args: [{ what: "new-project", at: 10000, space: "a" }, 10000], expect: { what: "new-project", at: 10000, space: "a" } },
+  { name: "and without one is nothing", fn: "readRequest", args: [{ what: "new-project", at: 10000 }, 10000], expect: null },
   { name: "a move without a space, and a join without a project, are nothing", fn: "readRequests", args: [[{ what: "move-down", at: 1 }, { what: "to-project", at: 1, space: "a" }, { what: "other", at: 1, space: "a" }, 7, null], 1], expect: [null, null, null, null, null] },
 ];

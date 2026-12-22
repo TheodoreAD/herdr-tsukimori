@@ -11,6 +11,7 @@ import { isRecord } from "../shared/json.js";
 import { sessionUnder } from "../shared/process-tree.js";
 import { baseName } from "../shared/text.js";
 import { readFacts } from "./facts.js";
+import { remembered } from "./store.js";
 import { loadSession } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
@@ -19,6 +20,8 @@ import { loadSession } from "./transcripts.js";
 
 /** How long which session runs under a terminal is believed without looking at the process table again. */
 export const PID_MS = 60_000;
+/** How long one look at the process table answers others that ask, so the panel and the bar list once. */
+export const TABLE_MS = 2000;
 export const DEFAULT_LIMIT = 50;
 
 /**
@@ -68,7 +71,8 @@ export async function sessionForPid(host, store, pid) {
     }
   }
   store.pids.delete(pid);
-  const { sessions, parents, attached } = await runningClaudeSessions(host);
+  const table = await remembered(store, now, "sessions", TABLE_MS, () => runningClaudeSessions(host));
+  const { sessions, parents, attached } = table;
   const best = sessionUnder(sessions, pid, parents, attached);
   if (best === undefined) return undefined;
   store.pids.set(pid, { recordPid: pyStr(best.pid), sessionId: pyStr(best.sessionId), at: now });

@@ -17,14 +17,18 @@ code stands. None of them has a server or counts how it is used.
 ### session-panel
 
 A timeline of the Claude Code session in the focused terminal: each prompt with its reply, commands,
-edits, subagents, cost and time. [How it works](#session-panel-1).
+edits, subagents, cost and time. [How it works](#session-panel-1). The same mod is the
+[status bar](#status-bar) across the bottom of a layout.
 
 - **Runs**: `hc file read`; `git` to read status and history; `node --version`, `rustc --version` or
   `go version` where the project has their file; and the system's own shell (Windows PowerShell 5.1,
   or `sh`) to list processes and read very large files.
 - **Reads**: Claude Code's session records and transcripts under `~/.claude/`, so everything you and
   the agent wrote; `~/.cache/claude-status/`; the project's `.venv/pyvenv.cfg`; the process list, of
-  whose command lines it keeps only the id after `claude attach`.
+  whose command lines it keeps only the id after `claude attach`. The status bar reads no
+  transcript: only the session records, `~/.cache/claude-status/`, git's answer, and from Herdr's
+  shared state what herdr-sessions and the sidebar publish (each agent's model, the open questions,
+  the agents' order). It runs only `git` and the process listing.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
 - **Sends**: nothing.
@@ -132,7 +136,8 @@ installing it, because Herdr loads a font only when it starts.
 ### Put it on screen
 
 - **session-panel** and **plans-panel** work in any layout: run **Session timeline** or **Plans of
-  this space** from the command palette.
+  this space** from the command palette. The status bar needs a block, 28 px high:
+  `"content": { "mod": "session-panel", "props": { "view": "status" } }`.
 - **The other five need a place in a layout**, and do nothing until they have one: herdr-sessions
   saves only while it is on screen. Herdr replaces its own layouts at every start, so make a copy
   and edit that, with **Duplicate layout** in the command palette or:
@@ -171,9 +176,9 @@ installing it, because Herdr loads a font only when it starts.
 
 Estro is [munza/herdr-mods](https://github.com/munza/herdr-mods)'s layout, changed: the sidebar on
 the left with the forest at its foot, the session in the middle, a panel on the right with Files,
-Changes, PRs, Issues, Plans and Session, and a status bar with herdr-sessions at its right. It is
-`config/herdr-app/layouts/estro.json`, and it also names mods of other authors (better-changes,
-better-files, branch-pr, issues), which are not in this repository.
+Changes, PRs, Issues, Plans and Session, and the [status bar](#status-bar) with herdr-sessions at
+its right end. It is `config/herdr-app/layouts/estro.json`, and it also names mods of other authors
+(better-changes, better-files, branch-pr, issues), which are not in this repository.
 
 [power-user-linux-setup](https://github.com/TheodoreAD/power-user-linux-setup) installs all of it
 with `inv herdr.install-mods`: the layout, these mods and themes, and the other authors' mods at
@@ -301,17 +306,19 @@ newest first and the newest open.
 (`2M`, `45k`); hover for the decimals. Colour is left to the glyphs, the model's name, git and the
 green dollar sign. The glyphs that stand for time share one muted blue.
 
-**The header** has the session's title, then two rows that hold what a status line would, less the
-folder, which the sidebar names. The first is what the session did and where it stands: wall clock
+**The header** has the session's title, then two rows. The first is what the session did: wall clock
 time and agent time (the part spent waiting on the model, with a spark for its glyph), its cost,
-prompts, subagents, commands, files changed and tool calls, the branch in a pill with what is
-unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
-`.venv`; Node, Rust and Go when it has their project file). The second is what it runs on and what
-is running out: model and effort; the context's tokens with a pie of the window filled; how long the
-prompt cache lasts; for the 5 hour and weekly limits a battery of what is left and the time until it
-resets (hover any of these for the percentage); then a pill of tokens read and one of tokens
-written. Claude Code tells the limits, the exact cost and the context's share only to a status line,
-so they show once a status line script of yours saves its input to
+prompts, subagents, commands, files changed and tool calls, and the version of each toolchain the
+project uses (Python from its `.venv`; Node, Rust and Go when it has their project file). The second
+is a pill of tokens read and one of tokens written.
+
+**How the session stands and how much is left are the [status bar](#status-bar)'s.** In a layout
+without the bar the header shows them too: the branch with what is unpushed and uncommitted, the
+model and effort, the context, the prompt cache and the limits. The block's `header` prop, `"short"`
+or `"whole"`, decides it either way.
+
+Claude Code tells the limits, the exact cost and the context's share only to a status line, so they
+show once a status line script of yours saves its input to
 `~/.cache/claude-status/<session id>.json`.
 
 **Tokens read come three ways.** _Cached_ was read back from the prompt cache, at a small fraction
@@ -334,8 +341,8 @@ has a band of its own under a line across the card: one segment for each run of 
 kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
 runs; click a segment to open that call.
 
-**A status line repeats what the header shows.** Herdr sets `HC_TERMINAL_ID` in its terminals, so a
-status line script can print nothing when it finds that.
+**A status line repeats what the header and the status bar show.** Herdr sets `HC_TERMINAL_ID` in
+its terminals, so a status line script can print nothing when it finds that.
 
 **A turn's creature** is chosen by what the turn cost at the API's list prices: a sprout under
 $0.25, a mushroom from there, a butterfly from $0.75, a moth from $1.25, a squirrel from $2, a hare
@@ -391,6 +398,37 @@ are read from the transcript only when its row is opened. There is no terminal c
 panel.
 
 A terminal on another machine is not supported yet.
+
+## Status bar
+
+The bar across the bottom of the Estro layout is the session panel mod's `status` view. It says how
+the focused session stands and how much is left; what the session did is in the
+[Session panel](#session-panel-1).
+
+- **On the left, the focused session**: the branch with what is unpushed and uncommitted, the model
+  and effort, the context's tokens with a pie of the window filled, and how long the prompt cache
+  lasts. A terminal without an agent shows the branch of its folder and nothing about a model. A
+  terminal on another machine shows the machine's name and what Herdr itself says of the branch.
+- **On the right, the account.** **3 need you** counts the agents that are blocked and the sessions
+  with an open question, each session once; a click goes to the next one, round the list, in the
+  order the sidebar shows. Nobody waiting, nothing is drawn. A question whose session has ended has
+  nowhere to go and is not counted; the sidebar lists those.
+- **Then the limits**, a program at a time, its logo first: for the 5 hour and weekly limits a
+  battery of what is left and the time until it resets. Hover one for both in words. One that is
+  nearly used up turns red. Only Claude Code's are read so far; they are the newest any session
+  saved.
+- **At the end**, the keys that open the command palette; a click opens it.
+
+**It reads no transcript.** What it says of a session comes from what a status line script saved
+(`~/.cache/claude-status/<session id>.json`, see [Session panel](#session-panel-1)). Without that it
+shows git's answer for the folder, and the model and effort herdr-sessions publishes. A change of
+focus shows at once what was last known for that terminal. It reads again no sooner than every five
+seconds, later (up to half a minute) while nothing changes, and not at all while the window is
+hidden; git and the process listing are shared with the panel.
+
+**In a narrow bar** parts go in this order: the keys hint, the cache, the limits' reset times, the
+effort, the changes beside the branch, the context, the model, the limits, and last of all who needs
+you. A long branch name is cut short.
 
 ## Plans panel
 
@@ -610,7 +648,8 @@ again puts back the file from the clone, so make the change there):
 Shared state: it writes `space.colors` (Herdr's own menus read it; every space gets the least used
 of six hues), `tsukimori-sidebar.projects`, `tsukimori-sidebar.spaces-sort`,
 `tsukimori-sidebar.agents-sort`, `tsukimori-sidebar.tab`, `tsukimori-sidebar.asked`,
-`tsukimori-sidebar.space-parents` and, when you fold it, `sidebar.width` and `sidebar.collapsed`,
+`tsukimori-sidebar.space-parents`, `tsukimori-sidebar.agent-order` (the order of the agents' rows,
+for the status bar's **need you**) and, when you fold it, `sidebar.width` and `sidebar.collapsed`,
 and reads `pane-heads` and `mod-icons`. The projects of the upstream mod (`better-sidebar.projects`)
 are read as a fallback and never written. Local storage (the stamps of when each tab and agent
 changed, which machines are folded) starts fresh.

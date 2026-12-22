@@ -106,6 +106,29 @@ async function newestSnapshot(host, folder) {
   return newestWithLimits(snapshots);
 }
 
+/** @param {Host} host @returns {string} where a status line script saves what Claude Code told it */
+export const savedFolder = (host) => `${host.home}/.cache/claude-status`;
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @returns {Promise<Json | null>} the newest saved input of any session, looked for every half minute
+ */
+export function newestSaved(host, store) {
+  return remembered(store, host.now(), "snapshot", SNAPSHOT_MS, () => newestSnapshot(host, savedFolder(host)));
+}
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @param {string} folder
+ * @returns {Promise<Json>} git's answer for the folder, kept for a few seconds however the path is written
+ */
+export function vcsAt(host, store, folder) {
+  const key = `git:${folder.replaceAll("\\", "/").replace(/(?<=.)\/$/u, "")}`;
+  return remembered(store, host.now(), key, GIT_MS, () => vcsOf(host, folder));
+}
+
 /**
  * What the status line shows of a session, less its folder, which the sidebar names.
  * @param {Host} host
@@ -115,15 +138,12 @@ async function newestSnapshot(host, folder) {
  * @returns {Promise<Json>}
  */
 export async function readFacts(host, store, state, session) {
-  const saved = `${host.home}/.cache/claude-status`;
-  const said = parseSnapshot((await host.readText(`${saved}/${session}.json`)) ?? "");
+  const said = parseSnapshot((await host.readText(`${savedFolder(host)}/${session}.json`)) ?? "");
   const now = host.now();
-  const newest = truthy(said.rate_limits)
-    ? null
-    : await remembered(store, now, "snapshot", SNAPSHOT_MS, () => newestSnapshot(host, saved));
+  const newest = truthy(said.rate_limits) ? null : await newestSaved(host, store);
   const windows = limitsOf(said, newest, now / 1000);
   const folder = state.cwd;
-  const vcs = folder ? await remembered(store, now, `git:${folder}`, GIT_MS, () => vcsOf(host, folder)) : {};
+  const vcs = folder ? await vcsAt(host, store, folder) : {};
   const runtimes = folder
     ? await remembered(store, now, `runtimes:${folder}`, TOOLCHAIN_MS, () => runtimesOf(host, folder))
     : {};

@@ -35,6 +35,7 @@ export function element(tag, text) {
 // gpui-kit
 export const div = () => element("div");
 export const svg = (path) => element("svg", `[${path.split("/").pop().replace(".svg", "")}]`);
+export const image = (path) => element("image", `[${path.split("/").pop().replace(".svg", "")}]`);
 export class View {}
 
 // gpui-base
@@ -63,6 +64,7 @@ export const notify = (notice) => host.notices.push(notice);
 export const openOverlay = (spec) => String(host.overlays.push(spec));
 export const closeOverlay = () => null;
 export const layout = () => s().layout ?? null;
+export const keys = () => [];
 export const run = (name) => host.ran.push(name);
 export const shared = (key) => host.shared.get(key);
 export const setShared = (key, value) => {

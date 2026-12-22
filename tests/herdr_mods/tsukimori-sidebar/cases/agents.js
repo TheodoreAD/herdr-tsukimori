@@ -73,7 +73,30 @@ export const cases = [
     name: "a session's subagents are three rows at most, and a count of the rest",
     fn: "subagentRows",
     args: [{ t1: [{ id: "a", name: "Look", model: "sonnet" }, { id: "b", name: "Read", model: "claude-haiku-5-5" }, { id: "c", name: "Try", model: null }, { id: "d", name: "Fix", model: "opus" }] }, "t1"],
-    expect: { rows: [{ id: "a", name: "Look", model: "Sonnet" }, { id: "b", name: "Read", model: "Haiku 5.5" }, { id: "c", name: "Try", model: "" }], more: 1 },
+    expect: {
+      rows: [
+        { id: "a", name: "Look", model: "Sonnet", at: null, runs: { model: "sonnet", effort: null } },
+        { id: "b", name: "Read", model: "Haiku 5.5", at: null, runs: { model: "claude-haiku-5-5", effort: null } },
+        { id: "c", name: "Try", model: "", at: null, runs: { model: null, effort: null } },
+      ],
+      more: 1,
+    },
+  },
+  {
+    name: "a subagent that names no model runs on its session's, and one that does keeps its own effort",
+    fn: "subagentRows",
+    args: [
+      { t1: [{ id: "a", name: "Look", model: null, effort: null, at: 5 }, { id: "b", name: "Read", model: "sonnet", effort: "high", at: 6 }] },
+      "t1",
+      { t1: { model: "claude-opus-5-6", effort: "xhigh" } },
+    ],
+    expect: {
+      rows: [
+        { id: "a", name: "Look", model: "Opus 5.6", at: 5, runs: { model: "claude-opus-5-6", effort: "xhigh" } },
+        { id: "b", name: "Read", model: "Sonnet", at: 6, runs: { model: "sonnet", effort: "high" } },
+      ],
+      more: 0,
+    },
   },
   { name: "a session that runs no subagent has no rows", fn: "subagentRows", args: [{ t2: [] }, "t1"], expect: { rows: [], more: 0 } },
   { name: "a model is named by its family, version and effort", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6", effort: "high" } }, "t1"], expect: "Opus 5.6 on high" },

@@ -288,7 +288,7 @@ export const coreFunctions = {
   rowName,
   kidStatus: (/** @type {never} */ kid, /** @type {[string, string][]} */ listed) => kidStatus(kid, new Map(listed)),
   topSubStatus: (/** @type {string[]} */ words) => topSubStatus(words.map((status) => ({ t: /** @type {never} */ ({ address: status, status }), lines: [] })), new Map()),
-  subagentRows: (/** @type {unknown} */ published, /** @type {string} */ address) => subagentRows(published, address),
+  subagentRows: (/** @type {unknown} */ published, /** @type {string} */ address, /** @type {unknown} */ models) => subagentRows(published, address, models),
   modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
   agentSorts: () => AGENT_SORTS.map((sort) => sort.id),

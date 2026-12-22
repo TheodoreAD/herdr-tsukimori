@@ -28,9 +28,6 @@ import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark
 /** @import { createSidebar } from "../flows/sidebar.js" */
 /** @import { Puff } from "./puff.js" */
 
-/** A subagent's row is lower than a session's, so the two do not read as the same thing. */
-const SUBAGENT_HEIGHT = 18;
-
 /** What each way of gathering agents is called, in the order the sort buttons show them. */
 const SORT_LABELS = /** @type {const} */ ({
   priority: "By priority",
@@ -160,7 +157,7 @@ export class AgentsPanel {
       .children(this.rowEnd(agent, age, t));
     return [
       row,
-      ...this.subagents(agent, t),
+      ...this.subagents(agent, t, subAgents(beneath, agent.address).length > 0),
       ...subAgents(beneath, agent.address).map(({ t: kid, lines }) =>
         nested(
           lines,
@@ -191,41 +188,60 @@ export class AgentsPanel {
   }
 
   /**
-   * The subagents a session runs now: a dot and dim words, no spirit, logo, time or pin, because none of them
-   * is a session. A click shows the session they work for.
+   * The subagents a session runs now, drawn as sessions are but hung from theirs by a tree line: the spirit
+   * of what each runs on, its task, how long it has run, and the logo. They have no pin, and a click shows the
+   * session they work for, because none of them is a session.
    * @param {AgentFacts} agent
    * @param {Theme} t
+   * @param {boolean} followed whether other rows hang from the same session after these
    * @returns {Element[]}
    */
-  subagents(agent, t) {
-    const { rows, more } = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address);
+  subagents(agent, t, followed) {
+    const models = this.host.shared(AGENT_MODELS_KEY);
+    const { rows, more } = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address, models);
+    const { icon: file, tint } = agent.program;
     const line = (/** @type {string} */ id) =>
       h_flex()
         .id(id)
-        .h(SUBAGENT_HEIGHT)
-        .pl(18)
-        .pr(6)
+        .h(ROW_HEIGHT)
+        .px(6)
         .gap(6)
         .items_center()
         .rounded(6)
         .cursor_pointer()
-        .text_size(TEXT.caption)
-        .text_color(t.dim)
+        .text_size(TEXT.body)
+        .text_color(t.muted)
         .hover((s) => s.bg(t.hover))
         .on_click((_event, cx) => {
           this.show(agent);
           cx.notify();
         });
-    return [
-      ...rows.map(({ id, name, model }) =>
+    const lines = [
+      ...rows.map(({ id, name, model, at, runs }) =>
         line(`subagent-${id}`)
-          .tooltip("A subagent of the session above, not a session of its own")
-          .child(div().flex_none().size(4).rounded(2).bg(t.working))
+          .tooltip([name, model, "a subagent of the session above"].filter(Boolean).join(" · "))
+          .child(this.puff.mark(id, "working", t, runs))
           .child(div().flex_1().min_w(0).truncate().child(name))
-          .child(div().flex_none().child(model)),
+          .child(
+            div()
+              .flex_none()
+              .text_size(TEXT.caption)
+              .text_color(t.dim)
+              .child(at === null ? "" : formatAge(this.host.now() - at)),
+          )
+          .child(
+            h_flex()
+              .size(ROW_HEIGHT - 4)
+              .flex_none()
+              .items_center()
+              .justify_center()
+              .opacity(0.7)
+              .child(programPicture(file === null ? null : { icon: file, tint }, 12, t.muted)),
+          ),
       ),
-      ...(more > 0 ? [line(`subagents-more-${agent.address}`).pl(28).child(`+${more} more`)] : []),
+      ...(more > 0 ? [line(`subagents-more-${agent.address}`).text_color(t.dim).child(`+${more} more`)] : []),
     ];
+    return lines.map((row, n) => nested([n < lines.length - 1 || followed ? "├" : "└"], row, t));
   }
 
   /**

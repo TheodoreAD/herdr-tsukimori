@@ -3,7 +3,7 @@
 // urgent of its sub-agents; pinned agents come first; the rest are listed by priority or gathered by
 // space, by main space (a worktree's agents with its main checkout's) or by project.
 
-import { isRecord } from "./json.js";
+import { isRecord, textOrNull } from "./json.js";
 import { listProjects, projectOf } from "./projects.js";
 import { subAgents } from "./terminals.js";
 
@@ -389,6 +389,15 @@ function familyName(model) {
   return version === undefined ? name : `${name} ${version.replace("-", ".")}`;
 }
 
+/**
+ * @typedef {object} SubagentRow
+ * @property {string} id
+ * @property {string} name
+ * @property {string} model in words; empty when nothing says
+ * @property {number | null} at when it began, epoch ms
+ * @property {{ model: string | null, effort: string | null }} runs what its spirit is chosen by
+ */
+
 /** How many of a session's subagents get a row, so one session cannot fill the sidebar. */
 export const SUBAGENT_ROWS = 3;
 
@@ -396,17 +405,25 @@ export const SUBAGENT_ROWS = 3;
  * The subagents of one session as rows, from what herdr-sessions published.
  * @param {unknown} published by terminal address
  * @param {string} address
- * @returns {{ rows: { id: string, name: string, model: string }[], more: number }}
+ * @param {unknown} models what each session runs on, by address: a subagent that names no model runs on its session's
+ * @returns {{ rows: SubagentRow[], more: number }}
  */
-export function subagentRows(published, address) {
+export function subagentRows(published, address, models) {
   const mine = isRecord(published) ? published[address] : undefined;
   const all = (Array.isArray(mine) ? mine : []).filter(isRecord);
+  const session = isRecord(models) ? models[address] : undefined;
   return {
-    rows: all.slice(0, SUBAGENT_ROWS).map((one) => ({
-      id: String(one.id),
-      name: String(one.name),
-      model: typeof one.model === "string" ? familyName(one.model) : "",
-    })),
+    rows: all.slice(0, SUBAGENT_ROWS).map((one) => {
+      const from = textOrNull(one.model) === null && isRecord(session) ? session : one;
+      const runs = { model: textOrNull(from.model), effort: textOrNull(from.effort) };
+      return {
+        id: String(one.id),
+        name: String(one.name),
+        model: runs.model === null ? "" : familyName(runs.model),
+        at: typeof one.at === "number" ? one.at : null,
+        runs,
+      };
+    }),
     more: Math.max(0, all.length - SUBAGENT_ROWS),
   };
 }

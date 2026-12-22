@@ -76,14 +76,16 @@ function stepOf(said) {
 /**
  * @param {string} who
  * @param {string} status working, blocked, done or idle
+ * @param {unknown} [runs] `{ model, effort }` of what is not in a terminal of its own: a subagent
  */
-export function creature(who, status) {
+export function creature(who, status, runs) {
   const state = STATES.indexOf(status);
   if (state < 0) return null;
   const salt = shared("tsukimori.spirit-salt");
   const seed = salt ? mix(hash(`${salt}:${who}`)) : hash(who);
   const models = shared("tsukimori.agent-models");
-  const cast = models ? CASTS[stepOf(/** @type {Record<string, unknown>} */ (models)[who])] : null;
+  const said = runs ?? /** @type {Record<string, unknown> | undefined} */ (models)?.[who];
+  const cast = models || runs ? CASTS[stepOf(said)] : null;
   const picked = cast === null ? seed % CREATURES : (cast[seed % cast.length] ?? 0);
   const appearance = settings().dark ? 0 : 0x100;
   const first = 0xe000 + appearance + (picked * STATES.length + state) * FRAMES;

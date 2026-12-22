@@ -10,4 +10,8 @@ import type { Element } from "gpui-kit";
  * @param status working, blocked, done or idle
  * @returns the spirit, or null for a status that has none
  */
-export function creature(who: string, status: string): Element | null;
+export function creature(
+  who: string,
+  status: string,
+  runs?: { model: string | null; effort: string | null },
+): Element | null;

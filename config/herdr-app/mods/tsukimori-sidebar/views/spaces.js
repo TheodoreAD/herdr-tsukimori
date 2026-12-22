@@ -85,7 +85,7 @@ export class SpacesPanel {
     });
   }
 
-  // ---- managing projects
+  // ---- what a popup asks
 
   /**
    * A popup is another copy of the mod, so it asks by a shared value. A move is carried out after the draw,

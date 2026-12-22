@@ -429,3 +429,18 @@ test("a shake of the seed spirit puffs every spirit away and brings them back, t
   assert.deepEqual(puffs(), []);
   assert.equal(due.length, 0, "one shake, one puff");
 });
+
+test("a running subagent is a dim line under its session, and a click on it shows that session", async (t) => {
+  const { fake, world, render } = await sidebar(t, {
+    seed: (f) => {
+      f.world.agents = [agent("t1")];
+      f.world.shared.set("tsukimori.subagents", { t1: [{ id: "a1", name: "Read the docs", model: "sonnet" }] });
+    },
+  });
+  const ids = idsOf(render());
+  assert.ok(ids.indexOf("subagent-a1") > ids.indexOf("agent-t1"));
+  const line = byId(render(), "subagent-a1");
+  assert.equal(line === undefined ? "" : textOf(line), "Read the docs Sonnet");
+  fire(line, "on_click", {}, world.cx);
+  assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
+});

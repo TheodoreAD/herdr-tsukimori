@@ -40,12 +40,13 @@ after what their session is doing.
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes and read very large
   files; `claude -p` to name a tab, or the command you set instead; and `claude --resume <id>` in
   the panes it restores.
-- **Reads**: Herdr's own layout and terminals, Claude Code's session records and transcripts,
-  `~/.cache/claude-status/` for each session's model and effort, and, only with a naming command of
-  your own, the screens of other agents.
-- **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and each
-  agent's model and effort in Herdr's shared state, for the
-  [forest spirits](#agent-states-as-forest-spirits).
+- **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
+  records of a session's subagents, `~/.cache/claude-status/` for each session's model and effort,
+  and, only with a naming command of your own, the screens of other agents.
+- **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and in
+  Herdr's shared state (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
+  [forest spirits](#agent-states-as-forest-spirits), and what each running subagent was asked to do
+  in a few words, for the [sidebar](#tsukimori-sidebar-1).
 - **Sends**: **the latest prompts and replies of a session go to the model that names its tab**,
   through your own `claude` and on your plan. That is on from the start. Turn it off with **Turn
   session auto-naming on or off** in the command palette.
@@ -470,6 +471,10 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   way to the pin; a pinned agent shows its pin in place of the time. This tab draws who started
   whom: every live agent another one started is beneath it, also one with a tab of its own. The
   order the rows are drawn in is the order next-agent follows.
+- **Claude Code's own subagents**, the helpers a session starts inside itself, are no sessions and
+  do not look like one: while one runs it is a low, dim line under its session in both tabs, with a
+  dot, what it was asked to do and its model. At most three show, then "+N more". A click shows the
+  session. They need the herdr-sessions mod, which looks every 5 seconds.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all
@@ -573,7 +578,7 @@ steps:
 Within a step an agent gets one from its address and the seed spirit's last shake, so it is the same
 one everywhere it shows, and a shake deals new ones within each step. The tooltip on an agent's name
 in the sidebar has its model and effort in words. Both come from the herdr-sessions mod, which reads
-what the [status line script](#session-panel) saves, every 15 seconds: without that mod each agent
+what the [status line script](#session-panel) saves, every 5 seconds: without that mod each agent
 gets any of the nine, and without the script every agent is a snail.
 
 The colour is still the state's, and so are the pose and the way it moves:

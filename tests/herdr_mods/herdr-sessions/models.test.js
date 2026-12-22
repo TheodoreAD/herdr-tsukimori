@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { modelOf } from "../../../config/herdr-app/mods/herdr-sessions/core/models.js";
-import { createModels, MATCH_MS, TRIES } from "../../../config/herdr-app/mods/herdr-sessions/flows/models.js";
+import { createAgentSessions, MATCH_MS, TRIES } from "../../../config/herdr-app/mods/herdr-sessions/flows/agent-sessions.js";
+import { createModels } from "../../../config/herdr-app/mods/herdr-sessions/flows/models.js";
 import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
 
 const STATUS = "/home/test/.cache/claude-status";
@@ -33,7 +34,9 @@ function machine() {
       return { parents: new Map([[10, 1], [11, 10], [20, 1], [21, 20], [30, 1], [40, 1]]), attached: new Map([[21, "job2"]]), bootMs: 0 };
     },
   });
-  return { fs, world, models: createModels(host) };
+  const sessions = createAgentSessions(host);
+  const models = createModels(host);
+  return { fs, world, models: { read: async (/** @type {string[]} */ agents) => models.read(await sessions.read(agents)) } };
 }
 
 test("a session under the shell and one shown by claude attach are both found, a plain shell is left out", async () => {

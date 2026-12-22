@@ -4,12 +4,14 @@
 
 import { ConfigurationError } from "../core/errors.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
+import { createAgentSessions } from "./agent-sessions.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
 import { pendingRestore } from "./pending.js";
 import { restoreSessions } from "./restore.js";
 import { saveSnapshot } from "./save.js";
+import { createSubagents } from "./subagents.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Settings } from "../core/settings.js" */
@@ -48,7 +50,9 @@ export function createCommands(host, settings) {
    * @type {Map<string, ReadState>}
    */
   const reads = new Map();
+  const agentSessions = createAgentSessions(host);
   const models = createModels(host);
+  const subagents = createSubagents(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings),
@@ -61,9 +65,14 @@ export function createCommands(host, settings) {
     restore: () => restoreSessions(host, settings, { dryRun: false }),
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
     pending: () => pendingRestore(host, settings, { once: true }),
-    /** @param {readonly string[]} agents the addresses of the terminals with an agent in them
-     * @returns {ReturnType<typeof models.read>} */
-    models: (agents) => models.read(agents),
+    /**
+     * What the other mods are told of each agent's session.
+     * @param {readonly string[]} agents the addresses of the terminals with an agent in them
+     */
+    agents: async (agents) => {
+      const sessions = await agentSessions.read(agents);
+      return { models: await models.read(sessions), subagents: await subagents.read(sessions) };
+    },
     /** @returns {Promise<string[]>} */
     list: () => listSnapshots(host, settings),
   };

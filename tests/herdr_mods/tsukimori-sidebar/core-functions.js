@@ -4,7 +4,7 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, tabTitle, topMemberStatus, topSubStatus } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
+import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, parseCheckout, placeKey, spaceFolder, splitPlaceKey } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/colours.js";
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
@@ -288,6 +288,7 @@ export const coreFunctions = {
   rowName,
   kidStatus: (/** @type {never} */ kid, /** @type {[string, string][]} */ listed) => kidStatus(kid, new Map(listed)),
   topSubStatus: (/** @type {string[]} */ words) => topSubStatus(words.map((status) => ({ t: /** @type {never} */ ({ address: status, status }), lines: [] })), new Map()),
+  subagentRows: (/** @type {unknown} */ published, /** @type {string} */ address) => subagentRows(published, address),
   modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
   agentSorts: () => AGENT_SORTS.map((sort) => sort.id),

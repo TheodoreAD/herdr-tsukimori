@@ -379,6 +379,39 @@ export function rowName(agent, label, nameBy) {
 }
 
 /**
+ * @param {string} model "claude-opus-5-6", or an alias such as "sonnet"
+ * @returns {string} "Opus 5.6", "Sonnet"
+ */
+function familyName(model) {
+  const [, family, version] = /^(?:claude-)?(haiku|sonnet|opus|fable)(?:-(\d+(?:-\d{1,2})?)(?!\d))?/u.exec(model) ?? [];
+  if (family === undefined) return model;
+  const name = `${family.charAt(0).toUpperCase()}${family.slice(1)}`;
+  return version === undefined ? name : `${name} ${version.replace("-", ".")}`;
+}
+
+/** How many of a session's subagents get a row, so one session cannot fill the sidebar. */
+export const SUBAGENT_ROWS = 3;
+
+/**
+ * The subagents of one session as rows, from what herdr-sessions published.
+ * @param {unknown} published by terminal address
+ * @param {string} address
+ * @returns {{ rows: { id: string, name: string, model: string }[], more: number }}
+ */
+export function subagentRows(published, address) {
+  const mine = isRecord(published) ? published[address] : undefined;
+  const all = (Array.isArray(mine) ? mine : []).filter(isRecord);
+  return {
+    rows: all.slice(0, SUBAGENT_ROWS).map((one) => ({
+      id: String(one.id),
+      name: String(one.name),
+      model: typeof one.model === "string" ? familyName(one.model) : "",
+    })),
+    more: Math.max(0, all.length - SUBAGENT_ROWS),
+  };
+}
+
+/**
  * What an agent runs on, in words, from what herdr-sessions published: "Opus 5.6 on high".
  * @param {unknown} models by terminal address
  * @param {string} address
@@ -387,11 +420,7 @@ export function rowName(agent, label, nameBy) {
 export function modelName(models, address) {
   const said = isRecord(models) ? models[address] : undefined;
   if (!isRecord(said) || typeof said.model !== "string") return null;
-  const [, family, version] = /^claude-([a-z]+)-(\d+(?:-\d{1,2})?)(?!\d)/u.exec(said.model) ?? [];
-  const name =
-    family === undefined || version === undefined
-      ? said.model
-      : `${family.charAt(0).toUpperCase()}${family.slice(1)} ${version.replace("-", ".")}`;
+  const name = familyName(said.model);
   return typeof said.effort === "string" ? `${name} on ${said.effort}` : name;
 }
 

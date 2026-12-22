@@ -110,5 +110,6 @@ result.ids = [...walk(last)].filter((n) => n.handlers.on_click && n.id).map((n) 
 result.unknown = [...unknown].sort();
 result.clipboard = host.clipboard;
 result.overlays = host.overlays;
+result.ran = host.ran;
 result.shared = Object.fromEntries(host.shared);
 process.stdout.write(JSON.stringify(result));

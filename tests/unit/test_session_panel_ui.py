@@ -225,6 +225,17 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     assert after["animal-owl"] == asleep["animal-owl"]  # the others slept through it
 
 
+def test_the_moon_opens_the_clearing_where_the_layout_has_it(panel):
+    gate = {"id": "root", "children": [{"id": "sidebar"}, {"id": "work", "children": [{"id": "clearing-gate"}]}]}
+
+    with_it = panel({"click": "forest-moon"}, mod="tsukimori-forest", layout=gate)
+    without = panel(mod="tsukimori-forest", layout={"id": "root", "children": [{"id": "sidebar"}]})
+
+    assert with_it["ran"] == ["tsukimori-clearing.toggle"]
+    assert "seed-spirit" in without["ids"]
+    assert "forest-moon" not in without["ids"]
+
+
 def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
     screen = panel({"command": "shake"}, mod="tsukimori-forest")
 

@@ -3,6 +3,7 @@
 // urgent of its sub-agents; pinned agents come first; the rest are listed by priority or gathered by
 // space, by main space (a worktree's agents with its main checkout's) or by project.
 
+import { isRecord } from "./json.js";
 import { listProjects, projectOf } from "./projects.js";
 import { subAgents } from "./terminals.js";
 
@@ -378,6 +379,23 @@ export function rowName(agent, label, nameBy) {
 }
 
 /**
+ * What an agent runs on, in words, from what herdr-sessions published: "Opus 5.6 on high".
+ * @param {unknown} models by terminal address
+ * @param {string} address
+ * @returns {string | null} null when nothing says
+ */
+export function modelName(models, address) {
+  const said = isRecord(models) ? models[address] : undefined;
+  if (!isRecord(said) || typeof said.model !== "string") return null;
+  const [, family, version] = /^claude-([a-z]+)-(\d+(?:-\d{1,2})?)(?!\d)/u.exec(said.model) ?? [];
+  const name =
+    family === undefined || version === undefined
+      ? said.model
+      : `${family.charAt(0).toUpperCase()}${family.slice(1)} ${version.replace("-", ".")}`;
+  return typeof said.effort === "string" ? `${name} on ${said.effort}` : name;
+}
+
+/**
  * @param {readonly SubAgent[]} subs
  * @param {ReadonlyMap<string, string>} listed
  * @returns {string | null} the most urgent state among the sub-agents
@@ -393,12 +411,21 @@ export function topSubStatus(subs, listed) {
 }
 
 /**
+ * @template {{ status: string }} T
+ * @param {readonly T[]} members
+ * @returns {T | null} the agent of a group that needs the person most, shown on a folded header
+ */
+export function topMember(members) {
+  /** @type {T | null} */
+  let most = null;
+  for (const agent of members) if ((RANK[agent.status] ?? 0) > (RANK[most?.status ?? ""] ?? 0)) most = agent;
+  return most;
+}
+
+/**
  * @param {readonly { status: string }[]} members
- * @returns {string | null} the most urgent state among a group's agents, shown on a folded header
+ * @returns {string | null} the most urgent state among a group's agents
  */
 export function topMemberStatus(members) {
-  /** @type {string | null} */
-  let most = null;
-  for (const agent of members) if ((RANK[agent.status] ?? 0) > (RANK[most ?? ""] ?? 0)) most = agent.status;
-  return most;
+  return topMember(members)?.status ?? null;
 }

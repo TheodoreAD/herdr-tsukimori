@@ -7,17 +7,35 @@
 // host.js builds; this file only schedules it and shows the result. Settings (the model, a namer
 // command, the state folder) are read from herdr-sessions.json in the app's folder.
 //
+// It also tells the other mods which model and effort the session in each terminal runs on, under the
+// shared key below, which the forest spirits show.
+//
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
 // commands, and the dialog it opens, with props { dialog: true, text, title, restorable }.
 
 import { h_flex, v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
-import { appHome, checking, closeOverlay, nextCommand, notify, openOverlay, props, run, theme } from "herdr";
+import {
+  agents,
+  appHome,
+  checking,
+  closeOverlay,
+  nextCommand,
+  notify,
+  openOverlay,
+  props,
+  run,
+  setShared,
+  shared,
+  theme,
+} from "herdr";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
+const MODELS_EVERY_MS = 15_000;
+const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -65,6 +83,7 @@ export default class HerdrSessions extends View {
     this.busy = "";
     this.asked = { restore: false, save: false }; // from the palette while something ran
     this.naming = false;
+    this.reading = false;
     if (checking()) return;
     // The host and the settings are made once, here; a command waits for them, so a bad settings file
     // is reported by whichever command runs first instead of stopping the mod.
@@ -77,6 +96,8 @@ export default class HerdrSessions extends View {
     });
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
+    cx.timer.every(MODELS_EVERY_MS, (cx) => this.publishModels(cx));
+    this.publishModels(cx);
     this.offerOnce(cx);
     cx.spawn(async (cx) => {
       for (;;) {
@@ -123,6 +144,25 @@ export default class HerdrSessions extends View {
       cx.notify();
       this.name(cx, false);
       this.runAsked(cx);
+    });
+  }
+
+  /**
+   * Tells the other mods what each agent runs on. Setting a shared value draws every mod again, so only a
+   * change is told.
+   * @param {Cx} cx
+   */
+  publishModels(cx) {
+    if (this.reading) return;
+    this.reading = true;
+    cx.spawn(async () => {
+      try {
+        const models = await (await this.commands).models(agents().map((agent) => agent.address));
+        if (JSON.stringify(models) !== JSON.stringify(shared(MODELS_KEY))) setShared(MODELS_KEY, models);
+      } catch (error) {
+        console.warn(`herdr-sessions: models: ${oneLine(error)}`);
+      }
+      this.reading = false;
     });
   }
 

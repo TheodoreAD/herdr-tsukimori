@@ -5,6 +5,7 @@
 import { ConfigurationError } from "../core/errors.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
 import { listSnapshots } from "./list.js";
+import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
 import { pendingRestore } from "./pending.js";
 import { restoreSessions } from "./restore.js";
@@ -47,6 +48,7 @@ export function createCommands(host, settings) {
    * @type {Map<string, ReadState>}
    */
   const reads = new Map();
+  const models = createModels(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings),
@@ -59,6 +61,9 @@ export function createCommands(host, settings) {
     restore: () => restoreSessions(host, settings, { dryRun: false }),
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
     pending: () => pendingRestore(host, settings, { once: true }),
+    /** @param {readonly string[]} agents the addresses of the terminals with an agent in them
+     * @returns {ReturnType<typeof models.read>} */
+    models: (agents) => models.read(agents),
     /** @returns {Promise<string[]>} */
     list: () => listSnapshots(host, settings),
   };

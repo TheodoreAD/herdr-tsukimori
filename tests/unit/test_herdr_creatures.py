@@ -53,7 +53,7 @@ def test_each_letter_states_the_left_bearing_its_outline_starts_at():
 
 
 def _filled(canvas):
-    return {(x, y) for y, row in enumerate(canvas) for x, char in enumerate(row) if char not in ".D"}
+    return {(x, y) for y, row in enumerate(canvas) for x, char in enumerate(row) if char != "."}
 
 
 def test_every_state_of_every_creature_moves_in_its_own_way():
@@ -80,6 +80,28 @@ def test_the_moth_beats_its_wings_while_it_works_and_while_it_waits_for_you():
 
     wide, half, *_ = (_width(frame) for frame in creature_font.frames(poses, "moth", "blocked"))
     assert wide > half
+
+
+def test_a_sleeper_breathes_once_while_its_z_rises():
+    """Each of its two maps is held for two frames: at a frame each it would pant."""
+    poses = creature_font.parse(_MAPS)
+
+    for creature in creature_font.creatures(poses):
+        # Below the z's, which rise through the rows above.
+        out, out_still, breathed, breathed_still = (
+            frame[7:] for frame in creature_font.frames(poses, creature, "idle")
+        )
+        assert out == out_still, creature
+        assert breathed == breathed_still != out, creature
+
+
+def test_every_creature_that_is_awake_has_eyes_with_a_light_in_them():
+    poses = creature_font.parse(_MAPS)
+
+    for creature in creature_font.creatures(poses):
+        pixels = "".join(poses[f"{creature} blocked"])
+        assert "D" in pixels, creature
+        assert "W" in pixels, creature
 
 
 def test_a_blocked_creature_that_cannot_show_it_turns_about_is_refused():

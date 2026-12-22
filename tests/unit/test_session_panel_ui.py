@@ -359,9 +359,9 @@ def test_each_creature_is_a_rectangle_of_pixels():
 
     assert len(drawn) == 7
     for name, rows in drawn:
-        assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
+        assert len({len(row) for row in re.findall(r'"([.a-zA-Z]+)"', rows)}) == 1, name
     # A dearer turn's creature is taller, by a few pixels at a step, so none towers over its neighbour.
-    heights = [len(re.findall(r'"([.a-z]+)"', rows)) for _, rows in drawn]
+    heights = [len(re.findall(r'"([.a-zA-Z]+)"', rows)) for _, rows in drawn]
     assert all(0 < higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
 
 

@@ -462,11 +462,24 @@ changes, and not at all while it is hidden. A space on another machine is not su
 Projects group the spaces in the sidebar's **Spaces** list, with a header per project and its spaces
 and agents under it. **New project…** in the sidebar's menu opens a name field at the top of the
 list: Enter saves, Escape leaves it. The new project stands empty at the end of this computer's
-spaces; drag a space onto its header (or onto a space of another project) to move it there, and
-click a header to fold it. Under the pointer a header has a **pencil**, which turns it into a name
-field, and a **bin**, which asks in place and removes at a second click within 3 seconds. Removing a
-project closes nothing: its spaces go back to Main. **Main** holds every space that has no other
-project and has neither. With no project of your own, the list has no headers.
+spaces; click a header to fold it. Under the pointer a header has a **pencil**, which turns it into
+a name field, and a **bin**, which asks in place and removes at a second click within 3 seconds.
+Removing a project closes nothing: its spaces go back to Main. **Main** holds every space that has
+no other project and has neither. With no project of your own, the list has no headers.
+
+A space moves into a project by a drag or by the menu of its row:
+
+- **Drag** it (the pointer has to move a few px, so a click is still a click). The dragged space and
+  its worktrees are dimmed. Over another space, its worktrees or anything beneath them, a line
+  across the list shows where it will land: before that group in its upper half, after it in the
+  lower, in that group's project. Over a project's header, or its "Drag a space here" row, the
+  header is outlined and the space joins the project. No line or outline means a release changes
+  nothing, as does a release outside the list. With **Latest activity first** there is no place to
+  choose: over another project its header is outlined.
+- **Move to…**, the arrow at the right end of a space's row under the pointer, opens a menu: **Move
+  up** and **Move down** within its project (not with **Latest activity first**), every project with
+  a tick at its own, and **New project…**, which asks the name and moves the space in once it is
+  saved. A worktree goes with its main space and has no arrow, nor has a space of another machine.
 
 A space stays in its project across a reboot: the choice is kept by space and by folder, because
 Restore recreates a lost space under a new id. A new space opened in that folder joins the same
@@ -570,10 +583,11 @@ or `agents` alone, `footer`, `panel-toggle`, and `pane`, the line over each pane
   row here, in the space it works in; only a sub-agent without a tab is drawn beneath its starter,
   and only those are indented. Pinned agents sit in a group above every space. The menu orders them
   by **My order** (Herdr's order, the one dragging changes) or **Latest activity first** (where
-  something last changed state, a main space and its worktrees moving together). Drag a space onto
-  another row to move it and its worktrees there (Herdr's own order is moved to match, so the number
-  keys pick what the list shows), or onto a project's header. The list scrolls the shown space into
-  view when something else shows it, not after a click in the list.
+  something last changed state, a main space and its worktrees moving together). A main space and
+  its worktrees move by a drag or by the **Move to…** arrow on its row (see
+  [Projects in the sidebar](#projects-in-the-sidebar)); Herdr's own order is moved to match, so the
+  number keys pick what the list shows. The list scrolls the shown space into view when something
+  else shows it, not after a click in the list.
 - **Agents** are arranged by the menu: **Who needs you first** (needs you, done, working, idle),
   **By space**, **By space, worktrees together** (a worktree's agents with its main checkout's) or
   **By project**. A row is the tab's name (or, by the `agentName` setting, the terminal's live
@@ -633,7 +647,7 @@ again puts back the file from the clone, so make the change there):
 
 Shared state: it writes `space.colors` (Herdr's own menus read it; every space gets the least used
 of six hues), `tsukimori-sidebar.projects`, `tsukimori-sidebar.spaces-sort`,
-`tsukimori-sidebar.agents-sort`, `tsukimori-sidebar.tab`, `tsukimori-sidebar.new-project`,
+`tsukimori-sidebar.agents-sort`, `tsukimori-sidebar.tab`, `tsukimori-sidebar.asked`,
 `tsukimori-sidebar.space-parents`, `tsukimori-sidebar.agent-order` (the order of the agents' rows,
 for the status bar's **need you**) and, when you fold it, `sidebar.width` and `sidebar.collapsed`,
 and reads `pane-heads` and `mod-icons`. The projects of the upstream mod (`better-sidebar.projects`)

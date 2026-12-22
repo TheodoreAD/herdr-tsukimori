@@ -18,13 +18,14 @@ export class NameField {
   /**
    * Call from the view's `init`: a text field's state cannot be made while drawing.
    * @param {ReturnType<typeof createSidebar>} sidebar
-   * @param {(project: string) => void} added told the id of a project this made
+   * @param {(project: string, space: string | null) => void} added told the id of a project this made, and the space
+   *   the field was opened to move into it
    */
   constructor(sidebar, added) {
     this.sidebar = sidebar;
     this.added = added;
     this.input = InputState.new({ placeholder: "Project name" });
-    /** @type {{ id: string | null } | null} the project whose name is typed, `id` null for a new one */
+    /** @type {{ id: string | null, space: string | null } | null} the project whose name is typed, `id` null for a new one */
     this.editing = null;
     this.problem = "";
     this.input.on("submit", (_event, cx) => this.save(cx));
@@ -34,9 +35,10 @@ export class NameField {
    * @param {string | null} id the project to rename, null for a new one
    * @param {string} name what the field starts with
    * @param {Context} cx
+   * @param {string | null} [space] the space to move into the new project
    */
-  open(id, name, cx) {
-    this.editing = { id };
+  open(id, name, cx, space = null) {
+    this.editing = { id, space };
     this.problem = "";
     // A new one is opened while the list is drawn, where the field's text is left alone until the timer.
     if (id !== null) this.input.set_value(name);
@@ -70,7 +72,7 @@ export class NameField {
     if (editing.id !== null) this.sidebar.renameProject(editing.id, name);
     else if (this.sidebar.addProject(name)) {
       const made = this.sidebar.projects().projects.at(-1);
-      if (made !== undefined) this.added(made.id);
+      if (made !== undefined) this.added(made.id, editing.space);
     }
     this.close(cx);
   }

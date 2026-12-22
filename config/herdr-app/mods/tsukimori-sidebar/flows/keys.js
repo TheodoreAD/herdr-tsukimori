@@ -8,8 +8,8 @@ export const PROJECTS_KEY = "tsukimori-sidebar.projects";
 export const UPSTREAM_PROJECTS_KEY = "better-sidebar.projects";
 /** The list's chosen tab: "spaces" or "agents". The top row and the lists both read it. */
 export const TAB_KEY = "tsukimori-sidebar.tab";
-/** When a new project was last asked for, epoch ms: the menu writes it, the list opens a name field. */
-export const NEW_PROJECT_KEY = "tsukimori-sidebar.new-project";
+/** What a popup last asked of the lists (core/requests.js): the menus write it, the lists carry it out. */
+export const ASK_KEY = "tsukimori-sidebar.asked";
 /** The spaces list's chosen order: "manual" or "recent". */
 export const SPACES_SORT_KEY = "tsukimori-sidebar.spaces-sort";
 /** The agents list's chosen grouping. */

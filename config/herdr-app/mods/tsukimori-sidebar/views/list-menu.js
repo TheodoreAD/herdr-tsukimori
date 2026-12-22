@@ -8,20 +8,16 @@ import { AGENT_SORTS, agentSortOf } from "../core/agents.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { SPACE_SORTS, spaceSortOf } from "../core/sorting.js";
 import { readTab } from "../core/top-row.js";
-import { AGENTS_SORT_KEY, NEW_PROJECT_KEY, SPACES_SORT_KEY, TAB_KEY } from "../flows/keys.js";
+import { AGENTS_SORT_KEY, ASK_KEY, SPACES_SORT_KEY, TAB_KEY } from "../flows/keys.js";
 import { readSettings } from "../flows/settings-file.js";
-import { icon, ROW_HEIGHT, TEXT } from "./ui.js";
+import { icon, MENU_GAP, MENU_PADDING, menuRow, menuRule, ROW_HEIGHT, RULE_HEIGHT, TEXT } from "./ui.js";
 
 /** @import { AsyncContext, Context, Element } from "gpui-kit" */
 /** @import { Tab } from "../core/top-row.js" */
 /** @import { Host, Theme } from "../flows/host-type.js" */
 
 export const MENU_WIDTH = 230;
-const PADDING = 5;
-const GAP = 2;
 const HEADING_HEIGHT = 20;
-/** The line above "New project…", with its margins. */
-const RULE_HEIGHT = 9;
 
 /**
  * @param {Tab} tab
@@ -30,8 +26,11 @@ const RULE_HEIGHT = 9;
 export function menuHeight(tab) {
   const rows = (tab === "agents" ? AGENT_SORTS.length : SPACE_SORTS.length) + 1;
   // The heading, the rows and the line are the list's children, with a gap between neighbours.
-  return PADDING * 2 + HEADING_HEIGHT + rows * ROW_HEIGHT + RULE_HEIGHT + (rows + 1) * GAP;
+  return MENU_PADDING * 2 + HEADING_HEIGHT + rows * ROW_HEIGHT + RULE_HEIGHT + (rows + 1) * MENU_GAP;
 }
+
+/** @param {boolean} ticked */
+const mark = (ticked) => (ticked ? icon("check", 12) : div().size(12).flex_none());
 
 export class ListMenu {
   /** @param {Host} host */
@@ -75,32 +74,8 @@ export class ListMenu {
 
   newProject() {
     this.host.setShared(TAB_KEY, "spaces");
-    this.host.setShared(NEW_PROJECT_KEY, this.host.now());
+    this.host.setShared(ASK_KEY, { what: "new-project", at: this.host.now() });
     this.close();
-  }
-
-  /**
-   * @param {string} id
-   * @param {string} label
-   * @param {boolean} ticked
-   * @param {Theme} t
-   * @param {() => void} choose
-   * @returns {Element}
-   */
-  row(id, label, ticked, t, choose) {
-    return h_flex()
-      .id(id)
-      .h(ROW_HEIGHT)
-      .flex_none()
-      .px(8)
-      .gap(6)
-      .items_center()
-      .rounded(6)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click(choose)
-      .child(ticked ? icon("check", 12) : div().size(12).flex_none())
-      .child(div().flex_1().min_w(0).truncate().child(label));
   }
 
   /**
@@ -113,8 +88,8 @@ export class ListMenu {
     return v_flex()
       .id("list-menu")
       .size_full()
-      .p(PADDING)
-      .gap(GAP)
+      .p(MENU_PADDING)
+      .gap(MENU_GAP)
       .bg(t.popover)
       .text_size(TEXT.body)
       .text_color(t.foreground)
@@ -130,13 +105,13 @@ export class ListMenu {
       )
       .children(
         orders.map((order) =>
-          this.row(`order-${order.id}`, order.label, order.id === current, t, () => {
+          menuRow(`order-${order.id}`, order.label, mark(order.id === current), t, () => {
             this.host.setShared(key, order.id);
             this.close();
           }),
         ),
       )
-      .child(div().flex_none().h(1).my(4).bg(t.border))
-      .child(this.row("new-project", "New project…", false, t, () => this.newProject()));
+      .child(menuRule(t))
+      .child(menuRow("new-project", "New project…", mark(false), t, () => this.newProject()));
   }
 }

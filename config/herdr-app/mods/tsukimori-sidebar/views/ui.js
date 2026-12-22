@@ -79,6 +79,44 @@ export function iconButton({ id, icon: name, label, theme, onClick, muted = fals
     .child(icon(name, size));
 }
 
+/** A popup menu's padding and the gap between its lines. */
+export const MENU_PADDING = 5;
+export const MENU_GAP = 2;
+/** A popup menu's line between two parts, with its margins. */
+export const RULE_HEIGHT = 9;
+
+/**
+ * @param {string} id
+ * @param {string} label
+ * @param {Element} mark what stands before the label: a tick, an arrow or an empty square of its size
+ * @param {Theme} theme
+ * @param {() => void} choose
+ * @returns {Element} one choice of a popup menu
+ */
+export function menuRow(id, label, mark, theme, choose) {
+  return h_flex()
+    .id(id)
+    .h(ROW_HEIGHT)
+    .flex_none()
+    .px(8)
+    .gap(6)
+    .items_center()
+    .rounded(6)
+    .cursor_pointer()
+    .hover((s) => s.bg(theme.hover))
+    .on_click(choose)
+    .child(mark)
+    .child(div().flex_1().min_w(0).truncate().child(label));
+}
+
+/**
+ * @param {Theme} theme
+ * @returns {Element} the line between two parts of a popup menu
+ */
+export function menuRule(theme) {
+  return div().flex_none().h(1).my(4).bg(theme.border);
+}
+
 /**
  * @param {number} count
  * @param {Theme} theme
@@ -165,6 +203,26 @@ export function statusMark(who, status, runs) {
  */
 export function groupLabel(text, theme) {
   return div().text_size(TEXT.caption).font_medium().text_color(theme.dim).child(text);
+}
+
+/**
+ * The line across the list that shows where a dragged space would land. It takes no height: it lies over the
+ * gap before or after the element it is in, which is `relative`.
+ * @param {Theme} theme
+ * @param {"before" | "after"} edge
+ * @returns {Element}
+ */
+export function dropLine(theme, edge) {
+  return div()
+    .id(`drop-line-${edge}`)
+    .absolute()
+    .left(0)
+    .right(0)
+    .h(2)
+    .rounded(1)
+    .bg(theme.accent)
+    .when(edge === "before", (el) => el.top(-1))
+    .when(edge === "after", (el) => el.bottom(-1));
 }
 
 /**

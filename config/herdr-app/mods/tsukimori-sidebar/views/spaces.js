@@ -6,25 +6,33 @@
 // a name field (views/name-field.js), and a bin, which asks in place and removes at a second click. Main
 // has neither. A new project's field opens at the top of the list when the sidebar's menu asks for one.
 //
-// Dragging a space: a press on a main space, a release over another row moves the group (the space and its
-// worktrees) to that row's place and, when the row is in another project, into that project; a release on
-// a project heading moves it there. Nothing changes until the release, and a release anywhere else is a
-// cancel. A click that ends on the row it began on is a click and shows the space.
+// A main space of this computer moves by a drag (views/space-drag.js): a line across the list shows where it
+// lands, a marked heading which project it joins. Under the pointer its row also has a glyph that opens a
+// menu to move it without dragging (views/move-menu.js), which asks by a shared value, as the sidebar's menu
+// asks for a new project.
 
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { moveEntries, moveOffer } from "../core/moving.js";
 import { TONE_COLOURS } from "../core/pr-status.js";
-import { DEFAULT_PROJECT } from "../core/projects.js";
+import { DEFAULT_PROJECT, listProjects } from "../core/projects.js";
+import { readRequest } from "../core/requests.js";
 import { FIRST_LOOK, stepReveal } from "../core/reveal.js";
-import { groupOrder } from "../core/worktrees.js";
-import { NEW_PROJECT_KEY } from "../flows/keys.js";
+import { menuAnchor } from "../core/top-row.js";
+import { groupOrder, groupRows } from "../core/worktrees.js";
+import { ASK_KEY } from "../flows/keys.js";
+import { MOD_NAME } from "../flows/settings-file.js";
+import { MOVE_MENU_WIDTH, moveMenuHeight } from "./move-menu.js";
 import { NameField } from "./name-field.js";
 import { insideCount } from "./questions.js";
-import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT } from "./ui.js";
+import { LIST_GAP, SpaceDrag } from "./space-drag.js";
+import { badge, dropLine, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
+/** @import { DropPlan } from "../core/moving.js" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
 /** @import { MachineHeader } from "../core/machines.js" */
+/** @import { Request } from "../core/requests.js" */
 /** @import { Host, Runner, Theme } from "../flows/host-type.js" */
 /** @import { SidebarModel, SpaceRow } from "../flows/sidebar.js" */
 /** @import { createSidebar } from "../flows/sidebar.js" */
@@ -42,8 +50,6 @@ import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT
 const COPIED_MS = 1500;
 /** How long a bin waits for its second click. */
 export const CONFIRM_MS = 3000;
-/** How old a request for a new project may be and still open the field: an older one is from before. */
-const ASKED_MS = 5000;
 
 export class SpacesPanel {
   /**
@@ -58,37 +64,125 @@ export class SpacesPanel {
     this.scroll = ScrollHandle.new();
     this.reveal = FIRST_LOOK;
     this.clickedAt = -Infinity;
-    /** @type {string | null} the space a press began on */
-    this.dragging = null;
+    this.drag = new SpaceDrag(host, sidebar, (space, plan, model) => this.drop(space, plan, model));
+    /** @type {string | null} the space whose row the pointer is on, which offers to move it */
+    this.hoveredSpace = null;
+    /** @type {{ x: number, y: number, width: number, height: number } | undefined} the move glyph's, when pressed */
+    this.moveBounds = undefined;
     /** Whether the PR notice's command was copied a moment ago. */
     this.copied = false;
     /** @type {string | null} the project whose heading the pointer is on, which offers its tools */
     this.hoveredProject = null;
     /** @type {{ id: string, at: number } | null} the project whose bin was clicked once, and when */
     this.removing = null;
-    /** @type {unknown} the last request for a new project that was seen */
+    /** @type {number | null} when the last request of a popup that was seen was made */
     this.asked = null;
     /** @type {{ project: string } | "field" | null} what the next draw scrolls to */
     this.jumpTo = null;
-    this.name = new NameField(sidebar, (project) => {
+    this.name = new NameField(sidebar, (project, space) => {
       this.jumpTo = { project };
+      if (space !== null) this.join(space, project);
+    });
+  }
+
+  // ---- what a popup asks
+
+  /**
+   * A popup is another copy of the mod, so it asks by a shared value. A move is carried out after the draw,
+   * and taken off the shared value, so that a second copy of the list does not make it again.
+   * @param {Context} cx
+   */
+  noticeRequest(cx) {
+    const request = readRequest(this.host.shared(ASK_KEY), this.host.now());
+    if (request === null || request.at === this.asked) return;
+    this.asked = request.at;
+    if (request.what === "new-project") {
+      this.jumpTo = "field";
+      this.name.open(null, "", cx, request.space ?? null);
+      return;
+    }
+    cx.timer.after(0, (later) => {
+      if (readRequest(this.host.shared(ASK_KEY), this.host.now())?.at !== request.at) return;
+      this.host.setShared(ASK_KEY, null);
+      this.carryOut(request);
+      later.notify();
+    });
+  }
+
+  // ---- moving a space
+
+  /** @param {Request} request one that moves a space */
+  carryOut({ what, space, project }) {
+    const { model } = this.drag;
+    if (model === undefined || space === undefined) return;
+    if (project !== undefined) {
+      this.join(space, project);
+      return;
+    }
+    const rows = model.machines.find((group) => group.machine === null)?.rows ?? [];
+    const offer = moveOffer(rows, model.projects?.projectOfRow ?? {}, model.spacesSort, space);
+    const onto = what === "move-up" ? offer.up : offer.down;
+    if (onto !== null) this.reorder(model, groupOrder(rows, space, onto, what === "move-up" ? "before" : "after"));
+  }
+
+  /**
+   * @param {string} space a space's id; one that has closed is left alone
+   * @param {string} project
+   */
+  join(space, project) {
+    const moved = this.host.spaces().find((one) => one.id === space);
+    if (moved !== undefined) this.sidebar.moveToProject(moved, project);
+  }
+
+  /**
+   * @param {SidebarModel} model
+   * @param {readonly string[]} order this computer's ids in their new order
+   */
+  reorder(model, order) {
+    const others = model.machines.filter((group) => group.machine !== null).flatMap((group) => group.rows);
+    this.sidebar.followOrder([...order, ...others.map((one) => one.space.id)]);
+  }
+
+  /**
+   * What a release does.
+   * @param {string} space
+   * @param {DropPlan} plan
+   * @param {SidebarModel} model
+   */
+  drop(space, plan, model) {
+    if (plan.order !== null) this.reorder(model, plan.order);
+    if (plan.project !== null) this.join(space, plan.project);
+  }
+
+  /**
+   * The menu is a popup, another copy of this mod, under the glyph; centered when the glyph's place is not
+   * known.
+   * @param {string} space
+   * @param {SidebarModel} model
+   */
+  openMoveMenu(space, model) {
+    const rows = model.machines.find((group) => group.machine === null)?.rows ?? [];
+    const offer = moveOffer(rows, model.projects?.projectOfRow ?? {}, model.spacesSort, space);
+    const props = {
+      view: "move",
+      space,
+      up: offer.up !== null,
+      down: offer.down !== null,
+      projects: listProjects(model.projectState).map(({ id, name }) => ({ id, name })),
+      current: offer.current,
+    };
+    const at = menuAnchor(this.moveBounds, MOVE_MENU_WIDTH * this.host.zoom());
+    this.host.openOverlay({
+      mod: MOD_NAME,
+      kind: at === undefined ? "dialog" : "popup",
+      width: MOVE_MENU_WIDTH,
+      height: moveMenuHeight(moveEntries(props)),
+      ...(at === undefined ? {} : { at }),
+      props,
     });
   }
 
   // ---- managing projects
-
-  /**
-   * The sidebar's menu is another copy of the mod, so it asks by a shared value: the time it was asked.
-   * @param {Context} cx
-   */
-  noticeRequest(cx) {
-    const asked = this.host.shared(NEW_PROJECT_KEY);
-    if (typeof asked !== "number" || asked === this.asked) return;
-    this.asked = asked;
-    if (this.host.now() - asked > ASKED_MS) return;
-    this.jumpTo = "field";
-    this.name.open(null, "", cx);
-  }
 
   /**
    * @param {string} project
@@ -116,68 +210,6 @@ export class SpacesPanel {
         later.notify();
       });
     }
-    cx.notify();
-  }
-
-  // ---- the pointer
-
-  /**
-   * @param {SpaceRow} row
-   * @param {Context} cx
-   */
-  press(row, cx) {
-    this.clickedAt = this.host.now();
-    this.sidebar.press(true);
-    if (row.tree === null) this.dragging = row.space.id;
-    cx.notify();
-  }
-
-  /** @param {Context} cx */
-  cancel(cx) {
-    if (this.dragging === null) return;
-    this.dragging = null;
-    this.sidebar.press(false);
-    cx.notify();
-  }
-
-  /**
-   * A release over a row: carries out the drop.
-   * @param {SpaceRow} row
-   * @param {SidebarModel} model
-   * @param {Context} cx
-   */
-  release(row, model, cx) {
-    const from = this.dragging;
-    this.dragging = null;
-    this.sidebar.press(false);
-    if (from === null || from === row.space.id) return;
-    cx.stop_propagation();
-    if (model.spacesSort === "manual") {
-      const local = model.machines.find((group) => group.machine === null)?.rows ?? [];
-      const others = model.machines.filter((group) => group.machine !== null).flatMap((group) => group.rows);
-      this.sidebar.followOrder([...groupOrder(local, from, row.space.id), ...others.map((one) => one.space.id)]);
-    }
-    const there = model.projects?.projectOfRow[row.space.id];
-    const moved = this.host.spaces().find((space) => space.id === from);
-    if (there !== undefined && moved !== undefined && model.projects?.projectOfRow[from] !== there) {
-      this.sidebar.moveToProject(moved, there);
-    }
-    cx.notify();
-  }
-
-  /**
-   * A release over a project's heading: the dragged space joins it.
-   * @param {string} project
-   * @param {Context} cx
-   */
-  dropOnProject(project, cx) {
-    const from = this.dragging;
-    this.dragging = null;
-    this.sidebar.press(false);
-    const moved = from === null ? undefined : this.host.spaces().find((space) => space.id === from);
-    if (moved === undefined) return;
-    cx.stop_propagation();
-    this.sidebar.moveToProject(moved, project);
     cx.notify();
   }
 
@@ -226,6 +258,9 @@ export class SpacesPanel {
    * @returns {Element}
    */
   spaceRow(row, model, t) {
+    const { id } = row.space;
+    const movable =
+      row.tree === null && row.space.machine === null && this.hoveredSpace === id && this.drag.dragged() === null;
     // No spirit on a space: the spirits are the sessions', on the tabs and agents beneath it.
     const lit = row.space.active && !model.quiet(row.space);
     const line = h_flex()
@@ -240,11 +275,19 @@ export class SpacesPanel {
       .text_color(lit ? t.foreground : t.muted)
       .when(lit, (el) => el.bg(t.selected))
       .when(!lit, (el) => el.hover((s) => s.bg(t.hover)))
-      .when(this.dragging === row.space.id, (el) => el.opacity(0.5))
-      .on_mouse_down("left", (_event, cx) => this.press(row, cx))
-      .on_mouse_up("left", (_event, cx) => this.release(row, model, cx))
+      .on_hover((over, cx) => {
+        if (!over && this.hoveredSpace !== id) return;
+        this.hoveredSpace = over ? id : null;
+        cx.notify();
+      })
+      .on_mouse_down("left", (event, cx) => {
+        this.clickedAt = this.host.now();
+        this.drag.press(row, event, cx);
+      })
       .on_click((_event, cx) => {
-        this.sidebar.press(false);
+        // A drag that comes back to the row it began on ends in a click, which is not one.
+        if (this.drag.moved) return;
+        this.drag.end();
         this.sidebar.select(row.space.id);
         cx.notify();
       })
@@ -269,7 +312,22 @@ export class SpacesPanel {
             .child(`${row.ahead > 0 ? `↑${row.ahead}` : ""}${row.behind > 0 ? ` ↓${row.behind}` : ""}`.trim()),
         ),
       )
-      .when(row.pr !== null, (el) => el.child(row.pr === null ? div() : this.prBadge(row.pr, t)));
+      .when(row.pr !== null, (el) => el.child(row.pr === null ? div() : this.prBadge(row.pr, t)))
+      .when(movable, (el) =>
+        el.child(
+          iconButton({
+            id: `move-${id}`,
+            icon: "move",
+            label: "Move to…",
+            theme: t,
+            size: 13,
+            onClick: () => this.openMoveMenu(id, model),
+          }).on_mouse_down("left", (event, cx) => {
+            cx.stop_propagation();
+            this.moveBounds = /** @type {typeof this.moveBounds} */ (/** @type {unknown} */ (event.bounds));
+          }),
+        ),
+      );
     const tree = row.tree === null ? null : row.tree.startsWith("└") ? "└" : "├";
     return tree === null ? line : nested([tree], line, t);
   }
@@ -383,14 +441,16 @@ export class SpacesPanel {
    * @param {number} count
    * @param {Theme} t
    * @param {number} questions those its fold hides
+   * @param {boolean} marked whether a dragged space would join it
    * @returns {Element}
    */
-  projectHeader(project, folded, count, t, questions) {
+  projectHeader(project, folded, count, t, questions, marked) {
     if (this.name.editing?.id === project.id) return this.name.render(t);
     const confirming = this.confirming(project.id);
     const tools = project.id !== DEFAULT_PROJECT.id && (confirming || this.hoveredProject === project.id);
     return h_flex()
       .id(`project-${project.id}`)
+      .relative()
       .h(ROW_HEIGHT)
       .px(6)
       .gap(6)
@@ -403,7 +463,7 @@ export class SpacesPanel {
         this.hoveredProject = over ? project.id : null;
         cx.notify();
       })
-      .on_mouse_up("left", (_event, cx) => this.dropOnProject(project.id, cx))
+      .on_mouse_move((event, cx) => this.drag.overProject(project.id, event, cx))
       .on_click((_event, cx) => {
         this.sidebar.toggleProject(project.id);
         cx.notify();
@@ -454,6 +514,9 @@ export class SpacesPanel {
             onClick: (cx) => this.bin(project.id, cx),
           }),
         ),
+      )
+      .when(marked, (el) =>
+        el.child(div().id(`drop-target-${project.id}`).absolute().inset(0).rounded(6).border(1).border_color(t.accent)),
       );
   }
 
@@ -473,7 +536,7 @@ export class SpacesPanel {
       .text_size(TEXT.label)
       .text_color(t.dim)
       .hover((s) => s.bg(t.hover))
-      .on_mouse_up("left", (_event, cx) => this.dropOnProject(project, cx))
+      .on_mouse_move((event, cx) => this.drag.overProject(project, event, cx))
       .child("Drag a space here");
   }
 
@@ -544,13 +607,29 @@ export class SpacesPanel {
     /** @type {Map<string, number>} */
     const heads = new Map();
     if (this.name.editing?.id === null) items.unshift(this.name.render(t));
+    const plan = this.drag.plan();
+    const dragged = this.drag.dragged();
+    const groups = groupRows(model.machines.find((group) => group.machine === null)?.rows ?? []);
     /** @param {SpaceRow} row */
     const block = (row) => {
-      at.set(row.space.id, items.length);
+      const { id } = row.space;
+      at.set(id, items.length);
+      const group = groups.find((ids) => ids.includes(id)) ?? [id];
+      const line = plan?.line ?? null;
+      const edge =
+        line !== null && line.space === group[0] && id === (line.edge === "before" ? group[0] : group.at(-1))
+          ? line.edge
+          : null;
       const failure = row.prFailure;
       items.push(
         v_flex()
-          .id(`group-${row.space.id}`)
+          .id(`group-${id}`)
+          .relative()
+          .when(dragged !== null && group[0] === dragged, (el) => el.opacity(0.5))
+          .on_size_change((size) => {
+            this.drag.heights.set(id, size.height);
+          })
+          .on_mouse_move((event, cx) => this.drag.overSpace(id, event, cx))
           .child(this.spaceRow(row, model, t))
           .when(failure !== null, (el) =>
             el.child(
@@ -564,7 +643,8 @@ export class SpacesPanel {
                 .child(failure?.text ?? ""),
             ),
           )
-          .children(under(row)),
+          .children(under(row))
+          .when(edge !== null, (el) => (edge === null ? el : el.child(dropLine(t, edge)))),
       );
     };
     if (model.notice !== null) items.push(this.notice(model.notice, t));
@@ -580,7 +660,8 @@ export class SpacesPanel {
         for (const part of model.projects.groups) {
           const hidden = part.folded ? inside(part.rows) : 0;
           heads.set(part.project.id, items.length);
-          items.push(this.projectHeader(part.project, part.folded, part.rows.length, t, hidden));
+          const marked = plan?.heading === part.project.id;
+          items.push(this.projectHeader(part.project, part.folded, part.rows.length, t, hidden, marked));
           if (part.folded) continue;
           for (const row of part.rows) block(row);
           if (part.rows.length === 0 && part.project.id !== DEFAULT_PROJECT.id)
@@ -615,6 +696,7 @@ export class SpacesPanel {
    * @returns {Element}
    */
   render(model, draw) {
+    this.drag.model = model;
     this.noticeRequest(draw.cx);
     const { items, at, heads } = this.items(model, draw);
     const shown = this.host.spaces().find((space) => space.active)?.id ?? null;
@@ -632,15 +714,20 @@ export class SpacesPanel {
       this.scroll.scroll_to_item(jump);
       this.jumpTo = null;
     }
-    return v_flex()
-      .id("spaces-list")
-      .flex_1()
-      .min_h(0)
-      .px(4)
-      .gap(1)
-      .overflow_y_scroll()
-      .track_scroll(this.scroll)
-      .on_mouse_up("left", (_event, cx) => this.cancel(cx))
-      .children(items);
+    return (
+      v_flex()
+        .id("spaces-list")
+        .flex_1()
+        .min_h(0)
+        .px(4)
+        // Room for the drop line above the first row.
+        .pt(1)
+        .gap(LIST_GAP)
+        .overflow_y_scroll()
+        .track_scroll(this.scroll)
+        .on_window_mouse_move((event, cx) => this.drag.windowMove(event, cx))
+        .on_window_mouse_up("left", (event, cx) => this.drag.release(event, cx))
+        .children(items)
+    );
   }
 }

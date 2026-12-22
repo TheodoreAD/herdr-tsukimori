@@ -4,8 +4,8 @@
 // Ties keep Herdr's order.
 
 export const SPACE_SORTS = /** @type {const} */ ([
-  { id: "manual", label: "Manual", icon: "grip-vertical" },
-  { id: "recent", label: "Recent", icon: "clock" },
+  { id: "manual", label: "My order (drag to change)" },
+  { id: "recent", label: "Latest activity first" },
 ]);
 
 /** What counts as 30 days, in ms: how long a vanished tab's stamp is kept. */

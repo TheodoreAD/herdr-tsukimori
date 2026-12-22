@@ -22,14 +22,16 @@ export const ScrollHandle = {
 export const InputState = {
   new: (/** @type {{ placeholder?: string, value?: string } | undefined} */ options) => {
     let text = options?.value ?? "";
-    /** @type {Map<string, () => void>} */
+    /** @type {Map<string, (event: unknown, cx: unknown) => void>} */
     const handlers = new Map();
     return {
       value: () => text,
       set_value: (/** @type {string} */ next) => {
         text = next;
       },
-      on: (/** @type {string} */ event, /** @type {() => void} */ handler) => {
+      focus: () => {},
+      blur: () => {},
+      on: (/** @type {string} */ event, /** @type {(event: unknown, cx: unknown) => void} */ handler) => {
         handlers.set(event, handler);
         return true;
       },
@@ -37,7 +39,7 @@ export const InputState = {
       type: (/** @type {string} */ next) => {
         text = next;
       },
-      submit: () => handlers.get("submit")?.(),
+      submit: (/** @type {unknown} */ cx) => handlers.get("submit")?.({}, cx),
     };
   },
 };

@@ -69,7 +69,8 @@
  * @property {() => unknown} layout the shown layout's tree
  * @property {() => Theme} theme
  * @property {() => number} zoom the window's zoom, 1 at 100%
- * @property {() => { platform: "linux" | "macos" | "windows", active: boolean } | null} window null when there is no window (a check)
+ * @property {() => { platform: "linux" | "macos" | "windows", active: boolean, titlebar?: "system" | "none", fullscreen?: boolean } | null} window
+ *   null when there is no window (a check)
  * @property {(name: string, args?: Record<string, unknown>) => void} run an app command; throws when refused
  * @property {(command: string, args: string[], options?: { cwd?: string, on?: string | null, timeout?: number }) => Promise<ExecResult>} exec
  *   a program with the user's environment; rejects when it cannot start or the machine cannot be reached

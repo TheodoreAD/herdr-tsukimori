@@ -16,6 +16,7 @@ import { buttonWidth, fitCount, menuAnchor, menuHeight, toolbarSpace } from "../
 import { newMemory, parsePanels, parseRememberPanels, placeKeyOf, spaceKeyOf, stepMemory } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/panel-memory.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/settings.js";
 import { leftInset, windowControls } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/window-controls.js";
+import { searchFit, searchShortcut, searchText } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/search.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { Button } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js" */
@@ -138,6 +139,10 @@ export const coreFunctions = {
   fitCount,
   toolbarSpace,
   menuHeight,
+  searchFit,
+  searchText,
+  searchShortcut: (/** @type {string} */ keys, /** @type {boolean} */ mac) =>
+    searchShortcut([{ section: "global", keys, action: "mod.open:picker" }], mac),
   // JSON has no undefined, so a null stands for "not known".
   menuAnchor: (
     /** @type {import("../../../config/herdr-app/mods/tsukimori-toolbar/core/overflow.js").Bounds | null} */ more,

@@ -346,7 +346,7 @@ test("the chosen sorts are read from shared state, with the setting as the defau
   const fake = createFakeHost();
   const sidebar = createSidebar(fake.host, { ...DEFAULT_SETTINGS, spacesSort: "recent" });
   assert.equal(sidebar.build().spacesSort, "recent");
-  sidebar.setSpacesSort("manual");
+  fake.world.shared.set("tsukimori-sidebar.spaces-sort", "manual");
   assert.equal(sidebar.build().spacesSort, "manual");
 });
 

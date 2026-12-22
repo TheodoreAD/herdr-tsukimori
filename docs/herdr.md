@@ -64,8 +64,8 @@ after what their session is doing.
 
 ### tsukimori-sidebar
 
-Spaces with their branch, pull request and worktrees, agents, and projects, in the sidebar.
-[How it works](#tsukimori-sidebar-1).
+Spaces with their branch, pull request and worktrees, agents, and projects, in the sidebar, under a
+row that switches between them. [How it works](#tsukimori-sidebar-1).
 
 - **Runs**: `git`, to read only; `gh pr list` about once a minute for each checkout, unless
   `pullRequests` is `false`; `hc machine ls`, and `rm` and `add` when you press Connect.
@@ -75,8 +75,8 @@ Spaces with their branch, pull request and worktrees, agents, and projects, in t
 
 ### tsukimori-toolbar
 
-The bar above the terminal: new tab, buttons for the right-hand panels, a menu for what does not
-fit. [How it works](#tsukimori-toolbar-1).
+The bar above the terminal: new tab, a search field, buttons for the right-hand panels, a menu for
+what does not fit. [How it works](#tsukimori-toolbar-1).
 
 - **Runs**: only Herdr's own commands.
 - **Reads**: its own `mod.json`, the title in the `mod.json` of a panel whose button has no label,
@@ -421,12 +421,14 @@ changes, and not at all while it is hidden. A space on another machine is not su
 
 ## Projects in the sidebar
 
-The sidebar's **Projects** tab groups spaces. Add a project there, and the **Spaces** tab shows a
-header per project with its spaces and agents under it: drag a space onto a header (or onto a space
-of another project) to move it, and click a header to fold it. **Main** holds every space that has
-no other project and cannot be renamed or removed; the others have **Rename** and **Remove** in the
-Projects tab. Removing a project closes nothing: its spaces go back to Main. With no project of your
-own, the sidebar looks as it did.
+Projects group the spaces in the sidebar's **Spaces** list, with a header per project and its spaces
+and agents under it. **New project…** in the sidebar's menu opens a name field at the top of the
+list: Enter saves, Escape leaves it. The new project stands empty at the end of this computer's
+spaces; drag a space onto its header (or onto a space of another project) to move it there, and
+click a header to fold it. Under the pointer a header has a **pencil**, which turns it into a name
+field, and a **bin**, which asks in place and removes at a second click within 3 seconds. Removing a
+project closes nothing: its spaces go back to Main. **Main** holds every space that has no other
+project and has neither. With no project of your own, the list has no headers.
 
 A space stays in its project across a reboot: the choice is kept by space and by folder, because
 Restore recreates a lost space under a new id. A new space opened in that folder joins the same
@@ -444,11 +446,17 @@ What the toolbar and the sidebar deliberately leave out of the upstream mods the
 is in [herdr-keep-cut-add.md](../contributing/herdr-keep-cut-add.md).
 
 The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
-replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), a gap, the panel
-buttons (Files, Changes, PRs, Issues, Plans, Session), the **⋮**, and the window's own buttons where
-the layout has to draw them (minimise, maximise or restore, close; Windows and Linux with no title
-bar).
+replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), the **Go to**
+field in the empty middle, the panel buttons (Files, Changes, PRs, Issues, Plans, Session), the
+**⋮**, and the window's own buttons where the layout has to draw them (minimise, maximise or
+restore, close; Windows and Linux with no title bar).
 
+- **Go to a space, tab or agent** opens Herdr's picker (`mod.open picker`), as the search button of
+  Herdr's own sidebar row does, and shows the keys bound to it (none when none are bound). Herdr's
+  command palette is another thing: it finds commands only, and has its own keys. It is 200 to 420
+  px wide, centred in the room the buttons leave; in less it is a search icon, and where that does
+  not fit either it goes. It never sends a button to the ⋮, and the rest of the middle drags the
+  window.
 - **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
   move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the
   order is saved on release. A quicker press is a click. Drop it on the **⋮** to hide it.
@@ -493,9 +501,19 @@ button (about 7 px a character plus padding, a guess), the drag, the theme.
 ## Tsukimori sidebar
 
 The lists on the left of the Estro layout (`config/herdr-app/mods/tsukimori-sidebar/`), replacing
-Better Sidebar. A layout places one copy per block and its `view` prop says which part: `lists` (the
-Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agents` alone, `footer`,
-`panel-toggle`, and `pane`, the line over each pane.
+Better Sidebar. A layout places one copy per block and its `view` prop says which part: `top` (the
+sidebar's first row), `lists` (the **Spaces** or the **Agents** list, as the tab chosen), `spaces`
+or `agents` alone, `footer`, `panel-toggle`, and `pane`, the line over each pane.
+
+- **The top row** takes the place of Herdr's brand row: the button that folds the sidebar to a rail
+  and back (the widths Herdr's own sidebar mods share), the tabs **Spaces** and **Agents** (with how
+  many there are), a menu button and **+** for a new space. The menu orders the list on show, with a
+  tick at the current order, and offers **New project…**. On the rail the row is the fold button
+  alone. On macOS, outside fullscreen, the window's own buttons cover the row's left 76 px; where
+  the tabs do not fit beside them (at the default width they do not) the lists draw them on a row of
+  their own under it, and on the mac rail they draw the fold button there. A layout without the
+  `top` view keeps the tabs, the menu button and **+** on the lists' own row; the `lists` prop
+  `tabs` (`true` or `false`) overrides which.
 
 - **The line over a pane** looks like the sidebar's row for the same session: its spirit, asleep
   when it is idle; its space, on the space's colour; its name; how long it has been in that state;
@@ -512,19 +530,19 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   each space come its tabs: a tab with an agent is that agent's row, any other tab a row of its own
   with its program's icon, a tab put away shows nothing. An agent another one started has its one
   row here, in the space it works in; only a sub-agent without a tab is drawn beneath its starter,
-  and only those are indented. Pinned agents sit in a group above every space. The buttons beside
-  the tabs choose **Manual** (Herdr's order, the one dragging changes) or **Recent** (where
-  something last changed state, a main space and its worktrees moving together), and open a new
-  space. Drag a space onto another row to move it and its worktrees there (Herdr's own order is
-  moved to match, so the number keys pick what the list shows), or onto a project's header. The list
-  scrolls the shown space into view when something else shows it, not after a click in the list.
-- **Agents** are gathered by the grouping buttons: **priority** (needs you, done, working, idle),
-  **space**, **main space** (a worktree's agents with its main checkout's) or **project**. A row is
-  the tab's name (or, by the `agentName` setting, the terminal's live title), `+N` for the agents it
-  started, how long ago it changed state, and its program's logo. Under the pointer the logo gives
-  way to the pin; a pinned agent shows its pin in place of the time. This tab draws who started
-  whom: every live agent another one started is beneath it, also one with a tab of its own. The
-  order the rows are drawn in is the order next-agent follows.
+  and only those are indented. Pinned agents sit in a group above every space. The menu orders them
+  by **My order** (Herdr's order, the one dragging changes) or **Latest activity first** (where
+  something last changed state, a main space and its worktrees moving together). Drag a space onto
+  another row to move it and its worktrees there (Herdr's own order is moved to match, so the number
+  keys pick what the list shows), or onto a project's header. The list scrolls the shown space into
+  view when something else shows it, not after a click in the list.
+- **Agents** are arranged by the menu: **Who needs you first** (needs you, done, working, idle),
+  **By space**, **By space, worktrees together** (a worktree's agents with its main checkout's) or
+  **By project**. A row is the tab's name (or, by the `agentName` setting, the terminal's live
+  title), `+N` for the agents it started, how long ago it changed state, and its program's logo.
+  Under the pointer the logo gives way to the pin; a pinned agent shows its pin in place of the
+  time. This tab draws who started whom: every live agent another one started is beneath it, also
+  one with a tab of its own. The order the rows are drawn in is the order next-agent follows.
 - **Claude Code's own subagents**, the helpers a session starts inside itself, hang from their
   session by a tree line in both tabs while they run. A row has the spirit of the model the subagent
   runs on, what it was asked to do, how long it has run and the logo; the model's name is in the
@@ -573,14 +591,15 @@ again puts back the file from the clone, so make the change there):
 - `git.retryAfter` (default `"15s"`): how long a checkout that could change quietly waits before git
   is asked again while the window is in front.
 - `sort.spaces` (`"manual"`, `"recent"`) and `sort.agents` (`"priority"`, `"space"`, `"main-space"`,
-  `"project"`): where the lists start. The choice made in the list's own buttons wins once made.
+  `"project"`): where the lists start. The choice made in the sidebar's menu wins once made.
 
 Shared state: it writes `space.colors` (Herdr's own menus read it; every space gets the least used
 of six hues), `tsukimori-sidebar.projects`, `tsukimori-sidebar.spaces-sort`,
-`tsukimori-sidebar.agents-sort` and `tsukimori-sidebar.space-parents`, and reads `pane-heads` and
-`mod-icons`. The projects of the upstream mod (`better-sidebar.projects`) are read as a fallback and
-never written. Local storage (the stamps of when each tab and agent changed, which machines are
-folded, the last tab) starts fresh.
+`tsukimori-sidebar.agents-sort`, `tsukimori-sidebar.tab`, `tsukimori-sidebar.new-project`,
+`tsukimori-sidebar.space-parents` and, when you fold it, `sidebar.width` and `sidebar.collapsed`,
+and reads `pane-heads` and `mod-icons`. The projects of the upstream mod (`better-sidebar.projects`)
+are read as a fallback and never written. Local storage (the stamps of when each tab and agent
+changed, which machines are folded) starts fresh.
 
 The spirit is the status mark of each session (a tab or an agent, never of a space: a space row
 carries none), imported from `views/creature.js`, which `inv herdr.reload-mod` copies from

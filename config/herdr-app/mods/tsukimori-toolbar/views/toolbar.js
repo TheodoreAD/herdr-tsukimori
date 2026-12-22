@@ -1,6 +1,6 @@
-// The bar: the + for a new tab, then (to the right) the panel buttons, the ⋮, and the window's own buttons
-// where the layout has to draw them. Every decision it makes is in core/ and flows/; this draws the result
-// and turns the pointer's events into the calls those need.
+// The bar: the + for a new tab, the "Go to" field in the middle, then (to the right) the panel buttons,
+// the ⋮, and the window's own buttons where the layout has to draw them. Every decision it makes is in
+// core/ and flows/; this draws the result and turns the pointer's events into the calls those need.
 //
 // Dragging a button follows core/drag.js: a press only becomes a drag after it has lasted and moved, the
 // button keeps its place while a copy follows the pointer, a line shows the gap it would land in, and
@@ -14,6 +14,7 @@ import { aim, CLICK_GUARD_MS, dropOf, moveDrag, pressButton, previewLeft, previe
 import { isPanelShown } from "../core/layout-tree.js";
 import { menuAnchor, menuHeight } from "../core/overflow.js";
 import { parseRememberPanels } from "../core/panel-memory.js";
+import { SEARCH_LABEL, searchText } from "../core/search.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { runButton, runCommand } from "../flows/actions.js";
 import { hideButton, placeButton } from "../flows/arrange.js";
@@ -270,6 +271,7 @@ export class ToolbarView {
         }),
       )
       .child(div().flex_1().min_w(0))
+      .when(model.search.kind !== "none", (el) => el.child(this.search(model, t)).child(div().flex_1().min_w(0)))
       .child(this.toolbar(model, t, drag))
       .children(
         model.controls.map((control) =>
@@ -284,6 +286,52 @@ export class ToolbarView {
       );
     if (drag) root.child(this.preview(drag, t, zoom));
     return root;
+  }
+
+  /**
+   * The field in the middle, or where there is no room for it, its icon. It opens the picker.
+   * @param {import("../flows/toolbar-model.js").ToolbarModel} model
+   * @param {import("../flows/host-type.js").Theme} t
+   * @returns {Element}
+   */
+  search(model, t) {
+    const label = model.shortcut === null ? SEARCH_LABEL : `${SEARCH_LABEL} (${model.shortcut})`;
+    const open = () => {
+      if (!this.clickIsStale()) runCommand(this.host, "Go to", "mod.open", { name: "picker" });
+    };
+    if (model.search.kind !== "field") {
+      return squareButton({ id: "search", content: icon("search", 14), label, theme: t, onClick: open });
+    }
+    return h_flex()
+      .id("search")
+      .w(model.search.width)
+      .h(BUTTON_HEIGHT)
+      .min_w(0)
+      .px(9)
+      .gap(8)
+      .items_center()
+      .rounded(7)
+      .bg(t.hover)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .accessibility_label(label)
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+      .on_click((_event, cx) => {
+        cx.stop_propagation();
+        open();
+      })
+      .child(icon("search", 13))
+      .child(div().flex_1().min_w(0).truncate().child(searchText(model.search.width)))
+      .when(model.shortcut !== null, (el) =>
+        el.child(
+          div()
+            .id("search-shortcut")
+            .flex_none()
+            .text_size(11)
+            .child(model.shortcut ?? ""),
+        ),
+      );
   }
 
   /**

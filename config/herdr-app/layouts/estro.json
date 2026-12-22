@@ -11,13 +11,16 @@
       "type": "column",
       "children": [
         {
-          "id": "brand",
+          "id": "sidebar-top",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome"
+            "mod": "tsukimori-sidebar",
+            "props": {
+              "view": "top"
+            }
           },
           "size": {
-            "px": 46
+            "px": 42
           },
           "window_drag": true
         },

@@ -419,3 +419,42 @@ test("a menu row for a button the layout no longer has is not drawn", async (t) 
     ["menu-session"],
   );
 });
+
+// ---- the search field
+
+/** @param {import("./support/view-world.js").Node | undefined} node */
+const width = (node) => called(node, "w")[0];
+
+test("the field stands in the middle, as wide as the room allows, and opens the picker", async (t) => {
+  const { fake, render, resize, world } = await toolbar(t);
+  fake.world.keys = [{ section: "global", keys: "ctrl-shift-k", action: "mod.open:picker" }];
+  const wide = idsOf(render());
+  assert.ok(wide.indexOf("new-tab") < wide.indexOf("search") && wide.indexOf("search") < wide.indexOf("button-files"));
+  assert.equal(width(byId(render(), "search")), 420);
+  assert.equal(textOf(byId(render(), "search-shortcut") ?? ""), "Ctrl ⇧ K");
+  fire(byId(render(), "search"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.calls, [{ name: "mod.open", args: { name: "picker" } }]);
+  assert.ok(resize(800).kids.length > 0);
+  const narrower = Number(width(byId(render(), "search")));
+  assert.ok(narrower >= 200 && narrower < 420, String(narrower));
+});
+
+test("with little room the field is an icon, then nothing, and no panel button leaves the bar for it", async (t) => {
+  const { resize } = await toolbar(t);
+  const seen = new Set();
+  for (let barWidth = 1200; barWidth >= 400; barWidth -= 5) {
+    const tree = resize(barWidth);
+    const search = byId(tree, "search");
+    const kind = search === undefined ? "none" : width(search) === undefined ? "icon" : "field";
+    seen.add(kind);
+    if (buttonIds(tree).length < BUTTONS.length) assert.notEqual(kind, "field", String(barWidth));
+    if (kind === "field") assert.deepEqual(buttonIds(tree), BUTTONS);
+  }
+  assert.deepEqual([...seen], ["field", "icon", "none"]);
+});
+
+test("with no key bound the field names none", async (t) => {
+  const { render } = await toolbar(t);
+  assert.equal(byId(render(), "search-shortcut"), undefined);
+});
+

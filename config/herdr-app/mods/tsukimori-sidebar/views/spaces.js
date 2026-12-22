@@ -2,6 +2,10 @@
 // PR; worktrees under their main space; projects and other machines as headings. Everything it decides
 // is in core/ and flows/; this draws the model and turns the pointer's events into the calls those need.
 //
+// Projects are managed on their headings: under the pointer a heading offers a pencil, which turns it into
+// a name field (views/name-field.js), and a bin, which asks in place and removes at a second click. Main
+// has neither. A new project's field opens at the top of the list when the sidebar's menu asks for one.
+//
 // Dragging a space: a press on a main space, a release over another row moves the group (the space and its
 // worktrees) to that row's place and, when the row is in another project, into that project; a release on
 // a project heading moves it there. Nothing changes until the release, and a release anywhere else is a
@@ -10,8 +14,11 @@
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { TONE_COLOURS } from "../core/pr-status.js";
+import { DEFAULT_PROJECT } from "../core/projects.js";
 import { FIRST_LOOK, stepReveal } from "../core/reveal.js";
 import { groupOrder } from "../core/worktrees.js";
+import { NEW_PROJECT_KEY } from "../flows/keys.js";
+import { NameField } from "./name-field.js";
 import { insideCount } from "./questions.js";
 import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT } from "./ui.js";
 
@@ -28,10 +35,15 @@ import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT
  * @property {(row: SpaceRow) => Element[]} under the rows beneath a space (its tabs and agents), none in a list of spaces alone
  * @property {Element[]} above rows drawn above every space (the pinned agents)
  * @property {(rows: readonly SpaceRow[]) => number} inside how many questions a fold over these spaces hides
+ * @property {Context} cx the draw's own context
  */
 
 /** How long the copy button shows that it copied. */
 const COPIED_MS = 1500;
+/** How long a bin waits for its second click. */
+export const CONFIRM_MS = 3000;
+/** How old a request for a new project may be and still open the field: an older one is from before. */
+const ASKED_MS = 5000;
 
 export class SpacesPanel {
   /**
@@ -50,6 +62,61 @@ export class SpacesPanel {
     this.dragging = null;
     /** Whether the PR notice's command was copied a moment ago. */
     this.copied = false;
+    /** @type {string | null} the project whose heading the pointer is on, which offers its tools */
+    this.hoveredProject = null;
+    /** @type {{ id: string, at: number } | null} the project whose bin was clicked once, and when */
+    this.removing = null;
+    /** @type {unknown} the last request for a new project that was seen */
+    this.asked = null;
+    /** @type {{ project: string } | "field" | null} what the next draw scrolls to */
+    this.jumpTo = null;
+    this.name = new NameField(sidebar, (project) => {
+      this.jumpTo = { project };
+    });
+  }
+
+  // ---- managing projects
+
+  /**
+   * The sidebar's menu is another copy of the mod, so it asks by a shared value: the time it was asked.
+   * @param {Context} cx
+   */
+  noticeRequest(cx) {
+    const asked = this.host.shared(NEW_PROJECT_KEY);
+    if (typeof asked !== "number" || asked === this.asked) return;
+    this.asked = asked;
+    if (this.host.now() - asked > ASKED_MS) return;
+    this.jumpTo = "field";
+    this.name.open(null, "", cx);
+  }
+
+  /**
+   * @param {string} project
+   * @returns {boolean} whether its bin is waiting for the second click
+   */
+  confirming(project) {
+    return this.removing?.id === project && this.host.now() - this.removing.at < CONFIRM_MS;
+  }
+
+  /**
+   * A click on a heading's bin: the first asks, a second one in time removes.
+   * @param {string} project
+   * @param {Context} cx
+   */
+  bin(project, cx) {
+    if (this.confirming(project)) {
+      this.removing = null;
+      this.sidebar.removeProject(project);
+    } else {
+      const asked = { id: project, at: this.host.now() };
+      this.removing = asked;
+      cx.timer.after(CONFIRM_MS, (later) => {
+        if (this.removing !== asked) return;
+        this.removing = null;
+        later.notify();
+      });
+    }
+    cx.notify();
   }
 
   // ---- the pointer
@@ -319,6 +386,9 @@ export class SpacesPanel {
    * @returns {Element}
    */
   projectHeader(project, folded, count, t, questions) {
+    if (this.name.editing?.id === project.id) return this.name.render(t);
+    const confirming = this.confirming(project.id);
+    const tools = project.id !== DEFAULT_PROJECT.id && (confirming || this.hoveredProject === project.id);
     return h_flex()
       .id(`project-${project.id}`)
       .h(ROW_HEIGHT)
@@ -328,16 +398,83 @@ export class SpacesPanel {
       .rounded(6)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
+      .on_hover((over, cx) => {
+        if (!over && this.hoveredProject !== project.id) return;
+        this.hoveredProject = over ? project.id : null;
+        cx.notify();
+      })
       .on_mouse_up("left", (_event, cx) => this.dropOnProject(project.id, cx))
       .on_click((_event, cx) => {
         this.sidebar.toggleProject(project.id);
         cx.notify();
       })
       .child(icon(folded ? "chevron-right" : "chevron-down", 12).text_color(t.dim))
-      .child(groupLabel(project.name.toUpperCase(), t))
-      .child(badge(count, t))
-      .when(questions > 0, (el) => el.child(insideCount(`project-${project.id}`, questions, t)))
-      .child(div().flex_1().h(1).bg(t.border));
+      .when(!confirming, (el) =>
+        el
+          .child(groupLabel(project.name.toUpperCase(), t))
+          .child(badge(count, t))
+          .when(questions > 0, (inner) => inner.child(insideCount(`project-${project.id}`, questions, t)))
+          .child(div().flex_1().h(1).bg(t.border)),
+      )
+      .when(confirming, (el) =>
+        el.child(
+          div()
+            .id(`confirm-${project.id}`)
+            .flex_1()
+            .min_w(0)
+            .truncate()
+            .text_size(TEXT.label)
+            .text_color(t.blocked)
+            .child("Remove? Its spaces go to Main"),
+        ),
+      )
+      .when(tools && !confirming, (el) =>
+        el.child(
+          iconButton({
+            id: `rename-${project.id}`,
+            icon: "pencil",
+            label: "Rename",
+            theme: t,
+            size: 12,
+            onClick: (cx) => {
+              this.name.open(project.id, project.name, cx);
+              cx.notify();
+            },
+          }),
+        ),
+      )
+      .when(tools, (el) =>
+        el.child(
+          iconButton({
+            id: `remove-${project.id}`,
+            icon: "trash",
+            label: confirming ? "Click again to remove" : "Remove: its spaces go back to Main",
+            theme: t,
+            size: 12,
+            onClick: (cx) => this.bin(project.id, cx),
+          }),
+        ),
+      );
+  }
+
+  /**
+   * A project with no space yet says how to give it one, and takes a drop like its heading.
+   * @param {string} project
+   * @param {Theme} t
+   * @returns {Element}
+   */
+  emptyProject(project, t) {
+    return h_flex()
+      .id(`empty-${project}`)
+      .h(ROW_HEIGHT)
+      .pl(28)
+      .items_center()
+      .rounded(6)
+      .text_size(TEXT.label)
+      .text_color(t.dim)
+      .hover((s) => s.bg(t.hover))
+      .on_mouse_up("left", (_event, cx) => this.dropOnProject(project, cx))
+      .child("Drag a space here");
   }
 
   /**
@@ -396,13 +533,17 @@ export class SpacesPanel {
   /**
    * @param {SidebarModel} model
    * @param {DrawContext} draw
-   * @returns {{ items: Element[], at: Map<string, number> }} the list's children, and where each space's group is
+   * @returns {{ items: Element[], at: Map<string, number>, heads: Map<string, number> }} the list's children,
+   *   where each space's group is, and where each project's heading is
    */
   items(model, { t, under, above, inside }) {
     /** @type {Element[]} */
     const items = [...above];
     /** @type {Map<string, number>} */
     const at = new Map();
+    /** @type {Map<string, number>} */
+    const heads = new Map();
+    if (this.name.editing?.id === null) items.unshift(this.name.render(t));
     /** @param {SpaceRow} row */
     const block = (row) => {
       at.set(row.space.id, items.length);
@@ -438,8 +579,12 @@ export class SpacesPanel {
       if (group.machine === null && model.projects !== null) {
         for (const part of model.projects.groups) {
           const hidden = part.folded ? inside(part.rows) : 0;
+          heads.set(part.project.id, items.length);
           items.push(this.projectHeader(part.project, part.folded, part.rows.length, t, hidden));
-          if (!part.folded) for (const row of part.rows) block(row);
+          if (part.folded) continue;
+          for (const row of part.rows) block(row);
+          if (part.rows.length === 0 && part.project.id !== DEFAULT_PROJECT.id)
+            items.push(this.emptyProject(part.project.id, t));
         }
       } else for (const row of group.rows) block(row);
       if (group.placeholder === "loading") items.push(this.note(`loading-${group.machine}`, "Loading…", t, true));
@@ -461,7 +606,7 @@ export class SpacesPanel {
         );
       }
     }
-    return { items, at };
+    return { items, at, heads };
   }
 
   /**
@@ -470,7 +615,8 @@ export class SpacesPanel {
    * @returns {Element}
    */
   render(model, draw) {
-    const { items, at } = this.items(model, draw);
+    this.noticeRequest(draw.cx);
+    const { items, at, heads } = this.items(model, draw);
     const shown = this.host.spaces().find((space) => space.active)?.id ?? null;
     const step = stepReveal(this.reveal, {
       shown,
@@ -480,6 +626,12 @@ export class SpacesPanel {
     });
     this.reveal = step.state;
     if (step.scrollTo !== null) this.scroll.scroll_to_item(step.scrollTo);
+    // After the shown space, so that what was just asked for or made is what ends up in view.
+    const jump = this.jumpTo === "field" ? 0 : this.jumpTo === null ? undefined : heads.get(this.jumpTo.project);
+    if (jump !== undefined) {
+      this.scroll.scroll_to_item(jump);
+      this.jumpTo = null;
+    }
     return v_flex()
       .id("spaces-list")
       .flex_1()

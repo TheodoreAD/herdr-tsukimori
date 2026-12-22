@@ -36,14 +36,6 @@ import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark
 /** @import { createSidebar } from "../flows/sidebar.js" */
 /** @import { Puff } from "./puff.js" */
 
-/** What each way of gathering agents is called, in the order the sort buttons show them. */
-const SORT_LABELS = /** @type {const} */ ({
-  priority: "By priority",
-  space: "By space",
-  "main-space": "By main space",
-  project: "Grouped by project",
-});
-
 export class AgentsPanel {
   /**
    * @param {Host} host
@@ -506,32 +498,5 @@ export class AgentsPanel {
       items.push(div().px(10).py(8).text_size(TEXT.label).text_color(t.dim).child("No agents are running."));
     }
     return v_flex().id("agents-list").flex_1().min_h(0).px(4).gap(1).overflow_y_scroll().children(items);
-  }
-
-  /**
-   * @param {Theme} t
-   * @param {string} current
-   * @returns {Element[]} the sort buttons, one per way of gathering agents
-   */
-  sortButtons(t, current) {
-    return Object.entries(SORT_LABELS).map(([id, label]) =>
-      h_flex()
-        .id(`agents-sort-${id}`)
-        .h(22)
-        .px(7)
-        .items_center()
-        .rounded(5)
-        .cursor_pointer()
-        .text_size(TEXT.caption)
-        .text_color(current === id ? t.foreground : t.dim)
-        .when(current === id, (el) => el.bg(t.selected))
-        .when(current !== id, (el) => el.hover((s) => s.bg(t.hover)))
-        .tooltip(label)
-        .on_click((_event, /** @type {Context} */ cx) => {
-          this.sidebar.setAgentsSort(id);
-          cx.notify();
-        })
-        .child(label.replace("By ", "").replace("Grouped by ", "")),
-    );
   }
 }

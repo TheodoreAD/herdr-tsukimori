@@ -1,4 +1,4 @@
-// Finding a node in the shown layout's tree: the panel the toggle button hides and shows.
+// Finding things in the shown layout's tree: a node by its id, and whether a mod's view is placed in it.
 
 import { isRecord } from "./json.js";
 
@@ -34,4 +34,17 @@ export function pixelSize(root, id) {
     if (found !== undefined) return found;
   }
   return undefined;
+}
+
+/**
+ * @param {unknown} root the layout tree
+ * @param {string} mod
+ * @param {string} view
+ * @returns {boolean} whether a block that is not hidden shows that view of the mod
+ */
+export function hasView(root, mod, view) {
+  if (!isRecord(root) || root.hidden === true) return false;
+  const { content } = root;
+  if (isRecord(content) && content.mod === mod && isRecord(content.props) && content.props.view === view) return true;
+  return Array.isArray(root.children) && root.children.some((child) => hasView(child, mod, view));
 }

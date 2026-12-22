@@ -50,11 +50,12 @@ const SECTION = /** @type {Readonly<Record<number, string>>} */ ({
 });
 const SECTION_STATUS = /** @type {Readonly<Record<number, Status>>} */ ({ 4: "blocked", 3: "done", 2: "working" });
 
+/** The ways the agents are arranged, as the menu says them. */
 export const AGENT_SORTS = /** @type {const} */ ([
-  { id: "priority", label: "Priority", icon: "clock" },
-  { id: "space", label: "Grouped by space", icon: "layers" },
-  { id: "main-space", label: "Grouped by main space", icon: "git-branch" },
-  { id: "project", label: "Grouped by project", icon: "folder" },
+  { id: "priority", label: "Who needs you first" },
+  { id: "space", label: "By space" },
+  { id: "main-space", label: "By space, worktrees together" },
+  { id: "project", label: "By project" },
 ]);
 
 /**
@@ -206,6 +207,17 @@ function nestedAddresses(children, agents) {
 }
 
 /**
+ * A kept sub-agent (one with a pane) is in agents() too: where a tree shows it, it gets no row, unless pinned.
+ * @param {ReadonlyMap<string, TerminalFacts[]>} children
+ * @param {readonly AgentFacts[]} agents
+ * @returns {AgentFacts[]} the agents that have a row of their own, which the Agents tab counts
+ */
+export function listedAgents(children, agents) {
+  const nested = nestedAddresses(children, agents);
+  return agents.filter((agent) => agent.pinned || !nested.has(agent.address));
+}
+
+/**
  * How much a session needs the person: its own state, the most urgent of its sub-agents', and a question
  * that holds up work, which ranks as a blocked agent does.
  * @param {string} status
@@ -224,9 +236,7 @@ export function urgencyOf(status, subStatuses, asks) {
 export function buildAgentsView(input) {
   const { agents, children, spaces, panes, sort, changes, parents, projects, asking = new Set() } = input;
   const listed = new Map(agents.map((agent) => [agent.address, agent.status]));
-  const nested = nestedAddresses(children, agents);
-  // A kept sub-agent (one with a pane) is in agents() too: where a tree shows it, it gets no row, unless pinned.
-  const shown = agents.filter((agent) => agent.pinned || !nested.has(agent.address));
+  const shown = listedAgents(children, agents);
   const byPriority = sort === "priority";
   const urgency = new Map(
     shown.map((agent) => {

@@ -60,13 +60,13 @@
           "properties": {
             "spaces": {
               "title": "Spaces: where the order starts",
-              "description": "The choice made in the list's own buttons wins over this once it has been made.",
+              "description": "The choice made in the sidebar's menu wins over this once it has been made.",
               "enum": ["manual", "recent"],
               "default": "manual"
             },
             "agents": {
               "title": "Agents: where the grouping starts",
-              "description": "The choice made in the list's own buttons wins over this once it has been made.",
+              "description": "The choice made in the sidebar's menu wins over this once it has been made.",
               "enum": ["priority", "space", "main-space", "project"],
               "default": "priority"
             }

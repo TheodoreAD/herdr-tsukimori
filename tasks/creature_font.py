@@ -19,7 +19,7 @@ from itertools import cycle
 # Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
 # font takes the next number, here, in its file's name and in the two modules that draw with it, and
 # shows without a restart.
-FAMILY = "Tsukimori Spirits 4"
+FAMILY = "Tsukimori Spirits 5"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the

@@ -11,6 +11,11 @@ comments of `flows/` and `core/`. This is what neither says.
   left to the status line: context, cache, cost, limits, model, branch and dirty count stay in
   Claude Code's status line, which follows the user to every terminal and IDE. A per-session numbers
   card was offered and dropped for that reason.
+- **Every fact has one place, since 2026-12-23.** The user wanted the statuses on the bottom bar,
+  "traditionally the status bar", for one place to look at: how the focused session stands and how
+  much is left are the status bar's, what the session did is the panel's. The bar replaced
+  `workspace-status`. It is a view of this mod, so that the pills, the readers and git's answer
+  exist once, and it reads no transcript, because it is on screen all the time.
 - **It is cross-platform**: one JavaScript data layer, with the per-OS commands (stat, a ranged
   read, a listing, the process table) in `shared/os-commands.js` and an answer to each of them for
   Linux, macOS and Windows, and nothing Windows-only without an equivalent.

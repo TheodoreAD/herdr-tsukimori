@@ -7,6 +7,10 @@
 // (flows/service.js over host.js, with the pure parts in core/), so it needs no Python, no uv, no hook
 // and nothing installed in Claude Code.
 //
+// The same mod is the status bar across the bottom of a layout, as the block with `"props": { "view":
+// "status" }` (views/status-bar.js). Where the layout has it, the panel's header leaves out what the bar
+// shows; the panel's `header` prop, "short" or "whole", overrides that.
+//
 // Follows the focused terminal: it looks up the terminal's shell pid and asks the service for the
 // session running under it. A terminal on another machine is not supported yet.
 //
@@ -15,9 +19,11 @@
 
 import { v_flex } from "gpui-base";
 import { View } from "gpui-kit";
-import { checking, focused, nextCommand, openOverlay, props, terminals, theme, window } from "herdr";
+import { checking, focused, layout, nextCommand, openOverlay, props, terminals, theme, window } from "herdr";
+import { hasView } from "./core/layout-tree.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
+import { StatusBar } from "./views/status-bar.js";
 import { timelineView } from "./views/timeline.js";
 import { answer, errorText, panel } from "./views/ui.js";
 
@@ -42,6 +48,9 @@ export default class SessionPanel extends View {
     /** @type {import("./views/call-window.js").CallWin | null} */
     this.window = props()?.call ? openCallWindow(props(), cx) : null;
     if (this.window) return;
+    /** @type {StatusBar | null} */
+    this.bar = props()?.view === "status" ? new StatusBar(cx) : null;
+    if (this.bar) return;
     /** @type {import("./views/types.js").SessionData | null} */
     this.data = null; // the timeline for the focused terminal
     this.message = "Focus a terminal that runs Claude Code.";
@@ -363,10 +372,18 @@ export default class SessionPanel extends View {
     });
   }
 
+  /** @returns {boolean} whether the header shows how the session stands, which is the status bar's to show */
+  standingShown() {
+    const header = props()?.header;
+    if (header === "short" || header === "whole") return header === "whole";
+    return !hasView(layout(), "session-panel", "status");
+  }
+
   /** @param {Cx} _cx */
   render(_cx) {
     const t = theme();
     if (this.window) return callWindowView(this.window, t);
+    if (this.bar) return this.bar.render();
     return v_flex()
       .id("session-panel")
       .size_full()

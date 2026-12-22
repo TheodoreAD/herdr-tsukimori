@@ -5,12 +5,14 @@
 import { callFlow } from "./calls.js";
 import { logRead, SLOW_LOG_MS, watchRead } from "./read-watch.js";
 import { sessionFlow } from "./sessions.js";
+import { statusFlow } from "./status-bar.js";
 import { createStore } from "./store.js";
 import { abandonLoads } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */
 /** @import { SessionRequest } from "./sessions.js" */
+/** @import { Status, StatusRequest } from "./status-bar.js" */
 
 /**
  * @param {unknown} error
@@ -60,7 +62,21 @@ export function createPanelService(host, options = {}) {
       const read = reading;
       reading = null;
       abandonLoads(store);
+      store.memo.clear(); // one of the answers being made may be what never comes
       if (read !== null) await logRead(host, read.line("lost"));
+    },
+
+    /**
+     * What the status bar shows of the focused terminal and the account. No transcript is read.
+     * @param {StatusRequest} request
+     * @returns {Promise<Status | { error: string }>}
+     */
+    async status(request) {
+      try {
+        return await statusFlow(host, store, request);
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
     },
 
     /**

@@ -546,6 +546,16 @@ test("a fresh request for a new project opens a field at the top of the list, an
   assert.equal(byId(render(), "project-name"), undefined, "and the same request does not open it again");
 });
 
+test("a new project asked for during a rename starts with an empty field", async (t) => {
+  const { render, fake, world, field, hover } = await withProject(t);
+  hover("p");
+  fire(byId(render(), "rename-p"), "on_click", {}, world.cx);
+  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now);
+  render();
+  for (const timer of world.later) timer.body(world.cx);
+  assert.equal(field().value(), "");
+});
+
 // ---- the other parts
 
 test("the footer has Settings and Add machine, and a dot while an update waits", async (t) => {

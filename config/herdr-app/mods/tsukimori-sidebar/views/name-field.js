@@ -38,9 +38,11 @@ export class NameField {
   open(id, name, cx) {
     this.editing = { id };
     this.problem = "";
-    // A new one is opened while the list is drawn, where the field's text is left alone: closing emptied it.
+    // A new one is opened while the list is drawn, where the field's text is left alone until the timer.
     if (id !== null) this.input.set_value(name);
     cx.timer.after(FOCUS_MS, (later) => {
+      // A rename that was open left its name in the field.
+      if (id === null) this.input.set_value(name);
       this.input.focus();
       later.notify();
     });

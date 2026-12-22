@@ -1,9 +1,8 @@
 # The Herdr session panel: why it is shaped this way
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the focused terminal's Claude Code session
-as a prompt timeline, and the plans of its repo. What it does is in
-[docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
-what neither says.
+as a prompt timeline. What it does is in [docs/herdr.md](../docs/herdr.md); what it reads is in the
+comments of `flows/` and `core/`. This is what neither says.
 
 ## Constraints it was built to
 
@@ -16,8 +15,7 @@ what neither says.
   read, a listing, the process table) in `shared/os-commands.js` and an answer to each of them for
   Linux, macOS and Windows, and nothing Windows-only without an equivalent.
 - **It needs no hook, no Python, no `uv` and nothing installed in Claude Code.** The mod reads
-  Claude Code's files itself; Claude Code does not know the panel exists. Only the Plans tab runs
-  another program, plan-conveyor's `plans.py`, and is absent without it and a Python.
+  Claude Code's files itself; Claude Code does not know the panel exists.
 
 ## Built here rather than adopting herdr-over9k
 
@@ -141,6 +139,10 @@ spirit passed there while the sidebar's creatures never changed.
   and moves in whole percents.
 - A long reply is cut short in place. A box of its own with a scrollbar was passed over: a scroller
   inside the panel's scroller.
-- Only the focused terminal's repo, repo and store plans, unscoped ideas left out.
+- **No tabs, since 2026-12-22.** The timeline is the session view. The plans were a second tab and
+  are a panel of their own (`mods/plans-panel/`), because they belong to the space's folder and not
+  to a session. It lists the plans of that repo and of the store, and leaves unscoped ideas out.
+- **The panel is called Session.** That word is the `title` in its `mod.json`, and the toolbar's
+  button takes it from there, so another name is one edit.
 - No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.

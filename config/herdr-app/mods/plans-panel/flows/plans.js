@@ -11,23 +11,21 @@ import {
   finishedEntries,
   finishedPlans,
   HEAD_BYTES,
-  PLAN_BYTES,
   planEntry,
   RETIRED_SECONDS,
   retiredKey,
   retiredPlan,
+  truthy,
 } from "../core/plans.js";
-import { truthy } from "../core/python.js";
 import { HostError, ModError } from "../shared/errors.js";
 import { git } from "../shared/git.js";
 import { isRecord } from "../shared/json.js";
 import { baseName } from "../shared/text.js";
-import { remembered } from "./store.js";
 
-/** @import { Json } from "../core/types.js" */
-/** @import { PlanInfo } from "../core/plans.js" */
+/** @import { Json, PlanInfo } from "../core/plans.js" */
 /** @import { Host } from "./host-type.js" */
-/** @import { Store } from "./store.js" */
+
+/** @typedef {Map<string, { at: number, plans: Json[] }>} Retired the retired plans last read, by folder, and when */
 
 /** plans.py could not say which plans a folder has. */
 export class PlansError extends ModError {}
@@ -49,26 +47,8 @@ function pythons(platform) {
  * @param {Host} host
  * @returns {string}
  */
-export function plansScript(host) {
+function plansScript(host) {
   return `${host.home}/${SKILL}`;
-}
-
-/**
- * Whether the Plans tab can work here: plan-conveyor's script is installed and a Python can run it.
- * @param {Host} host
- * @returns {Promise<boolean>}
- */
-export async function plansAvailable(host) {
-  if (!(await host.exists(plansScript(host)))) return false;
-  for (const [command = "", ...leading] of pythons(host.platform)) {
-    try {
-      const done = await host.run(command, [...leading, "--version"], { timeout: 10_000 });
-      if (!NOT_FOUND.has(done.code)) return true;
-    } catch (error) {
-      if (!(error instanceof HostError)) throw error;
-    }
-  }
-  return false;
 }
 
 /**
@@ -142,49 +122,34 @@ async function timesOf(host, paths) {
 }
 
 /**
- * The text of a plan file up to the size a plan is read to, or nothing when it cannot be read.
- * @param {Host} host
- * @param {string} path
- * @returns {Promise<string | null>}
- */
-async function readPlan(host, path) {
-  const text = await host.readText(path);
-  if (text !== null) return text;
-  try {
-    return await host.readFrom(path, 0, PLAN_BYTES); // longer than a text file may be, or not there
-  } catch (error) {
-    if (!(error instanceof HostError)) throw error;
-    return null;
-  }
-}
-
-/**
  * The plans this repo retired last, read out of git history and remembered for a minute.
  * @param {Host} host
- * @param {Store} store
+ * @param {Retired} known
  * @param {string} cwd
  * @returns {Promise<Json[]>}
  */
-async function retiredPlans(host, store, cwd) {
+async function retiredPlans(host, known, cwd) {
   const offset = (/** @type {number} */ instant) => host.utcOffsetMinutes(instant);
-  return remembered(store, host.now(), `retired:${cwd}`, RETIRED_SECONDS * 1000, async () => {
-    let entries;
-    try {
-      entries = await askPlansPy(host, "archive", "--path", cwd, "--limit", String(FINISHED_SHOWN));
-    } catch (error) {
-      if (error instanceof PlansError) return [];
-      throw error;
-    }
-    const gone = finishedEntries(entries);
-    const times = await timesOf(host, gone.map(retiredKey));
-    /** @type {Json[]} */
-    const plans = [];
-    for (const entry of gone) {
-      const shown = await git(host, String(entry.root), "show", `${String(entry.sha)}^:${String(entry.path)}`);
-      plans.push(retiredPlan(entry, { times, shown }, offset));
-    }
-    return plans;
-  });
+  const now = host.now();
+  const kept = known.get(cwd);
+  if (kept !== undefined && now - kept.at < RETIRED_SECONDS * 1000) return kept.plans;
+  /** @type {Json[]} */
+  let entries;
+  try {
+    entries = finishedEntries(await askPlansPy(host, "archive", "--path", cwd, "--limit", String(FINISHED_SHOWN)));
+  } catch (error) {
+    if (!(error instanceof PlansError)) throw error;
+    entries = [];
+  }
+  const times = await timesOf(host, entries.map(retiredKey));
+  /** @type {Json[]} */
+  const plans = [];
+  for (const entry of entries) {
+    const shown = await git(host, String(entry.root), "show", `${String(entry.sha)}^:${String(entry.path)}`);
+    plans.push(retiredPlan(entry, { times, shown }, offset));
+  }
+  known.set(cwd, { at: now, plans });
+  return plans;
 }
 
 /**
@@ -204,7 +169,7 @@ async function readPlans(host, listed, others) {
     const path = String(row.path);
     const wantsQuestions = listed.includes(row);
     if (!wantsQuestions && truthy(row.title)) continue;
-    const text = await readPlan(host, path);
+    const text = await host.readText(path);
     if (text === null) continue;
     if (wantsQuestions) texts[path] = text;
     if (!truthy(row.title)) heads[path] = text.slice(0, HEAD_BYTES);
@@ -215,16 +180,16 @@ async function readPlans(host, listed, others) {
 /**
  * The open plans of the repo `cwd` is in, and the plans finished last.
  * @param {Host} host
- * @param {Store} store
+ * @param {Retired} known what was read before, which this adds to
  * @param {{ cwd: string, limit?: number }} request
  * @returns {Promise<Json>} what the panel draws, or `{ error }`
  */
-export async function plansFlow(host, store, request) {
+export async function plansFlow(host, known, request) {
   const { cwd, limit = 8 } = request;
   const offset = (/** @type {number} */ instant) => host.utcOffsetMinutes(instant);
   try {
     const rows = await askPlansPy(host, "list", "--all", "--limit", "0", "--scope", "repo", "--path", cwd);
-    const retired = await retiredPlans(host, store, cwd);
+    const retired = await retiredPlans(host, known, cwd);
     const inRepo = rows.filter((row) => typeof row.path === "string" && row.where !== "unscoped");
     const times = await timesOf(
       host,

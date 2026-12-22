@@ -54,6 +54,8 @@ export const agents = () => [{ address: "t1", status: s().status, title: "agent"
 export const terminals = () => [{ address: "t1", pid: 1 }];
 export const focused = () => ({ terminal: "t1", cwd: s().cwd, agent: "t1" });
 export const window = () => ({ visible: true });
+export const spaces = () => [{ id: "s1", folder: s().cwd, machine: s().machine, active: true, tabs: [{ id: "tab1" }] }];
+export const panes = () => [{ tab: "tab1", cwd: s().cwd }];
 export const checking = () => false;
 export const props = () => s().props;
 export const appHome = () => s().home;
@@ -66,9 +68,3 @@ export const setShared = (key, value) => {
 };
 // A mod waits here for its next command; the harness's `command` step answers.
 export const nextCommand = () => new Promise((resolve) => host.commands.push(resolve));
-
-// The panel starts one program of its own sake, `hc send`, and nothing here runs it. What it reads of the
-// machine comes through its host.js, which the harness swaps (tests/herdr_panel/session-host.mjs).
-export async function exec() {
-  return { code: 0, stdout: "", stderr: "" };
-}

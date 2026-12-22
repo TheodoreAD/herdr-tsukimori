@@ -35,7 +35,6 @@ export function createHost() {
     platform,
     home: home().replaceAll("\\", "/"),
     now: () => Date.now(),
-    utcOffsetMinutes: (instant) => -new Date(instant).getTimezoneOffset(),
     // Any host call ends the slice of script time, and this one costs next to nothing.
     pause: async () => {
       await exists(cacheFolder);

@@ -13,6 +13,7 @@ body:
       label: Which mod
       options:
         - session-panel
+        - plans-panel
         - herdr-sessions
         - tsukimori-sidebar
         - tsukimori-toolbar

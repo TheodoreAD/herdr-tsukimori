@@ -1,7 +1,7 @@
 # The Herdr mods and layout
 
 [Herdr](https://herdr.dev/) runs terminals and coding agents that keep running when its window
-closes. This repository holds five mods for its desktop app, two colour themes, and a layout called
+closes. This repository holds six mods for its desktop app, two colour themes, and a layout called
 Estro that uses them. This page says what each mod does and touches, how to install one and remove
 it again, and then how each works.
 
@@ -19,16 +19,26 @@ code stands. None of them has a server or counts how it is used.
 A timeline of the Claude Code session in the focused terminal: each prompt with its reply, commands,
 edits, subagents, cost and time. [How it works](#session-panel-1).
 
-- **Runs**: `hc file read`; `git` to read status, history and old versions of plans;
-  `node --version`, `rustc --version` or `go version` where the project has their file; the system's
-  own shell (Windows PowerShell 5.1, or `sh`) to list processes and read very large files; and, only
-  when the `plan-conveyor` skill is installed, its `plans.py` with your Python.
+- **Runs**: `hc file read`; `git` to read status and history; `node --version`, `rustc --version` or
+  `go version` where the project has their file; and the system's own shell (Windows PowerShell 5.1,
+  or `sh`) to list processes and read very large files.
 - **Reads**: Claude Code's session records and transcripts under `~/.claude/`, so everything you and
   the agent wrote; `~/.cache/claude-status/`; the project's `.venv/pyvenv.cfg`; the process list, of
   whose command lines it keeps only the id after `claude attach`.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
-  clipboard when you press a copy button. The **Start** button of a plan types one line into an
-  agent.
+  clipboard when you press a copy button.
+- **Sends**: nothing.
+
+### plans-panel
+
+The open plans of the repo you are in, as the
+[`plan-conveyor`](https://github.com/TheodoreAD/agent-skills) skill keeps them, with their open
+questions. It needs that skill and a Python. [How it works](#plans-panel-1).
+
+- **Runs**: the skill's `plans.py`, with your Python; `git` to read the history and old versions of
+  plans; and, when you press **Start** on a plan, `hc send`, which types one line into an agent.
+- **Reads**: the plan files the skill lists, in the repo and in its plans store.
+- **Writes**: nothing.
 - **Sends**: nothing.
 
 ### herdr-sessions
@@ -110,7 +120,8 @@ Herdr loads a font only when it starts.
 
 ### Put it on screen
 
-- **session-panel** works in any layout: run **Session timeline** from the command palette.
+- **session-panel** and **plans-panel** work in any layout: run **Session timeline** or **Plans of
+  this space** from the command palette.
 - **The other four need a place in a layout**, and do nothing until they have one: herdr-sessions
   saves only while it is on screen. Herdr replaces its own layouts at every start, so make a copy
   and edit that, with **Duplicate layout** in the command palette or:
@@ -148,7 +159,7 @@ Herdr loads a font only when it starts.
 
 Estro is [munza/herdr-mods](https://github.com/munza/herdr-mods)'s layout, changed: the sidebar on
 the left with the forest at its foot, the session in the middle, a panel on the right with Files,
-Changes, PRs, Issues and Session, and a status bar with herdr-sessions at its right. It is
+Changes, PRs, Issues, Plans and Session, and a status bar with herdr-sessions at its right. It is
 `config/herdr-app/layouts/estro.json`, and it also names mods of other authors (better-changes,
 better-files, branch-pr, issues), which are not in this repository.
 
@@ -271,8 +282,8 @@ off** from the palette; **Name sessions now** names them all at once.
 ## Session panel
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal. Its **Timeline** tab shows the terminal's Claude Code session, one card per
-prompt, newest first and the newest open.
+focused terminal. It shows the terminal's Claude Code session as a timeline, one card per prompt,
+newest first and the newest open.
 
 **Every number in these lines has one colour**, its unit or sign fainter, and token counts are whole
 (`2M`, `45k`); hover for the decimals. Colour is left to the glyphs, the model's name, git and the
@@ -355,20 +366,7 @@ launched.
 reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
 missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 more.
 
-Its **Plans** tab, there when the `plan-conveyor` skill is installed, lists the open plans of the
-repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
-first, then the eight most recently updated ideas, each with when it was created (its file name's
-date), when it was last updated and its open questions. Under them are the eight plans finished
-last, retired ones included. Times of day come from git, the first and last commit of the plan's
-file, and show only where they fall on the plan's own dates: a plan written before it was committed
-here shows its date alone. It asks plan-conveyor's `plans.py`, so that skill has to be installed.
-Click a plan that has open questions to read them. An in-progress plan's dot is solid green when no
-question is open, so it is ready to be worked on, and a hollow amber ring while it waits for your
-answers. Each plan has a **Start** button: it types one line into the focused agent, else the agent
-pane selected last, unless that agent is working or blocked. The line sends it to the skill's
-`clarify` guide (`plans.py guide clarify`), so the agent asks you the plan's open questions one at a
-time and records each answer as you give it. **Session timeline** in the command palette opens the
-panel as a dialog, which works in any layout.
+**Session timeline** in the command palette opens the panel as a dialog, which works in any layout.
 
 It needs no hook, nothing installed in Claude Code, and **no Python and no `uv`**: the mod reads
 `~/.claude/projects/<folder>/<session>.jsonl` itself, in JavaScript, and finds the terminal's
@@ -377,12 +375,37 @@ in Herdr's own data folder (`data/session-panel/`), written at most every 15 sec
 or a restart, reads only what was added; a transcript is read in pieces of at most a megabyte,
 whatever its size. It reads again no sooner than every five seconds, later (up to half a minute)
 while nothing changes, and not at all while the panel is hidden. A call's full command and output
-are read from the transcript only when its row is opened. The one thing it still starts besides
-`git` is plan-conveyor's own `plans.py` for the Plans tab, with `python3` (`python`, then `py -3`,
-on Windows): without the skill or a Python, the tab is not there. There is no terminal command for
-the panel.
+are read from the transcript only when its row is opened. There is no terminal command for the
+panel.
 
 A terminal on another machine is not supported yet.
+
+## Plans panel
+
+The **Plans** button in the Estro tab bar opens a panel (`config/herdr-app/mods/plans-panel/`) with
+the open plans of the repo you are in. **It follows the space, not the session**: the folder is the
+live one of the space's first terminal, so another tab or another agent of the space changes
+nothing. **Plans of this space** in the command palette opens it as a dialog, which works in any
+layout.
+
+It lists the plans of that repo and of the plans store: what is in progress, planned or blocked
+first, then the eight most recently updated ideas, each with when it was created (its file name's
+date), when it was last updated and its open questions. Under them are the eight plans finished
+last, retired ones included. Times of day come from git, the first and last commit of the plan's
+file, and show only where they fall on the plan's own dates: a plan written before it was committed
+here shows its date alone.
+
+- **Click a plan** that has open questions to read them.
+- **The dot** of an in-progress plan is solid green when no question is open, so it is ready to be
+  worked on, and a hollow amber ring while it waits for your answers.
+- **Start** types one line into the focused agent, else the agent of this space selected last,
+  unless that agent is working or blocked. The line sends it to the skill's `clarify` guide, so the
+  agent asks you the plan's open questions one at a time and records each answer.
+
+It asks plan-conveyor's own `plans.py`, with `python3` (`python`, then `py -3`, on Windows). Without
+the skill the button is not in the toolbar, which says once what would bring it back; without a
+Python the panel says so. It reads every twenty seconds, later (up to two minutes) while nothing
+changes, and not at all while it is hidden. A space on another machine is not supported yet.
 
 ## Projects in the sidebar
 
@@ -410,8 +433,9 @@ is in [herdr-keep-cut-add.md](../contributing/herdr-keep-cut-add.md).
 
 The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
 replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), a gap, the panel
-buttons (Files, Changes, PRs, Issues, Session), the **⋮**, and the window's own buttons where the
-layout has to draw them (minimise, maximise or restore, close; Windows and Linux with no title bar).
+buttons (Files, Changes, PRs, Issues, Plans, Session), the **⋮**, and the window's own buttons where
+the layout has to draw them (minimise, maximise or restore, close; Windows and Linux with no title
+bar).
 
 - **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
   move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the

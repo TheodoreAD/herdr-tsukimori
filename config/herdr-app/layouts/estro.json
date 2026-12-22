@@ -135,8 +135,22 @@
                       }
                     },
                     {
+                      "id": "plans",
+                      "icon": "mods/plans-panel/plans.svg",
+                      "group": "panels",
+                      "when": {
+                        "file": "~/.agents/skills/plan-conveyor/scripts/plans.py",
+                        "hint": "It lists plan-conveyor's plans. Install that skill, with `npx skills` or apm, to have it."
+                      },
+                      "action": {
+                        "type": "panel",
+                        "container": "panel",
+                        "stack": "panel-body",
+                        "target": "plans"
+                      }
+                    },
+                    {
                       "id": "session",
-                      "label": "Session",
                       "icon": "mods/session-panel/session.svg",
                       "group": "panels",
                       "action": {
@@ -236,6 +250,13 @@
                       "type": "block",
                       "content": {
                         "mod": "issues"
+                      }
+                    },
+                    {
+                      "id": "plans",
+                      "type": "block",
+                      "content": {
+                        "mod": "plans-panel"
                       }
                     },
                     {

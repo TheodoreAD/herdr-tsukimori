@@ -1,4 +1,4 @@
-// The Timeline tab: one card per prompt, newest first, and inside an open card a tree of what the
+// The timeline: one card per prompt, newest first, and inside an open card a tree of what the
 // agent did, in which every row opens. `panel` is the mod's view, which holds what is open and the
 // details already read.
 

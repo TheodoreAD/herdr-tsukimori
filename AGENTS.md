@@ -41,6 +41,8 @@ version rules (`inv semver.verify`) on every pull request.
   and excluded from dprint. Regenerate, never hand-edit.
 - **The session panel shows the focused terminal's session**, which may be a private one. Do not
   switch tabs to get a picture, and put nothing seen there into a file, a commit or an issue.
+- **repo-tasks is pinned twice**, in `pyproject.toml` and in `.github/workflows/security.yml`, to
+  the same commit. Move both together.
 - **No GitHub topics `herdr-mod` or `herdr-layout`, and no listing in a directory, until the owner
   says the repository is ready.** Those are what make Herdr's tooling find and enrol it.
 

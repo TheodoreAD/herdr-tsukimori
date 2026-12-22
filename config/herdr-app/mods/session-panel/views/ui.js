@@ -12,7 +12,7 @@ export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 /** @param {unknown} e */
 export const errorText = (e) => String(/** @type {{ message?: unknown } | null | undefined} */ (e)?.message ?? e);
 
-// What the panel reads, as one object: the transcripts, git and plan-conveyor's listing, read in this
+// What the panel reads, as one object: the transcripts and git, read in this
 // mod's own JavaScript (flows/service.js) over the machine through host.js. Made at the first use, never
 // at load, so that `herdr-app check` touches nothing. The call window is another instance of the mod
 // and has a service of its own; the two share only the cache files they write.

@@ -7,7 +7,7 @@ import {
   nextPollDelay,
   POLL_MAX_MS,
   POLL_MIN_MS,
-} from "../../../config/herdr-app/mods/session-panel/core/polling.js";
+} from "../../../config/herdr-app/mods/session-panel/shared/polling.js";
 
 test("the panel never reads sooner than every five seconds", () => {
   assert.equal(POLL_MIN_MS, 5000);

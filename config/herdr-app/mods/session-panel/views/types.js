@@ -152,25 +152,6 @@
 /** @typedef {{ data?: CallDetail, message?: string }} Detail */
 
 /**
- * An open plan.
- * @typedef {object} Plan
- * @property {string} path
- * @property {string} file
- * @property {string} title
- * @property {string} status
- * @property {string | null} created
- * @property {string | null} updated
- * @property {string | null} where
- * @property {number} questions
- * @property {string[]} open_questions
- */
-
-/** A plan that is done. */
-/** @typedef {{ file: string, title: string, status: string, finished: string | null }} FinishedPlan */
-
-/** @typedef {{ counts: Record<string, number>, plans: Plan[], finished?: FinishedPlan[] }} Plans */
-
-/**
  * What `answer()` makes of the service's reply: its data, or the words for why there is none.
  * @template T
  * @typedef {{ data?: T, message?: string }} Answer

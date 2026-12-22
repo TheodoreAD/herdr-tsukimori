@@ -1,12 +1,12 @@
-// The session panel's Host (flows/host-type.js) for the headless harness, in the place of the mod's own
-// host.js, which imports Herdr: tasks/herdr_preview.py copies this over `mods/session-panel/host.js`.
+// The Host (flows/host-type.js) of the session panel and the plans panel for the headless harness, in the
+// place of a mod's own host.js, which imports Herdr: tasks/herdr_preview.py copies this over it.
 // Everything else of the mod runs as shipped, over the real files of the scenario's transcript, read with
 // node's `fs` instead of through programs, which keeps a scenario fast on every OS.
 //
 // What is made up: the process table has one process, pid 1, the stand-in terminal's shell, and Claude
 // Code's record of the session running under it, so the panel finds the scenario's transcript the way it
 // finds a real one. The home folder is the one the transcript is under. Programs: git runs for real, a
-// Python answers an empty plan listing, and anything else cannot start.
+// Python answers the scenario's plan listing, and anything else cannot start.
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -32,7 +32,7 @@ export function createHost() {
     utcOffsetMinutes: (instant) => -new Date(instant).getTimezoneOffset(),
     pause: async () => {},
     run: async (command, args, options = {}) => {
-      if (PYTHONS.has(command)) return { code: 0, stdout: "[]", stderr: "" };
+      if (PYTHONS.has(command)) return { code: 0, stdout: args.includes("list") ? scenario.plans : "[]", stderr: "" };
       if (command !== "git") throw new HostError(`${command}: cannot start in the harness`);
       try {
         const stdout = execFileSync(command, args, { cwd: options.cwd, encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "pipe"] });

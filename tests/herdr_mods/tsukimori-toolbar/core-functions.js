@@ -5,7 +5,7 @@
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
 import { arranged, hide, normalisePreferences, partition, pin, place, preferencesOf, withPreferences } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/arrangement.js";
-import { iconPath, parseButtons, shownButtons } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js";
+import { iconPath, parseButtons, shownButtons, unnamedPanels, withLabels } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js";
 import { panelAfter, parseCommand } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/commands.js";
 import { aim, dragReady, dropOf, moveDrag, pressButton, previewLeft, previewWidth, slotAt } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/drag.js";
 import { ActionError, ConfigurationError } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/errors.js";
@@ -117,7 +117,10 @@ export const coreFunctions = {
 
   // buttons.js
   parseButtons,
-  shownButtonIds: (/** @type {Button[]} */ buttons, /** @type {unknown} */ root) => ids(shownButtons(buttons, root)),
+  shownButtonIds: (/** @type {Button[]} */ buttons, /** @type {unknown} */ root, /** @type {string[]} */ files = []) =>
+    ids(shownButtons(buttons, root, new Set(files))),
+  unnamedPanels,
+  labelsOf: (/** @type {Button[]} */ buttons, /** @type {unknown} */ labels) => withLabels(buttons, labels).map((button) => button.label),
   iconPath,
 
   // arrangement.js

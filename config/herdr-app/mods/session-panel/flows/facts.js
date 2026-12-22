@@ -16,6 +16,7 @@ import {
 import { pyStr, truthy } from "../core/python.js";
 import { claudeFolders } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
+import { git } from "../shared/git.js";
 import { remembered } from "./store.js";
 
 /** @import { Json, SessionState } from "../core/types.js" */
@@ -25,27 +26,7 @@ import { remembered } from "./store.js";
 export const GIT_MS = 10_000;
 export const TOOLCHAIN_MS = 5 * 60_000;
 export const SNAPSHOT_MS = 30_000;
-const GIT_TIMEOUT_MS = 30_000;
 const VERSION_TIMEOUT_MS = 5000;
-
-/**
- * Git's answer about a folder, or nothing when it is in no repo, git is missing or it takes too long.
- * @param {Host} host
- * @param {string} folder
- * @param {...string} args
- * @returns {Promise<string>}
- */
-export async function git(host, folder, ...args) {
-  try {
-    const done = await host.run("git", ["-c", "core.quotepath=false", "-C", folder, ...args], {
-      timeout: GIT_TIMEOUT_MS,
-    });
-    return done.code === 0 ? done.stdout : "";
-  } catch (error) {
-    if (error instanceof HostError) return "";
-    throw error;
-  }
-}
 
 /**
  * @param {Host} host

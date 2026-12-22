@@ -3,7 +3,6 @@
 // rejects, because the one thing the view can do with a failure is say what it was.
 
 import { callFlow } from "./calls.js";
-import { plansAvailable, plansFlow } from "./plans.js";
 import { logRead, SLOW_LOG_MS, watchRead } from "./read-watch.js";
 import { sessionFlow } from "./sessions.js";
 import { createStore } from "./store.js";
@@ -72,31 +71,6 @@ export function createPanelService(host, options = {}) {
     async call(request) {
       try {
         return await callFlow(host, store, request);
-      } catch (error) {
-        return failed(error);
-      }
-    },
-
-    /**
-     * The open plans of the repo a folder is in.
-     * @param {{ cwd: string, limit?: number }} request
-     * @returns {Promise<Json>}
-     */
-    async plans(request) {
-      try {
-        return await plansFlow(host, store, request);
-      } catch (error) {
-        return failed(error);
-      }
-    },
-
-    /**
-     * Which of the skills the panel draws from can be used on this machine.
-     * @returns {Promise<Json>}
-     */
-    async installed() {
-      try {
-        return { plans: await plansAvailable(host) };
       } catch (error) {
         return failed(error);
       }

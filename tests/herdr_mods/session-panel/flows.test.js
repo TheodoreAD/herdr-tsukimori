@@ -398,42 +398,6 @@ test("git that fails or is missing leaves the facts without a branch rather than
   }
 });
 
-test("the Plans tab is there when plan-conveyor is installed and a Python can run it, and says why not", async () => {
-  const script = `${HOME}/.agents/skills/plan-conveyor/scripts/plans.py`;
-  const without = createPanelService(createFakeHost({ files: {} }).host);
-  assert.deepEqual(await without.installed(), { plans: false });
-  assert.deepEqual(await without.plans({ cwd: "/x" }), { error: "plan-conveyor is not installed" });
-
-  const noPython = createPanelService(createFakeHost({ files: { [script]: "" } }).host);
-  assert.deepEqual(await noPython.installed(), { plans: false });
-  assert.match(String((await noPython.plans({ cwd: "/x" })).error), /python3 is not installed/u);
-
-  const fallsBack = createFakeHost({
-    files: { [script]: "" },
-    run: (command) => (command === "python" ? answer("[]") : undefined),
-  });
-  const service = createPanelService(fallsBack.host);
-  assert.deepEqual(await service.installed(), { plans: true });
-  assert.equal((await service.plans({ cwd: "/x" })).counts && true, true, "python is tried after python3");
-});
-
-test("a Windows machine runs plans.py with python, then py", async () => {
-  const script = `${HOME}/.agents/skills/plan-conveyor/scripts/plans.py`;
-  /** @type {string[]} */
-  const tried = [];
-  const fake = createFakeHost({
-    platform: "win32",
-    files: { [script]: "" },
-    run: (command, args) => {
-      tried.push([command, ...args.slice(0, 1)].join(" "));
-      return command === "py" ? answer("[]") : answer("", 9009);
-    },
-  });
-  const result = await createPanelService(fake.host).plans({ cwd: "C:/work/app" });
-  assert.equal(result.cwd, "C:/work/app");
-  assert.deepEqual(tried.slice(0, 2), [`python ${script}`, "py -3"]);
-});
-
 test("a call is read from the transcript in pieces and a subagent's report is put where its launch was", async () => {
   const use = JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:02.000Z", message: { id: "m1", content: [{ type: "tool_use", id: "t-agent", name: "Agent", input: { description: "watch" } }] } });
   const result = JSON.stringify({ type: "user", timestamp: "2026-12-19T10:00:03.000Z", message: { content: [{ type: "tool_result", tool_use_id: "t-agent", content: "launched" }] } });

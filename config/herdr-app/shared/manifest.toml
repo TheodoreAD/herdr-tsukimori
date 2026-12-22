@@ -12,16 +12,19 @@ mods = ["herdr-sessions", "session-panel"]
 mods = ["herdr-sessions", "session-panel"]
 
 [modules."errors.js"]
-mods = ["herdr-sessions", "session-panel"]
+mods = ["herdr-sessions", "plans-panel", "session-panel"]
+
+[modules."git.js"]
+mods = ["plans-panel", "session-panel"]
 
 [modules."hc-file.js"]
 mods = ["herdr-sessions", "session-panel"]
 
 [modules."iso-time.js"]
-mods = ["herdr-sessions", "session-panel"]
+mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
 [modules."json.js"]
-mods = ["herdr-sessions", "session-panel"]
+mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
 [modules."os-access.js"]
 mods = ["herdr-sessions", "session-panel"]
@@ -32,6 +35,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."os-types.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."polling.js"]
+mods = ["plans-panel", "session-panel"]
+
 [modules."process-tree.js"]
 mods = ["herdr-sessions", "session-panel"]
 
@@ -39,7 +45,7 @@ mods = ["herdr-sessions", "session-panel"]
 mods = ["herdr-sessions", "session-panel"]
 
 [modules."text.js"]
-mods = ["herdr-sessions", "session-panel"]
+mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
 # Copied as `views/creature.js` when a mod is installed instead: into tsukimori-sidebar, and into Better
 # Changes by power-user-linux-setup. Named here so that it is not mistaken for a module with no entry.

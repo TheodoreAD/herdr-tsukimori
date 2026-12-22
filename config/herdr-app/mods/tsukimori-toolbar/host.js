@@ -7,6 +7,7 @@ import {
   appHome,
   checking,
   closeOverlay,
+  home,
   layout,
   nextCommand,
   notify,
@@ -62,6 +63,7 @@ export function createHost() {
       return isRecord(given) ? given : {};
     },
     appHome: () => appHome(),
+    home: () => home(),
     readText: async (path) => {
       try {
         return await readTextFile(path);

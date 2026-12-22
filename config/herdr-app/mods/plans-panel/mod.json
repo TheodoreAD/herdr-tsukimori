@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Plans",
+  "overlay": { "kind": "dialog", "width": 560, "height": 720 },
+  "palette": [
+    {
+      "title": "Plans of this space",
+      "command": "mod.open",
+      "args": { "name": "plans-panel" },
+      "words": "plan-conveyor ideas questions in progress blocked start"
+    }
+  ]
+}

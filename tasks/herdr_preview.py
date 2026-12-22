@@ -1,10 +1,11 @@
 """Run a Herdr mod of this repo headless, to see and test what it draws without a Herdr window.
 
 The mod's folder is copied beside stand-ins for Herdr's modules (`tests/herdr_panel/`), then node
-renders it, clicks the ids asked for and returns the screen as text. The session panel's own data
-layer runs for real, over the transcript given; only its `host.js`, the one file that imports Herdr, is
+renders it, clicks the ids asked for and returns the screen as text. A panel's own data layer runs for
+real, over the transcript or the plan listing given; only its `host.js`, the one file that imports Herdr, is
 swapped for `tests/herdr_panel/session-host.mjs`, which reads the files with node. `inv herdr.outline`
-prints that for a real session, and `tests/unit/test_session_panel_ui.py` drives it over made-up ones.
+prints that for a real session, and `tests/unit/test_session_panel_ui.py` and `test_plans_panel_ui.py`
+drive it over made-up ones.
 """
 
 import json
@@ -74,8 +75,13 @@ def render(
     props: dict[str, str] | None = None,
     env: dict[str, str] | None = None,
     fonts: list[str] | None = None,
+    plans: str = "[]",
+    machine: str | None = None,
 ) -> Screen:
-    """Take `steps` on the mod showing `transcript`, or opened with `props`."""
+    """Take `steps` on the mod showing `transcript`, or opened with `props`.
+
+    `plans` is what plan-conveyor's listing says, `machine` the one the shown space is on.
+    """
     main = prepare(root, mod)
     scenario = {
         "root": root.as_posix(),
@@ -89,6 +95,8 @@ def render(
         "hideIds": hide_ids,
         "methods": declared_methods(),
         "fonts": fonts or [],
+        "plans": plans,
+        "machine": machine,
     }
     file = root / "scenario.json"
     _ = file.write_text(json.dumps(scenario), encoding="utf-8")

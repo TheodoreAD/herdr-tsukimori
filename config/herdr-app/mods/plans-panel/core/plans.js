@@ -5,6 +5,7 @@
 // files said, which the flow reads and hands in.
 
 import { formatIso } from "../shared/iso-time.js";
+import { isRecord } from "../shared/json.js";
 import {
   baseName,
   SPACE_CLASS,
@@ -14,9 +15,8 @@ import {
   squeeze,
   stripSpace,
 } from "../shared/text.js";
-import { truthy } from "./python.js";
 
-/** @import { Json } from "./types.js" */
+/** @typedef {Record<string, unknown>} Json what plans.py and this file say of a plan */
 
 /**
  * Commit times of the files of a folder: when each was first and last committed.
@@ -36,7 +36,6 @@ import { truthy } from "./python.js";
  * @property {Record<string, string>} heads
  */
 
-export const PLAN_BYTES = 512 * 1024; // a plan is read for its questions up to this size
 export const HEAD_BYTES = 4096;
 export const FINISHED_SHOWN = 8;
 export const RETIRED_SECONDS = 60; // how long the retired plans are kept: reading them out of history takes a second
@@ -50,6 +49,17 @@ const QUESTION_RE = new RegExp(
 const FENCE_RE = new RegExp(`^${SPACE}*(\`\`\`|~~~)`, "u");
 const GROUP_ORDER = ["in-progress", "planned", "blocked", "idea"];
 const DONE = ["landed", "abandoned", "superseded"];
+
+/**
+ * Whether a JSON value says something: `null`, `false`, `0`, `""`, `[]` and `{}` do not. plans.py is Python,
+ * whose `x or y` this is.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function truthy(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  return isRecord(value) ? Object.keys(value).length > 0 : !!value;
+}
 
 /**
  * The group a plan's status belongs to: a status that starts `blocked on ...` is one group.

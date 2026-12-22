@@ -422,15 +422,10 @@ def test_a_machine_with_the_nerd_font_gets_the_status_lines_glyphs(panel):
     assert "\uf120" in nerd
 
 
-def test_the_plans_tab_is_there_only_with_the_skill_it_reads(panel, tmp_path):
-    without = panel(_SHOW)["ids"]
-    scripts = tmp_path / "home" / ".agents" / "skills" / "plan-conveyor" / "scripts"
-    scripts.mkdir(parents=True)
-    _ = (scripts / "plans.py").write_text("", encoding="utf-8")
-    installed = panel(_SHOW)["ids"]
+def test_the_panel_is_the_timeline_and_has_no_tabs(panel):
+    screen = panel(_SHOW)
 
-    assert "view-plans" not in without
-    assert "view-plans" in installed
+    assert not [name for name in screen["ids"] if name.startswith("view-")]
 
 
 _REPORT = "\n".join(f"- finding {n:02d}" for n in range(30))

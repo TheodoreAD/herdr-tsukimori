@@ -1,9 +1,8 @@
 # The Herdr session panel: why it is shaped this way
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the focused terminal's Claude Code session
-as a prompt timeline, and the plans of its repo. What it does is in
-[docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
-what neither says.
+as a prompt timeline. What it does is in [docs/herdr.md](../docs/herdr.md); what it reads is in the
+comments of `flows/` and `core/`. This is what neither says.
 
 ## Constraints it was built to
 
@@ -16,8 +15,7 @@ what neither says.
   read, a listing, the process table) in `shared/os-commands.js` and an answer to each of them for
   Linux, macOS and Windows, and nothing Windows-only without an equivalent.
 - **It needs no hook, no Python, no `uv` and nothing installed in Claude Code.** The mod reads
-  Claude Code's files itself; Claude Code does not know the panel exists. Only the Plans tab runs
-  another program, plan-conveyor's `plans.py`, and is absent without it and a Python.
+  Claude Code's files itself; Claude Code does not know the panel exists.
 
 ## Built here rather than adopting herdr-over9k
 
@@ -51,7 +49,7 @@ shape and no code was copied.
   load parses at most 64 MiB (a huge first load is spread over polls) and a line too long to read is
   counted and stepped over. The parse is kept in memory and written to the app's data folder at most
   every 15 s, so a restart continues from the last offset.
-- **Polling is paced** (`core/polling.js`): no sooner than every 5 s, doubling to 30 s while the
+- **Polling is paced** (`shared/polling.js`): no sooner than every 5 s, doubling to 30 s while the
   answer is unchanged, and not at all while the panel is hidden. Git's facts are cached 10 s,
   toolchain versions 5 min, the newest status-line snapshot 30 s and the terminal-to-session mapping
   60 s.
@@ -64,7 +62,7 @@ shape and no code was copied.
 
 - **A slow or lost read leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`**
   (`flows/read-watch.js`). Herdr's engine ends a script that runs too long and says nothing, so a
-  read can stop without an answer. `core/polling.js` gives up on it after a minute, and the line
+  read can stop without an answer. `shared/polling.js` gives up on it after a minute, and the line
   says what it was doing. With `waiting` set it hung on that program or file; with `waiting` null it
   was ended in our own code, after the call in `last`. It holds call names, times and sizes, never a
   path or any text of a session.
@@ -141,6 +139,10 @@ spirit passed there while the sidebar's creatures never changed.
   and moves in whole percents.
 - A long reply is cut short in place. A box of its own with a scrollbar was passed over: a scroller
   inside the panel's scroller.
-- Only the focused terminal's repo, repo and store plans, unscoped ideas left out.
+- **No tabs, since 2026-12-22.** The timeline is the session view. The plans were a second tab and
+  are a panel of their own (`mods/plans-panel/`), because they belong to the space's folder and not
+  to a session. It lists the plans of that repo and of the store, and leaves unscoped ideas out.
+- **The panel is called Session.** That word is the `title` in its `mod.json`, and the toolbar's
+  button takes it from there, so another name is one edit.
 - No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.

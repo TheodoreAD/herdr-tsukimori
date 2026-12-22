@@ -94,6 +94,8 @@ export function createCx() {
   const tasks = [];
   /** @type {{ ms: number, body: (cx: Cx) => void }[]} */
   const timers = [];
+  /** @type {{ ms: number, body: (cx: Cx) => void }[]} what `timer.after` was asked for, not run */
+  const later = [];
   /** @type {Cx} */
   const cx = {
     notify: () => {
@@ -107,13 +109,16 @@ export function createCx() {
       every: (ms, body) => {
         timers.push({ ms, body });
       },
-      after: () => {},
+      after: (ms, body) => {
+        later.push({ ms, body });
+      },
     },
     focus_handle: () => ({ focus: () => {} }),
   };
   return {
     cx,
     timers,
+    later,
     notified: () => notified,
     /** Lets what the spawned bodies are waiting on run. */
     settle: () => new Promise((resolve) => setImmediate(resolve)),

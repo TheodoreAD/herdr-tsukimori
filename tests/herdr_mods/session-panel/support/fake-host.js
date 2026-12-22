@@ -20,7 +20,6 @@ export const CACHE = `${HOME}/.local/share/herdr/data/session-panel`;
  * @property {Map<number, string>} [attached] each claude attach process and the id it shows
  * @property {number} [bootMs]
  * @property {number} [now] epoch milliseconds
- * @property {number} [offsetMinutes]
  * @property {string} [platform]
  * @property {number} [bigAt] a file larger than this many bytes is one `hc file read` refuses
  * @property {number} [callBytes] the most text one `hc file read` returns
@@ -67,7 +66,6 @@ export function createFakeHost(options = {}) {
     platform: options.platform ?? "linux",
     home: HOME,
     now: () => clock.now,
-    utcOffsetMinutes: () => options.offsetMinutes ?? 0,
     pause: async () => {
       pauses.push(clock.now);
     },

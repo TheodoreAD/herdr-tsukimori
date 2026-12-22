@@ -440,13 +440,14 @@ test("New project in the menu shows Spaces and asks the list for a name field", 
   });
   fire(byId(render(), "new-project"), "on_click", {}, world.cx);
   assert.equal(fake.world.shared.get("tsukimori-sidebar.tab"), "spaces");
-  assert.equal(fake.world.shared.get("tsukimori-sidebar.new-project"), fake.world.now);
+  assert.deepEqual(fake.world.shared.get("tsukimori-sidebar.asked"), { what: "new-project", at: fake.world.now });
   assert.deepEqual(fake.closed, ["overlay-3"]);
 });
 
 // ---- managing projects on their headings
 
 const PROJECTS = "tsukimori-sidebar.projects";
+const ASKED = "tsukimori-sidebar.asked";
 
 /**
  * A sidebar with one project, "Work", that no space is in.
@@ -513,9 +514,9 @@ test("the bin asks in place, and only a second click in time removes", async (t)
 
 test("a fresh request for a new project opens a field at the top of the list, an old one does not", async (t) => {
   const { render, fake, world, names, field } = await withProject(t);
-  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now - 60_000);
+  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now - 60_000 });
   assert.equal(byId(render(), "project-name"), undefined);
-  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now);
+  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now });
   assert.equal(idsOf(byId(render(), "spaces-list") ?? "")[1], "project-name");
   field().type("Home");
   field().submit(world.cx);
@@ -527,7 +528,7 @@ test("a new project asked for during a rename starts with an empty field", async
   const { render, fake, world, field, hover } = await withProject(t);
   hover("p");
   fire(byId(render(), "rename-p"), "on_click", {}, world.cx);
-  fake.world.shared.set("tsukimori-sidebar.new-project", fake.world.now);
+  fake.world.shared.set(ASKED, { what: "new-project", at: fake.world.now });
   render();
   for (const timer of world.later) timer.body(world.cx);
   assert.equal(field().value(), "");
@@ -717,6 +718,108 @@ test("a drag that comes back to its own row is no click", async (t) => {
   release(46, 130);
   fire(node("space-second"), "on_click", {}, world.cx);
   assert.deepEqual(fake.ran, []);
+});
+
+/**
+ * Three spaces whose move glyph opens into `opened`.
+ * @param {import("node:test").TestContext} t
+ * @param {Parameters<typeof threeSpaces>[1]} [how]
+ */
+async function withGlyph(t, how) {
+  const made = await threeSpaces(t, how);
+  /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/flows/host-type.js").OverlaySpec[]} */
+  const opened = [];
+  made.fake.host.openOverlay = (spec) => {
+    opened.push(spec);
+    return "overlay-1";
+  };
+  /** Opens the menu of a space and picks a line of it, as the popup does: another copy of the mod. */
+  const choose = async (/** @type {string} */ space, /** @type {string} */ choice) => {
+    fire(made.node(`space-${space}`), "on_hover", true, made.world.cx);
+    fire(made.node(`move-${space}`), "on_click", {}, made.world.cx);
+    const popup = await sidebar(t, {
+      seed: (f) => {
+        f.world.props = { ...opened.at(-1)?.props, overlay: "overlay-1" };
+        f.world.shared = made.fake.world.shared;
+        f.world.now = made.fake.world.now;
+      },
+    });
+    fire(byId(popup.render(), choice), "on_click", {}, popup.world.cx);
+    assert.deepEqual(popup.fake.closed, ["overlay-1"]);
+    // The stand-in for `herdr` answers from the last world loaded: the list's again.
+    /** @type {Record<string, unknown>} */ (globalThis).__sidebar = made.fake;
+    // The list sees the request when it draws, and carries a move out after the draw.
+    made.render();
+    for (const timer of made.world.later.splice(0)) timer.body(made.world.cx);
+  };
+  return { ...made, opened, choose };
+}
+
+test("the move glyph is on a main space of this computer under the pointer, and opens a menu beneath it", async (t) => {
+  const { render, node, world, opened } = await withGlyph(t);
+  assert.equal(node("move-api"), undefined);
+  fire(node("space-api"), "on_hover", true, world.cx);
+  assert.equal(node("move-second"), undefined);
+  fire(node("move-api"), "on_mouse_down:left", { bounds: { x: 240, y: 100, width: 22, height: 22 } }, world.cx);
+  fire(node("move-api"), "on_click", {}, world.cx);
+  const [spec] = opened;
+  assert.deepEqual([spec?.kind, /** @type {{ at?: unknown }} */ (spec).at, spec?.props?.up, spec?.props?.down], ["popup", { x: 62, y: 128 }, false, true]);
+  fire(node("space-api"), "on_hover", false, world.cx);
+  assert.ok(!idsOf(render()).includes("move-api"));
+});
+
+test("a worktree has no move glyph", async (t) => {
+  const { render, tick, world } = await sidebar(t, {
+    seed: (fake) => {
+      fake.addPane(fake.addSpace("wt"));
+      fake.addRepo("/work/wt", { top: "/work/wt", common: "/work/api/.git", head: "refs/heads/fix" });
+    },
+  });
+  await tick();
+  fire(byId(render(), "space-wt"), "on_hover", true, world.cx);
+  assert.equal(byId(render(), "move-wt"), undefined);
+});
+
+test("Move down and Move up change Herdr's order within the project, once", async (t) => {
+  const { fake, choose, render, world } = await withGlyph(t);
+  await choose("api", "move-down");
+  assert.deepEqual(fake.ran, [{ name: "space.move", args: { id: "second", index: 1 } }]);
+  render();
+  assert.equal(world.later.length, 0, "the request is not carried out again");
+  assert.equal(fake.world.shared.get(ASKED), null);
+  fake.ran.length = 0;
+  fake.world.now += 1;
+  await choose("second", "move-up");
+  assert.deepEqual(fake.ran, [{ name: "space.move", args: { id: "second", index: 1 } }]);
+});
+
+test("a project picked in the menu takes the space, and the one it is in only closes it", async (t) => {
+  const { fake, choose, assigned } = await withGlyph(t);
+  await choose("api", "move-to-main");
+  assert.deepEqual(assigned(), ["third>p"]);
+  assert.equal(fake.world.shared.get(ASKED), undefined);
+  await choose("api", "move-to-p");
+  assert.deepEqual(assigned(), ["third>p", "api>p"]);
+});
+
+test("New project from a space's menu asks its name, and moves the space in once it is saved", async (t) => {
+  const { fake, choose, render, assigned, world } = await withGlyph(t, { projects: false });
+  await choose("api", "move-new-project");
+  const input = byId(render(), "project-name-row")?.kids[1];
+  const state = typeof input === "object" ? input.kids[0] : undefined;
+  const field = /** @type {{ type: (text: string) => void, submit: (cx: unknown) => void }} */ (called(/** @type {never} */ (state), "state")[0]);
+  field.type("Home");
+  field.submit(world.cx);
+  const stored = /** @type {{ projects: { id: string, name: string }[] }} */ (fake.world.shared.get(PROJECTS));
+  assert.deepEqual(stored.projects.map((one) => one.name), ["Home"]);
+  assert.deepEqual(assigned(), [`api>${stored.projects[0]?.id}`]);
+});
+
+test("the menu by latest activity offers no moves up or down", async (t) => {
+  const { node, world, opened } = await withGlyph(t, { sort: "recent" });
+  fire(node("space-second"), "on_hover", true, world.cx);
+  fire(node("move-second"), "on_click", {}, world.cx);
+  assert.deepEqual([opened[0]?.kind, opened[0]?.props?.up, opened[0]?.props?.down], ["dialog", false, false]);
 });
 
 // ---- the other parts

@@ -1,6 +1,6 @@
-// Dragging a space: where a pointer over a group would put it, whether that changes anything, and what the
-// line or the marked heading shows. A space is a main space here, and its worktrees go with it
-// (core/worktrees.js).
+// Moving a space, by a drag or by its row's menu: where a pointer over a group would put it, whether that
+// changes anything, what the line or the marked heading shows, and what the menu offers. A space is a main
+// space here, and its worktrees go with it (core/worktrees.js).
 
 import { DEFAULT_PROJECT } from "./projects.js";
 import { groupOrder, groupRows } from "./worktrees.js";
@@ -92,4 +92,58 @@ export function dropPlan({ rows, projectOfRow, sort, dragged, over }) {
     line: { space: anchor, edge },
     heading: null,
   };
+}
+
+/**
+ * @typedef {object} MoveOffer
+ * @property {string} current the project the space is in
+ * @property {string | null} up the main space to go before, null where it cannot go up
+ * @property {string | null} down the main space to go after, null where it cannot go down
+ */
+
+/**
+ * @param {readonly Row[]} rows
+ * @param {Readonly<Record<string, string>>} projectOfRow
+ * @param {Sort} sort
+ * @param {string} space a main space
+ * @returns {MoveOffer} where it can go within its project; nowhere in an order by activity
+ */
+export function moveOffer(rows, projectOfRow, sort, space) {
+  const current = projectIn(projectOfRow, space);
+  const heads = sort === "manual" ? headsOf(rows, projectOfRow, current) : [];
+  const at = heads.indexOf(space);
+  return {
+    current,
+    up: at > 0 ? (heads[at - 1] ?? null) : null,
+    down: at === -1 ? null : (heads[at + 1] ?? null),
+  };
+}
+
+/**
+ * @typedef {{ kind: "up" } | { kind: "down" } | { kind: "rule" } | { kind: "new" }
+ *   | { kind: "project", id: string, name: string, ticked: boolean }} MoveEntry a line of the move menu
+ */
+
+/**
+ * @typedef {Readonly<{ up: boolean, down: boolean, projects: readonly { id: string, name: string }[],
+ *   current: string }>} Offered whether it can move up and down, every project Main included, and its own
+ */
+
+/**
+ * @param {Offered} offered
+ * @returns {MoveEntry[]} the moves, a line between them and the rest when there are any, the projects when
+ *   there is one besides Main, and "New project…"
+ */
+export function moveEntries({ up, down, projects, current }) {
+  /** @type {MoveEntry[]} */
+  const moves = [];
+  if (up) moves.push({ kind: "up" });
+  if (down) moves.push({ kind: "down" });
+  if (moves.length > 0) moves.push({ kind: "rule" });
+  const listed = projects.length > 1 ? projects : [];
+  return [
+    ...moves,
+    ...listed.map(({ id, name }) => ({ kind: /** @type {const} */ ("project"), id, name, ticked: id === current })),
+    { kind: "new" },
+  ];
 }

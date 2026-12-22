@@ -7,15 +7,22 @@
 // has neither. A new project's field opens at the top of the list when the sidebar's menu asks for one.
 //
 // A main space of this computer moves by a drag (views/space-drag.js): a line across the list shows where it
-// lands, a marked heading which project it joins.
+// lands, a marked heading which project it joins. Under the pointer its row also has a glyph that opens a
+// menu to move it without dragging (views/move-menu.js), which asks by a shared value, as the sidebar's menu
+// asks for a new project.
 
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { moveEntries, moveOffer } from "../core/moving.js";
 import { TONE_COLOURS } from "../core/pr-status.js";
-import { DEFAULT_PROJECT } from "../core/projects.js";
+import { DEFAULT_PROJECT, listProjects } from "../core/projects.js";
+import { readRequest } from "../core/requests.js";
 import { FIRST_LOOK, stepReveal } from "../core/reveal.js";
-import { groupRows } from "../core/worktrees.js";
-import { NEW_PROJECT_KEY } from "../flows/keys.js";
+import { menuAnchor } from "../core/top-row.js";
+import { groupOrder, groupRows } from "../core/worktrees.js";
+import { ASK_KEY } from "../flows/keys.js";
+import { MOD_NAME } from "../flows/settings-file.js";
+import { MOVE_MENU_WIDTH, moveMenuHeight } from "./move-menu.js";
 import { NameField } from "./name-field.js";
 import { insideCount } from "./questions.js";
 import { LIST_GAP, SpaceDrag } from "./space-drag.js";
@@ -25,6 +32,7 @@ import { badge, dropLine, groupLabel, icon, iconButton, nameChip, nested, ROW_HE
 /** @import { DropPlan } from "../core/moving.js" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
 /** @import { MachineHeader } from "../core/machines.js" */
+/** @import { Request } from "../core/requests.js" */
 /** @import { Host, Runner, Theme } from "../flows/host-type.js" */
 /** @import { SidebarModel, SpaceRow } from "../flows/sidebar.js" */
 /** @import { createSidebar } from "../flows/sidebar.js" */
@@ -42,8 +50,6 @@ import { badge, dropLine, groupLabel, icon, iconButton, nameChip, nested, ROW_HE
 const COPIED_MS = 1500;
 /** How long a bin waits for its second click. */
 export const CONFIRM_MS = 3000;
-/** How old a request for a new project may be and still open the field: an older one is from before. */
-const ASKED_MS = 5000;
 
 export class SpacesPanel {
   /**
@@ -59,37 +65,65 @@ export class SpacesPanel {
     this.reveal = FIRST_LOOK;
     this.clickedAt = -Infinity;
     this.drag = new SpaceDrag(host, sidebar, (space, plan, model) => this.drop(space, plan, model));
+    /** @type {string | null} the space whose row the pointer is on, which offers to move it */
+    this.hoveredSpace = null;
+    /** @type {{ x: number, y: number, width: number, height: number } | undefined} the move glyph's, when pressed */
+    this.moveBounds = undefined;
     /** Whether the PR notice's command was copied a moment ago. */
     this.copied = false;
     /** @type {string | null} the project whose heading the pointer is on, which offers its tools */
     this.hoveredProject = null;
     /** @type {{ id: string, at: number } | null} the project whose bin was clicked once, and when */
     this.removing = null;
-    /** @type {unknown} the last request for a new project that was seen */
+    /** @type {number | null} when the last request of a popup that was seen was made */
     this.asked = null;
     /** @type {{ project: string } | "field" | null} what the next draw scrolls to */
     this.jumpTo = null;
-    this.name = new NameField(sidebar, (project) => {
+    this.name = new NameField(sidebar, (project, space) => {
       this.jumpTo = { project };
+      if (space !== null) this.join(space, project);
     });
   }
 
   // ---- managing projects
 
   /**
-   * The sidebar's menu is another copy of the mod, so it asks by a shared value: the time it was asked.
+   * A popup is another copy of the mod, so it asks by a shared value. A move is carried out after the draw,
+   * and taken off the shared value, so that a second copy of the list does not make it again.
    * @param {Context} cx
    */
   noticeRequest(cx) {
-    const asked = this.host.shared(NEW_PROJECT_KEY);
-    if (typeof asked !== "number" || asked === this.asked) return;
-    this.asked = asked;
-    if (this.host.now() - asked > ASKED_MS) return;
-    this.jumpTo = "field";
-    this.name.open(null, "", cx);
+    const request = readRequest(this.host.shared(ASK_KEY), this.host.now());
+    if (request === null || request.at === this.asked) return;
+    this.asked = request.at;
+    if (request.what === "new-project") {
+      this.jumpTo = "field";
+      this.name.open(null, "", cx, request.space ?? null);
+      return;
+    }
+    cx.timer.after(0, (later) => {
+      if (readRequest(this.host.shared(ASK_KEY), this.host.now())?.at !== request.at) return;
+      this.host.setShared(ASK_KEY, null);
+      this.carryOut(request);
+      later.notify();
+    });
   }
 
   // ---- moving a space
+
+  /** @param {Request} request one that moves a space */
+  carryOut({ what, space, project }) {
+    const { model } = this.drag;
+    if (model === undefined || space === undefined) return;
+    if (project !== undefined) {
+      this.join(space, project);
+      return;
+    }
+    const rows = model.machines.find((group) => group.machine === null)?.rows ?? [];
+    const offer = moveOffer(rows, model.projects?.projectOfRow ?? {}, model.spacesSort, space);
+    const onto = what === "move-up" ? offer.up : offer.down;
+    if (onto !== null) this.reorder(model, groupOrder(rows, space, onto, what === "move-up" ? "before" : "after"));
+  }
 
   /**
    * @param {string} space a space's id; one that has closed is left alone
@@ -118,6 +152,34 @@ export class SpacesPanel {
   drop(space, plan, model) {
     if (plan.order !== null) this.reorder(model, plan.order);
     if (plan.project !== null) this.join(space, plan.project);
+  }
+
+  /**
+   * The menu is a popup, another copy of this mod, under the glyph; centered when the glyph's place is not
+   * known.
+   * @param {string} space
+   * @param {SidebarModel} model
+   */
+  openMoveMenu(space, model) {
+    const rows = model.machines.find((group) => group.machine === null)?.rows ?? [];
+    const offer = moveOffer(rows, model.projects?.projectOfRow ?? {}, model.spacesSort, space);
+    const props = {
+      view: "move",
+      space,
+      up: offer.up !== null,
+      down: offer.down !== null,
+      projects: listProjects(model.projectState).map(({ id, name }) => ({ id, name })),
+      current: offer.current,
+    };
+    const at = menuAnchor(this.moveBounds, MOVE_MENU_WIDTH * this.host.zoom());
+    this.host.openOverlay({
+      mod: MOD_NAME,
+      kind: at === undefined ? "dialog" : "popup",
+      width: MOVE_MENU_WIDTH,
+      height: moveMenuHeight(moveEntries(props)),
+      ...(at === undefined ? {} : { at }),
+      props,
+    });
   }
 
   // ---- managing projects
@@ -196,6 +258,9 @@ export class SpacesPanel {
    * @returns {Element}
    */
   spaceRow(row, model, t) {
+    const { id } = row.space;
+    const movable =
+      row.tree === null && row.space.machine === null && this.hoveredSpace === id && this.drag.dragged() === null;
     // No spirit on a space: the spirits are the sessions', on the tabs and agents beneath it.
     const lit = row.space.active && !model.quiet(row.space);
     const line = h_flex()
@@ -210,6 +275,11 @@ export class SpacesPanel {
       .text_color(lit ? t.foreground : t.muted)
       .when(lit, (el) => el.bg(t.selected))
       .when(!lit, (el) => el.hover((s) => s.bg(t.hover)))
+      .on_hover((over, cx) => {
+        if (!over && this.hoveredSpace !== id) return;
+        this.hoveredSpace = over ? id : null;
+        cx.notify();
+      })
       .on_mouse_down("left", (event, cx) => {
         this.clickedAt = this.host.now();
         this.drag.press(row, event, cx);
@@ -242,7 +312,22 @@ export class SpacesPanel {
             .child(`${row.ahead > 0 ? `↑${row.ahead}` : ""}${row.behind > 0 ? ` ↓${row.behind}` : ""}`.trim()),
         ),
       )
-      .when(row.pr !== null, (el) => el.child(row.pr === null ? div() : this.prBadge(row.pr, t)));
+      .when(row.pr !== null, (el) => el.child(row.pr === null ? div() : this.prBadge(row.pr, t)))
+      .when(movable, (el) =>
+        el.child(
+          iconButton({
+            id: `move-${id}`,
+            icon: "move",
+            label: "Move to…",
+            theme: t,
+            size: 13,
+            onClick: () => this.openMoveMenu(id, model),
+          }).on_mouse_down("left", (event, cx) => {
+            cx.stop_propagation();
+            this.moveBounds = /** @type {typeof this.moveBounds} */ (/** @type {unknown} */ (event.bounds));
+          }),
+        ),
+      );
     const tree = row.tree === null ? null : row.tree.startsWith("└") ? "└" : "├";
     return tree === null ? line : nested([tree], line, t);
   }

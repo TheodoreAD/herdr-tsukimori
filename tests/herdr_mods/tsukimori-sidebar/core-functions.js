@@ -23,7 +23,8 @@ import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/cor
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
-import { dropPlan, isDrag, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
+import { dropPlan, isDrag, moveEntries, moveOffer, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
+import { readRequest } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/requests.js";
 import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
 import { menuAnchor, readTab, rowPlan, sidebarToggle } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
 
@@ -295,10 +296,15 @@ export const coreFunctions = {
       side,
     ),
 
-  // moving.js; a row is written as its id, with a `*` on a worktree
+  // moving.js and requests.js; a row is written as its id, with a `*` on a worktree
   sideAt,
   isDrag,
   dropPlan: (/** @type {{ rows: string[] } & Omit<Parameters<typeof dropPlan>[0], "rows">} */ input) => dropPlan({ ...input, rows: rowsOf(input.rows) }),
+  moveOffer: (/** @type {string[]} */ rows, /** @type {Record<string, string>} */ projectOfRow, /** @type {"manual" | "recent"} */ sort, /** @type {string} */ space) =>
+    moveOffer(rowsOf(rows), projectOfRow, sort, space),
+  moveEntries,
+  readRequest,
+  readRequests: (/** @type {unknown[]} */ values, /** @type {number} */ now) => values.map((value) => readRequest(value, now)),
 
   // sorting.js
   spaceSortOf: (/** @type {unknown} */ id, /** @type {"manual" | "recent"} */ fallback) => spaceSortOf(id, fallback).id,

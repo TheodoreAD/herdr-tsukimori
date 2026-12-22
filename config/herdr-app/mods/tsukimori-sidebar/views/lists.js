@@ -12,6 +12,7 @@ import { readSettings } from "../flows/settings-file.js";
 import { createSidebar } from "../flows/sidebar.js";
 import { AgentsPanel } from "./agents.js";
 import { ProjectsPanel } from "./projects-tab.js";
+import { Puff } from "./puff.js";
 import { createRunner } from "./runner.js";
 import { SpacesPanel } from "./spaces.js";
 import { badge, iconButton, nested, TEXT } from "./ui.js";
@@ -37,6 +38,7 @@ export class ListsView {
     /** @type {(typeof TABS)[number]} */
     this.tab = TABS.find((tab) => tab === saved) ?? "spaces";
     this.orderKey = "";
+    this.puff = new Puff(host);
     /** @type {SpacesPanel | undefined} */
     this.spaces = undefined;
     /** @type {AgentsPanel | undefined} */
@@ -50,7 +52,7 @@ export class ListsView {
     const { host } = this;
     const runner = createRunner(cx);
     this.spaces = new SpacesPanel(host, this.sidebar, runner);
-    this.agents = new AgentsPanel(host, this.sidebar);
+    this.agents = new AgentsPanel(host, this.sidebar, this.puff);
     this.projects = new ProjectsPanel(this.sidebar, cx);
     // A check loads the mod and runs init for real: what follows reads files and starts timers.
     if (host.checking()) return;
@@ -187,11 +189,12 @@ export class ListsView {
   }
 
   /**
-   * @param {Context} _cx
+   * @param {Context} cx
    * @returns {Element}
    */
-  render(_cx) {
+  render(cx) {
     const { host } = this;
+    this.puff.begin(cx);
     const t = host.theme();
     const model = this.sidebar.build();
     const spaces = this.spaces;

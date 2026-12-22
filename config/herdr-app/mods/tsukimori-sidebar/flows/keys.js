@@ -22,6 +22,9 @@ export const MOD_ICONS_KEY = "mod-icons";
 /** What the session in each terminal runs on, by address (read here, written by herdr-sessions). */
 export const AGENT_MODELS_KEY = "tsukimori.agent-models";
 
+/** What the spirits are dealt by: the forest mod changes it at a shake of the seed spirit (read here). */
+export const SPIRIT_SALT_KEY = "tsukimori.spirit-salt";
+
 /** Local storage: when each tab last changed state. */
 export const CHANGES_KEY = "changes";
 /** Local storage: when each agent last changed state. */

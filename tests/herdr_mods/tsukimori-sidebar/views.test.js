@@ -402,3 +402,30 @@ test("a check starts nothing: no timer, no file read, no command", async (t) => 
   assert.equal(world.timers.length, 0);
   assert.deepEqual(fake.execs, []);
 });
+
+test("a shake of the seed spirit puffs every spirit away and brings them back, top first; at rest nothing is added", async (t) => {
+  const { fake, world, render } = await sidebar(t, {
+    view: "agents",
+    seed: (f) => {
+      f.world.agents = [agent("t1"), agent("t2", { tab: "api-t2", tab_name: "tests" })];
+      f.world.shared.set("tsukimori.spirit-salt", "one");
+    },
+  });
+  /** @type {((cx: typeof world.cx) => void)[]} */
+  const due = [];
+  world.cx.timer.after = (_ms, body) => due.push(body);
+  const puffs = () => idsOf(render()).filter((id) => id.startsWith("puff-spirit-"));
+  const opacity = (/** @type {string} */ id) => called(byId(render(), id), "opacity")[0];
+  const delay = (/** @type {string} */ id) => /** @type {{ delay: number }} */ (called(byId(render(), id), "transition")[1]).delay;
+
+  assert.deepEqual(puffs(), []);
+  fake.world.shared.set("tsukimori.spirit-salt", "two");
+  assert.equal(puffs().length, 2);
+  assert.equal(opacity(puffs()[0] ?? ""), 0);
+  due.shift()?.(world.cx);
+  assert.equal(opacity(puffs()[0] ?? ""), 1);
+  assert.ok(delay(puffs()[1] ?? "") > delay(puffs()[0] ?? ""));
+  due.shift()?.(world.cx);
+  assert.deepEqual(puffs(), []);
+  assert.equal(due.length, 0, "one shake, one puff");
+});

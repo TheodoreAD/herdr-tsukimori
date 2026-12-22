@@ -430,17 +430,19 @@ test("a shake of the seed spirit puffs every spirit away and brings them back, t
   assert.equal(due.length, 0, "one shake, one puff");
 });
 
-test("a running subagent is a dim line under its session, and a click on it shows that session", async (t) => {
+test("a running subagent hangs under its session with a spirit of its own, and a click shows that session", async (t) => {
   const { fake, world, render } = await sidebar(t, {
     seed: (f) => {
       f.world.agents = [agent("t1")];
-      f.world.shared.set("tsukimori.subagents", { t1: [{ id: "a1", name: "Read the docs", model: "sonnet" }] });
+      f.world.shared.set("tsukimori.subagents", { t1: [{ id: "a1", name: "Read the docs", model: "sonnet", effort: null, at: 1_000_000 - 180_000 }] });
     },
   });
   const ids = idsOf(render());
   assert.ok(ids.indexOf("subagent-a1") > ids.indexOf("agent-t1"));
   const line = byId(render(), "subagent-a1");
-  assert.equal(line === undefined ? "" : textOf(line), "Read the docs Sonnet");
+  assert.match(line === undefined ? "" : textOf(line), /Read the docs 3m/u);
+  // The same number of parts as the session's own row: spirit, name, time, logo.
+  assert.equal(line?.kids.length, byId(render(), "agent-t1")?.kids.length);
   fire(line, "on_click", {}, world.cx);
   assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
 });

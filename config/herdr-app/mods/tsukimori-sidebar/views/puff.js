@@ -68,13 +68,14 @@ export class Puff {
   }
 
   /**
-   * @param {string} who the agent's address
+   * @param {string} who the agent's address, or a subagent's id
    * @param {string | null} status
    * @param {Theme} t
+   * @param {{ model: string | null, effort: string | null }} [runs] what a subagent runs on
    * @returns {Element} the agent's spirit, and its puff while there is one
    */
-  mark(who, status, t) {
-    const spirit = statusMark(who, status);
+  mark(who, status, t, runs) {
+    const spirit = statusMark(who, status, runs);
     const { pose } = this;
     if (pose === null) return spirit;
     const delay = Math.min(this.row * STAGGER_MS, LONGEST_WAIT_MS);

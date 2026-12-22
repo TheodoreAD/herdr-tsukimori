@@ -151,10 +151,11 @@ export function nested(lines, row, theme) {
  * spirit leaves an empty mark, so rows still line up.
  * @param {string} who the agent's address, which keeps its spirit the same everywhere
  * @param {string | null} status
+ * @param {{ model: string | null, effort: string | null }} [runs] what a subagent runs on
  * @returns {Element}
  */
-export function statusMark(who, status) {
-  return (status === null ? null : creature(who, status)) ?? div().size(7).mx(3).flex_none();
+export function statusMark(who, status, runs) {
+  return (status === null ? null : creature(who, status, runs)) ?? div().size(7).mx(3).flex_none();
 }
 
 /**

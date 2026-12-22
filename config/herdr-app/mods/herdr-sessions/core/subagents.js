@@ -4,7 +4,13 @@
 import { parseIsoInstant } from "../shared/iso-time.js";
 import { isRecord } from "../shared/json.js";
 
-/** @typedef {{ id: string, name: string, model: string | null }} Subagent `model` as Claude Code names it, or an alias */
+/**
+ * @typedef {object} Subagent
+ * @property {string} id
+ * @property {string} name
+ * @property {string | null} model as Claude Code names it, or an alias; null when it runs on its session's
+ * @property {string | null} effort null when nothing says
+ */
 
 export const META = ".meta.json";
 
@@ -36,6 +42,7 @@ export function subagentOf(id, text) {
       id,
       name: typeof name === "string" ? name : "subagent",
       model: typeof said.model === "string" && said.model !== "inherit" ? said.model : null,
+      effort: typeof said.effort === "string" ? said.effort : null,
     },
   };
 }

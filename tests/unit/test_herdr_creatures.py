@@ -204,6 +204,11 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         return [...seen].sort();
       };
       const on = (model, effort) => dealt({ t1: { model, effort } });
+      const subagent = (runs) => {
+        store.set("tsukimori.agent-models", { t1: { model: "claude-opus-5-6", effort: "xhigh" } });
+        const first = Math.min(...creature("a1", "idle", runs).calls.frames[0].map((c) => c.codePointAt(0)));
+        return [Math.floor((first - 0xe000) / 16)];
+      };
       console.log(JSON.stringify({
         "haiku medium": on("claude-haiku-5-5", "medium"),
         "sonnet medium": on("claude-sonnet-5-6", "medium"),
@@ -214,6 +219,7 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         "opus xhigh": on("claude-opus-5-6", "xhigh"),
         "fable low": on("claude-fable-5-2", "low"),
         "another": on("gpt-6-sol", "medium"),
+        "a haiku subagent": subagent({ model: "haiku", effort: null }),
         "not known": dealt({}),
         "no herdr-sessions": dealt(undefined),
       }));
@@ -229,6 +235,7 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
     names = creature_font.creatures(creature_font.parse(_MAPS))
     dealt = {what: {names[n] for n in numbers} for what, numbers in cast(dict[str, list[int]], json.loads(out)).items()}
 
+    assert dealt.pop("a haiku subagent") < {"sprout", "mushroom"}
     small, medium, high = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird"}, {"fox", "fawn"}
     assert dealt == {
         "haiku medium": small,

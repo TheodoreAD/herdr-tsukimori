@@ -471,10 +471,11 @@ Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agent
   way to the pin; a pinned agent shows its pin in place of the time. This tab draws who started
   whom: every live agent another one started is beneath it, also one with a tab of its own. The
   order the rows are drawn in is the order next-agent follows.
-- **Claude Code's own subagents**, the helpers a session starts inside itself, are no sessions and
-  do not look like one: while one runs it is a low, dim line under its session in both tabs, with a
-  dot, what it was asked to do and its model. At most three show, then "+N more". A click shows the
-  session. They need the herdr-sessions mod, which looks every 5 seconds.
+- **Claude Code's own subagents**, the helpers a session starts inside itself, hang from their
+  session by a tree line in both tabs while they run. A row has the spirit of the model the subagent
+  runs on, what it was asked to do, how long it has run and the logo; the model's name is in the
+  tooltip. They have no pin, and a click shows the session, because a subagent is no session. At
+  most three show, then "+N more". They need the herdr-sessions mod, which looks every 5 seconds.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all

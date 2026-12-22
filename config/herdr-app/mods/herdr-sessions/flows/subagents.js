@@ -9,6 +9,8 @@ import { findTranscript } from "../shared/claude-files.js";
 /** @import { ClaudeSession } from "../shared/process-tree.js" */
 /** @import { Host } from "./host-type.js" */
 
+/** @typedef {Subagent & { at: number }} Running `at` is when it began, epoch milliseconds */
+
 /** How often the beginning of a transcript is asked for, a program each time, before it counts as ended. */
 export const TRIES = 3;
 
@@ -57,12 +59,12 @@ export function createSubagents(host) {
 
   /**
    * @param {ClaudeSession} session
-   * @returns {Promise<Subagent[]>} the first to begin first
+   * @returns {Promise<Running[]>} the first to begin first
    */
   async function runningIn(session) {
     const folder = await folderOf(session.sessionId);
     if (folder === undefined) return [];
-    /** @type {{ at: number, subagent: Subagent }[]} */
+    /** @type {Running[]} */
     const running = [];
     for (const name of await host.listDir(folder)) {
       if (!name.endsWith(META)) continue;
@@ -72,18 +74,18 @@ export function createSubagents(host) {
       const { finished, subagent } = subagentOf(id, (await host.readText(`${folder}/${name}`)) ?? "");
       const at = finished ? undefined : await beginningOf(base);
       if (finished || (at !== undefined && at < (session.startedAt ?? 0))) ended.add(base);
-      else if (at !== undefined) running.push({ at, subagent });
+      else if (at !== undefined) running.push({ ...subagent, at });
     }
-    return running.sort((a, b) => a.at - b.at).map(({ subagent }) => subagent);
+    return running.sort((a, b) => a.at - b.at);
   }
 
   return {
     /**
      * @param {ReadonlyMap<string, ClaudeSession>} sessions by terminal address
-     * @returns {Promise<Record<string, Subagent[]>>} by address; a session that runs none is left out
+     * @returns {Promise<Record<string, Running[]>>} by address; a session that runs none is left out
      */
     async read(sessions) {
-      /** @type {Record<string, Subagent[]>} */
+      /** @type {Record<string, Running[]>} */
       const all = {};
       for (const [address, session] of sessions) {
         const running = await runningIn(session);

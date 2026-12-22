@@ -19,9 +19,9 @@ import {
 } from "../core/plans.js";
 import { truthy } from "../core/python.js";
 import { HostError, ModError } from "../shared/errors.js";
+import { git } from "../shared/git.js";
 import { isRecord } from "../shared/json.js";
 import { baseName } from "../shared/text.js";
-import { git } from "./facts.js";
 import { remembered } from "./store.js";
 
 /** @import { Json } from "../core/types.js" */

@@ -14,6 +14,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."errors.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."git.js"]
+mods = ["session-panel"]
+
 [modules."hc-file.js"]
 mods = ["herdr-sessions", "session-panel"]
 

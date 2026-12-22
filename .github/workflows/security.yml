@@ -1,0 +1,27 @@
+# What this covers: known advisories against the development tools this repository locks, the Python ones in `uv.lock`
+# and the JavaScript ones in `config/herdr-app/package-lock.json`, and the signatures of the npm packages. It says
+# nothing about what a mod runs, reads or sends: a mod ships none of these tools, and has no check of its own yet
+# (SECURITY.md).
+#
+# A workflow of its own, so that `CI` green beside `Security` red reads as "the code is fine, a tool has an advisory".
+name: Security
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    # The same commit as the repo-tasks pin in pyproject.toml: move both together.
+    uses: TheodoreAD/repo-tasks/.github/workflows/security-reusable.yml@1a968f6aeec68ba87d4eeb99223111140c138bcc
+    with:
+      javascript-roots: config/herdr-app

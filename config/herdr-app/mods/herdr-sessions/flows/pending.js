@@ -54,7 +54,6 @@ export async function pendingRestore(host, settings, { once }, agents = createOt
     new Set([...others.sessions.values()].map((one) => one.session)),
   );
   if (once && n > 0) {
-    if (!(await host.exists(stateFolder(host, settings)))) await host.makeDir(stateFolder(host, settings));
     await host.writeText(marker, String(table.bootMs), markerText);
   }
   return n;

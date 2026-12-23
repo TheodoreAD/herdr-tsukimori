@@ -210,7 +210,6 @@ export const LAST_RESTORE = "last-restore.txt";
 export async function noteRestore(host, settings, lines) {
   const folder = stateFolder(host, settings);
   const path = `${folder}/${LAST_RESTORE}`;
-  if (!(await host.exists(folder))) await host.makeDir(folder);
   const now = host.now();
   const text = [formatIso(now, host.utcOffsetMinutes(now)), ...lines, ""].join("\n");
   await host.writeText(path, text, await host.readText(path));

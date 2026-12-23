@@ -142,7 +142,6 @@ export async function nameSessions(host, settings, reads, { force, dryRun }) {
     },
     saveState: async (state) => {
       const next = JSON.stringify(state);
-      if (!(await host.exists(stateFolder(host, settings)))) await host.makeDir(stateFolder(host, settings));
       await host.writeText(path, next, text);
       text = next;
     },

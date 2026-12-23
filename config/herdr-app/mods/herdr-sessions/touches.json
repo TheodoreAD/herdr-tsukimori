@@ -4,9 +4,7 @@
   "calls": [
     "exec",
     "fs.exists",
-    "fs.mkdir",
     "fs.readdir",
-    "fs.unlink",
     "hc",
     "readTextFile",
     "run",

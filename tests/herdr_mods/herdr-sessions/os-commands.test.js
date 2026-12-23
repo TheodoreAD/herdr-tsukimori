@@ -2,10 +2,15 @@
 // Linux ones were also run for real (a PowerShell 5.1 and a WSL Ubuntu) against synthetic files when
 // they were written; the macOS ones were not run anywhere, which is why they are asserted here at all.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import {
   asciiJson,
   parseRpcReplies,
+  removeCommand,
   rpcCommand,
 } from "../../../config/herdr-app/mods/herdr-sessions/core/action-commands.js";
 import {
@@ -35,6 +40,19 @@ test("platform names map to three families", () => {
     "linux",
     "linux",
   ]);
+});
+
+test("files are deleted by the system's own shell, whatever their names hold", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "remove-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const names = ["a.json", "it's.json", "with space.json", "$HOME.json"].map((name) => join(root, name));
+  for (const path of names) writeFileSync(path, "x");
+  writeFileSync(join(root, "kept.json"), "x");
+
+  const { command, args } = removeCommand(process.platform, [...names, join(root, "never-there.json")]);
+  execFileSync(command, args);
+
+  assert.deepEqual(readdirSync(root), ["kept.json"]);
 });
 
 test("a path with a quote is doubled in every Windows script and never ends the string early", () => {

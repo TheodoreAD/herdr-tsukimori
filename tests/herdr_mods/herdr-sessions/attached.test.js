@@ -64,7 +64,7 @@ test("a pane that was the agent itself comes back as a shell with the agent in i
 
 test("what a restore did is written down, in place of the one before", async () => {
   const fs = createMemoryFiles({ [`/state/${LAST_RESTORE}`]: "old" });
-  const { host } = createFakeHost({ ...fs, makeDir: async () => {} });
+  const { host } = createFakeHost({ ...fs });
 
   await noteRestore(host, { stateDir: "/state" }, ["restoring x", "- site"]);
 

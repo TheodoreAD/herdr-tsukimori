@@ -20,11 +20,11 @@
  *   a `herdr-app do` command and its JSON reply; throws HostError carrying herdr-app's own error
  * @property {(path: string) => Promise<string | null>} readText a text file of at most 1 MiB, or null if absent
  * @property {(path: string, text: string, expected: string | null) => Promise<void>} writeText
- *   writes only if the file still holds `expected` (null: it must not exist yet), atomically
+ *   writes only if the file still holds `expected` (null: it must not exist yet), atomically; folders that are
+ *   missing are made. Nothing else can make one here: Herdr refuses `mkdir` outside its own folder
  * @property {(path: string) => Promise<string[]>} listDir the names in a folder; none when it is absent
  * @property {(path: string) => Promise<boolean>} exists
- * @property {(dir: string) => Promise<void>} makeDir
- * @property {(paths: readonly string[]) => Promise<void>} removeFiles
+ * @property {(paths: readonly string[]) => Promise<void>} removeFiles says nothing about one that is already gone
  */
 
 /** @typedef {OwnHost & OsHost} Host */

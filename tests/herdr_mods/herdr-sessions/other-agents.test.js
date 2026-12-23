@@ -84,7 +84,6 @@ function machine(terminals, { files = FILES, spaces = true, bootMs = NOW - 10 * 
     listDir: fs.listDir,
     exists: fs.exists,
     removeFiles: fs.removeFiles,
-    makeDir: async () => {},
     processTable: async () => ({ parents: new Map([[1, 0], [2, 0], [3, 0], [20, 2], [30, 3]]), attached: new Map(), bootMs }),
     hcCall: async (requests) => requests.map(({ method }) => (method === "doc.get" ? layout : { terminals })),
     hcSend: async (address, text) => void sent.push([address, text]),

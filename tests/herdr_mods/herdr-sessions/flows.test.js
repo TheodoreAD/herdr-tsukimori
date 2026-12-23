@@ -46,7 +46,6 @@ function hostOver(fs, over = {}) {
     writeText: fs.writeText,
     listDir: fs.listDir,
     exists: fs.exists,
-    makeDir: async () => {},
     removeFiles: fs.removeFiles,
     ...over,
   }).host;

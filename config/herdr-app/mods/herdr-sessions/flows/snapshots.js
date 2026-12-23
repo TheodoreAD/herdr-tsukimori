@@ -103,7 +103,6 @@ export async function writeSnapshot(host, folder, snap, { keep = KEEP_SNAPSHOTS 
   const newestName = names.at(-1);
   const newest = newestName === undefined ? undefined : await readSnapshot(host, `${folder}/${newestName}`);
   if (!worthWriting(snap, newest)) return undefined;
-  if (!(await host.exists(folder))) await host.makeDir(folder);
   const now = host.now();
   // Local time in the name, for a person reading the folder; `taken` inside carries the offset.
   const target = `${folder}/${snapshotFileName(formatStamp(now, host.utcOffsetMinutes(now)))}`;

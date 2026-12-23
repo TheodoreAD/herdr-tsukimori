@@ -69,10 +69,10 @@ Saves every space, tab and agent session (Claude Code, Codex, Copilot, Antigravi
 back after a reboot, and names tabs after what their session is doing.
 [How it works](#getting-spaces-and-agent-sessions-back-after-a-reboot).
 
-- **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes and read very large
-  files; `claude -p` to name a tab, or the command you set instead; and, in the panes it restores,
-  `claude --resume <id>`, `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>` or
-  `agy --conversation <id>`.
+- **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes, read very large files
+  and delete the oldest of its own snapshots; `claude -p` to name a tab, or the command you set
+  instead; and, in the panes it restores, `claude --resume <id>`, `claude attach <id>`,
+  `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents under `~/.claude/`, `~/.cache/claude-status/` for each session's
   model and effort, while a terminal runs one of them, which session it has from the files of Codex

@@ -1,11 +1,11 @@
 // The command lines this mod asks the operating system to run that the session panel does not: a request
-// to herdr-core piped to `hc connect`. The ones both mods need (a file's
+// to herdr-core piped to `hc connect`, and files deleted. The ones both mods need (a file's
 // size and time, a read from an offset, the process table) are in shared/os-commands.js, with the
 // rules every Windows script here follows. Each builder returns `{ command, args }` for the host's
 // `exec`; each parser reads what it printed. They are pure, so the lines are tested as strings.
 
 import { isRecord } from "../shared/json.js";
-import { osFamily, powershell, psQuote, UTF8_OUT } from "../shared/os-commands.js";
+import { osFamily, powershell, psQuote, UTF8_OUT, winPath } from "../shared/os-commands.js";
 
 /** @import { CommandLine } from "../shared/os-commands.js" */
 
@@ -28,6 +28,21 @@ export function rpcCommand(platform, requests) {
     return powershell(`${UTF8_OUT}@(${["", ...lines].map(psQuote).join(",")}) | hc connect --json`);
   }
   return { command: "sh", args: ["-c", `printf '%s\\n' "$@" | hc connect --json`, "sh", ...lines] };
+}
+
+/**
+ * Deletes files; one that is already gone is no error. A program does it, because Herdr refuses the engine's own
+ * `unlink` outside `~/.config/herdr-app` (measured 2026-12-23, Herdr 0.1.21).
+ * @param {string} platform
+ * @param {readonly string[]} paths
+ * @returns {CommandLine}
+ */
+export function removeCommand(platform, paths) {
+  if (osFamily(platform) === "windows") {
+    const files = paths.map((path) => psQuote(winPath(path))).join(",");
+    return powershell(`$ErrorActionPreference='Stop';foreach($f in @(${files})){[IO.File]::Delete($f)}`);
+  }
+  return { command: "sh", args: ["-c", 'rm -f -- "$@"', "sh", ...paths] };
 }
 
 /**

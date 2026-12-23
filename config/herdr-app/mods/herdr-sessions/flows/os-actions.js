@@ -1,9 +1,9 @@
 // The part of the Host that only this mod asks of the operating system through a program: a request to
-// herdr-core, which needs its standard input. A folder made and files removed are flows/file-actions.js.
+// herdr-core, which needs its standard input, and files deleted.
 // What both mods ask (a file's size, a read from an offset, the process
 // table) is shared/os-access.js.
 
-import { parseRpcReplies, rpcCommand } from "../core/action-commands.js";
+import { parseRpcReplies, removeCommand, rpcCommand } from "../core/action-commands.js";
 import { HostError } from "../shared/errors.js";
 import { COMMAND_TIMEOUT_MS, succeeded } from "../shared/os-access.js";
 
@@ -27,6 +27,13 @@ export function createOsActions(run, platform) {
       } catch (error) {
         throw new HostError(error instanceof Error ? error.message : String(error), { cause: error });
       }
+    },
+
+    /** @param {readonly string[]} paths */
+    async removeFiles(paths) {
+      if (paths.length === 0) return;
+      const { command, args } = removeCommand(platform, paths);
+      succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), "removing old files");
     },
   };
 }

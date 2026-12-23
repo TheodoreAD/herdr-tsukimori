@@ -45,6 +45,14 @@ for (const mod of readdirSync(MODS)) {
   });
 }
 
+// Node allows these anywhere and Herdr refuses them outside `~/.config/herdr-app`, so no test of a flow can notice:
+// herdr-sessions made its folder in `~/.local/state` this way, which worked only where the folder was already there.
+test("only a mod that keeps its files in Herdr's own folder makes, writes or deletes with the engine's file functions", () => {
+  const changes = ["mkdir", "rmdir", "unlink", "writeFile"].map((name) => `fs.${name}`);
+  const mods = readdirSync(MODS).filter((mod) => touchesOf(sourcesOf(`${MODS}/${mod}`)).calls.some((/** @type {string} */ call) => changes.includes(call)));
+  assert.deepEqual(mods, ["session-panel"], "write with herdr's writeTextFile, which makes the folders that are missing");
+});
+
 test("a program, a folder, a key and a call that nobody declared are all seen", () => {
   const before = touchesOf({ "host.js": 'import { exec } from "herdr";' });
   const after = touchesOf({

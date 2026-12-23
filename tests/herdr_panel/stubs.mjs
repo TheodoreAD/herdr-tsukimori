@@ -3,7 +3,7 @@
 // comes from `globalThis.scenario` (harness.mjs).
 
 export const unknown = new Set(); // builder methods Herdr's type file doesn't declare
-export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [], ran: [] };
+export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [], ran: [], scrolled: [] };
 
 const known = () => globalThis.scenario.methods; // null when there's no type file to check against
 
@@ -44,6 +44,9 @@ export const v_flex = () => element("v_flex");
 export const TextView = { markdown: (_id, text) => element("markdown", text) };
 export const EditorState = { new: (options) => ({ ...options, set_soft_wrap() {} }) };
 export const Editor = { new: (state) => element("editor", state.value) };
+
+// Which item each request was for, in order.
+export const ScrollHandle = { new: () => ({ scroll_to_item: (index) => host.scrolled.push(index) }) };
 
 // herdr
 const s = () => globalThis.scenario;

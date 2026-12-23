@@ -17,7 +17,7 @@
 // Reading is paced by shared/polling.js: no sooner than every five seconds, later while nothing changes,
 // and not at all while the panel is hidden.
 
-import { v_flex } from "gpui-base";
+import { ScrollHandle, v_flex } from "gpui-base";
 import { View } from "gpui-kit";
 import {
   agents,
@@ -45,6 +45,8 @@ const SLOW_READ_MS = 400; // a read slower than this shows the reading mark in t
 const SEEN_TERMINALS = 6; // how many terminals' last timelines are kept for coming back to
 const NO_SESSION = /^no running (.+) session/u; // the service's words for it
 const FOCUS = "Focus a terminal that runs an agent.";
+const FRAME_MS = 60; // long enough for a frame to be laid out, which a scroll waits for
+const MARKED_MS = 3000; // how long a row that was opened from elsewhere stays marked
 const TURNS = 15; // turns drawn at first, and added by each press of "older"
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 
@@ -75,6 +77,11 @@ export default class SessionPanel extends View {
     /** @type {Map<string, import("./views/types.js").Detail>} */
     this.details = new Map(); // call id -> {data} or {message}, read when its row is opened
     this.limit = TURNS;
+    this.scroll = ScrollHandle.new(); // where the timeline is
+    /** @type {string | null} */
+    this.marked = null; // the call whose row was just opened from elsewhere
+    /** @type {{ turn: Turn, call: string } | null} */
+    this.bringing = null; // that call's turn, and the call whose details make it as tall as it will be
     /** @type {string | null} */
     this.copied = null; // which copy button shows its tick
     this.busy = false;
@@ -323,8 +330,8 @@ export default class SessionPanel extends View {
       const call = turn.calls.find((one) => one.id === wanted.call || inside(one));
       if (!call) continue;
       this.openedAt = wanted.at;
-      this.openAgent(turn, call, cx);
       const nested = inside(call);
+      this.openAgent(turn, call, cx, nested);
       if (nested) this.openCalls(nested.id, false, [nested], cx);
       return;
     }
@@ -334,15 +341,47 @@ export default class SessionPanel extends View {
     else if (this.data.turns.length < this.data.prompts) this.older(cx);
   }
 
-  // A subagent opened, with the rest of its turn's tree closed around it.
+  // A subagent opened, with the rest of its turn's tree closed around it, and brought into view: whoever asked
+  // for it looked elsewhere.
   /**
    * @param {Turn} turn
    * @param {Call} call
    * @param {Cx} cx
+   * @param {Call} [marked] the row to mark, when it is one inside the subagent
    */
-  openAgent(turn, call, cx) {
+  openAgent(turn, call, cx, marked = call) {
     for (const section of ["shell", "files", "look", "other"]) this.open.set(`${turn.id}:${section}`, false);
     this.reveal(turn, "agent", call, cx);
+    this.marked = marked.id;
+    cx.timer.after(MARKED_MS, (cx) => {
+      if (this.marked === marked.id) {
+        this.marked = null;
+        this.bringing = null;
+      }
+      cx.notify();
+    });
+    this.bringing = { turn, call: marked.id };
+    this.bringUp(turn, cx);
+  }
+
+  // Scrolls to a turn. Herdr scrolls no further than it must, so a turn taller than the panel shows its end after the
+  // first time and its start, where the subagents are, after the second.
+  /**
+   * @param {Turn} turn
+   * @param {Cx} cx
+   */
+  bringUp(turn, cx) {
+    this.scrollTo(turn);
+    cx.timer.after(FRAME_MS, (cx) => {
+      this.scrollTo(turn);
+      cx.notify();
+    });
+  }
+
+  /** @param {Turn} turn */
+  scrollTo(turn) {
+    const index = (this.data?.turns ?? []).findIndex((one) => one.id === turn.id);
+    if (index >= 0) this.scroll.scroll_to_item(index);
   }
 
   // Open the tree down to one call, from its segment in the strip.
@@ -403,6 +442,9 @@ export default class SessionPanel extends View {
         const data = found.get(call.id);
         this.details.set(call.id, data ? { data } : { message: result.message ?? "Not in the transcript." });
       }
+      // Until now there was not enough below the turn to scroll it up.
+      const { bringing } = this;
+      if (bringing && wanted.some((call) => call.id === bringing.call)) this.bringUp(bringing.turn, cx);
       cx.notify();
     });
   }

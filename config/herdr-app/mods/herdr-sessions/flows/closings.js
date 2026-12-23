@@ -4,7 +4,7 @@
 import { closingOf, questionInReply } from "../core/closing.js";
 import { findTranscript } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
-import { completeLines } from "../shared/hc-file.js";
+import { tailOf } from "./tail.js";
 
 /** @import { ReplyQuestion } from "../core/closing.js" */
 /** @import { ClaudeSession } from "../shared/process-tree.js" */
@@ -18,30 +18,8 @@ export const LOOKS = 3;
 export const TRIES = 3;
 /** Claude Code notes some dozens of small records after a reply. */
 export const TAIL_LINES = 200;
-export const TAIL_BYTES = 400_000;
-/** More lines than any file has: the answer says how many there are. */
-const PAST_ANY = 2_000_000_000;
 
 /** @typedef {{ rest: number, tries: number, read: boolean, asked: ReplyQuestion | null }} Known of a session's last turn */
-
-/**
- * @param {Host} host
- * @param {string} path
- * @returns {Promise<string[]>} the last lines of a file; none when it is gone
- */
-async function tailOf(host, path) {
-  const end = await host.readLines(path, PAST_ANY);
-  if (end.kind === "missing" || end.kind === "failed") return [];
-  if (end.kind === "past-end") {
-    const rest = await host.readLines(path, Math.max(1, end.total - TAIL_LINES + 1));
-    if (rest.kind === "lines" && rest.last >= rest.total) return completeLines(rest.text).lines;
-  }
-  // Too big for `hc`, or a line in it is: the bytes at its end. The first line of them is cut.
-  const stat = await host.statFile(path);
-  if (stat === undefined) return [];
-  const text = await host.readFrom(path, Math.max(0, stat.size - TAIL_BYTES), TAIL_BYTES);
-  return completeLines(text).lines;
-}
 
 /** @param {Host} host */
 export function createClosings(host) {
@@ -53,7 +31,7 @@ export function createClosings(host) {
     one.tries += 1;
     try {
       const path = await findTranscript(host, sessionId);
-      const closing = path === undefined ? null : closingOf(await tailOf(host, path));
+      const closing = path === undefined ? null : closingOf(await tailOf(host, path, TAIL_LINES));
       if (closing === null) return;
       one.read = true;
       one.asked = questionInReply(closing);

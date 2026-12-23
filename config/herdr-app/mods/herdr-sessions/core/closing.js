@@ -18,23 +18,53 @@ const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/u;
 
 /**
  * @param {string} line
- * @returns {Record<string, unknown> | null} a record of the conversation itself, else null
+ * @returns {Record<string, unknown> | null} a record of a conversation, a subagent's too, else null
  */
-function recordOf(line) {
+function parsedLine(line) {
   if (!MARKS.some((mark) => line.includes(mark))) return null;
   try {
     const record = /** @type {unknown} */ (JSON.parse(line));
-    return isRecord(record) && !record.isSidechain ? record : null;
+    return isRecord(record) ? record : null;
   } catch (error) {
     if (error instanceof SyntaxError) return null; // the first line of a tail is cut
     throw error;
   }
 }
 
+/**
+ * @param {string} line
+ * @returns {Record<string, unknown> | null} a record of the session's own conversation, else null
+ */
+function recordOf(line) {
+  const record = parsedLine(line);
+  return record?.isSidechain ? null : record;
+}
+
 /** @param {Record<string, unknown>} record @returns {Record<string, unknown>[]} */
 function blocksOf(record) {
   const content = isRecord(record.message) ? record.message.content : undefined;
   return Array.isArray(content) ? content.filter(isRecord) : [];
+}
+
+/** @param {Record<string, unknown>} record @returns {boolean} whether it says that the user stopped the agent */
+function isInterruption(record) {
+  const content = isRecord(record.message) ? record.message.content : undefined;
+  const said = typeof content === "string" ? [content] : blocksOf(record).map((block) => textOf(block.text));
+  return said.some((text) => text.startsWith("[Request interrupted"));
+}
+
+/**
+ * Whether an agent was stopped and has done nothing since. For a subagent nothing else says so: only one that ends by
+ * itself is marked as finished.
+ * @param {readonly string[]} lines the end of its transcript
+ * @returns {boolean}
+ */
+export function wasStopped(lines) {
+  for (const line of lines.toReversed()) {
+    const record = parsedLine(line);
+    if (record?.type === "user" || record?.type === "assistant") return isInterruption(record);
+  }
+  return false;
 }
 
 /**
@@ -57,7 +87,7 @@ export function closingOf(lines) {
       return typeof record.uuid === "string" ? { id: record.uuid, at: moment(record), text } : null;
     }
     if (typed(record) !== undefined || blocks.some((block) => block.type === "tool_result")) return null;
-    if (blocks.some((block) => textOf(block.text).startsWith("[Request interrupted"))) return null;
+    if (isInterruption(record)) return null;
   }
   return null;
 }

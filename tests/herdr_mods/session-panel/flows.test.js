@@ -620,6 +620,22 @@ test("a subagent's report is read from where the parse saw it, not from the top 
   assert.deepEqual(readFrom, [3]);
 });
 
+test("a subagent that was stopped is not at work any more, and is again when it is sent on", async () => {
+  const stopped = `${JSON.stringify({ type: "user", timestamp: "2026-12-19T10:00:09.000Z", message: { content: [{ type: "text", text: "[Request interrupted by user for tool use]" }] } })}\n`;
+  const { fake, path } = withSubagent(said("a1", [words("half way")], "tool_use"), false);
+  const service = createPanelService(fake.host);
+  const running = async () => {
+    await service.session({ id: "s1" });
+    return service.store.states.get("s1")?.agents["agent-w.jsonl"]?.running;
+  };
+  assert.equal(await running(), true);
+  fake.files.set(path, `${fake.files.get(path)}${stopped}`);
+  assert.equal(await running(), false);
+  fake.files.set(path, `${fake.files.get(path)}${said("a2", [words("on it")], "tool_use")}`);
+  for (let n = 0; n < FINISHED_RECHECK; n++) await running();
+  assert.equal(await running(), true);
+});
+
 test("a subagent that wrote nothing yet is read on from where the parse stopped", async () => {
   const { fake, path, readFrom } = withSubagent(said("a1", [words(" ")]), false);
   const service = createPanelService(fake.host);

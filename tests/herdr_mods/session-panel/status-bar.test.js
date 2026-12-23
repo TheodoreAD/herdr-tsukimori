@@ -8,7 +8,6 @@ import {
   barWidth,
   DROP_ORDER,
   fitBar,
-  programLimits,
   savedStanding,
   withModel,
 } from "../../../config/herdr-app/mods/session-panel/core/status-bar.js";
@@ -50,21 +49,6 @@ for (const { name, standing, runsOn, expected } of [
   test(`the model: ${name}`, () => assert.deepEqual(withModel(standing, runsOn), expected));
 }
 
-test("the limits are a list of programs, without a window that has reset", () => {
-  const newest = {
-    rate_limits: {
-      five_hour: { used_percentage: 40, resets_at: 100 },
-      seven_day: { used_percentage: 90.4, resets_at: 9000 },
-    },
-  };
-
-  assert.deepEqual(
-    programLimits(newest, 200).map((p) => [p.key, p.windows]),
-    [["claude", [{ name: "seven_day", used: 90, resets: 9000 }]]],
-  );
-  assert.deepEqual(programLimits(null, 200), []);
-});
-
 const FULL = {
   branch: "feature/a-branch-name-that-goes-on-and-on",
   changes: [2, 3, 3],
@@ -74,7 +58,7 @@ const FULL = {
   context: "120k",
   cache: "4m",
   need: "3 need you",
-  limits: [["2h05m", "3d4h"]],
+  limits: [["2h05m", "3d4h"], ["8d"]],
 };
 
 test("parts leave a narrowing bar in one order, and what stays fits", () => {
@@ -85,13 +69,13 @@ test("parts leave a narrowing bar in one order, and what stays fits", () => {
     for (const part of DROP_ORDER) if (!shown[part] && !gone.includes(part)) gone.push(part);
     if (DROP_ORDER.some((part) => shown[part])) assert.ok(barWidth(FULL, shown) <= width, `at ${width}`);
   }
-  assert.deepEqual(gone, ["tools", "cache", "resets", "effort", "changes", "context", "model", "limits", "need"]);
+  assert.deepEqual(gone, ["otherResets", "tools", "cache", "resets", "effort", "others", "changes", "context", "model", "limits", "need"]);
 });
 
 for (const { width, left } of [
   { width: 1200, left: [] },
-  { width: 700, left: ["tools", "cache"] },
-  { width: 500, left: ["tools", "cache", "resets", "effort", "changes"] },
+  { width: 760, left: ["otherResets", "tools", "cache"] },
+  { width: 500, left: ["otherResets", "tools", "cache", "resets", "effort", "others", "changes"] },
 ]) {
   test(`at ${width} px the bar leaves out ${left.join(", ") || "nothing"}`, () => {
     const shown = fitBar(width, FULL);

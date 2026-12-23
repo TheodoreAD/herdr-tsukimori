@@ -3,6 +3,7 @@
 // which terminal, and the answers of git and the toolchains for a few seconds. Nothing here is the
 // truth, only a copy of it that is cheap to look at; a copy that is wrong is dropped and read again.
 
+/** @import { Limits } from "../core/limits.js" */
 /** @import { SessionState } from "../core/types.js" */
 
 /** How long a changed parse waits before it is written out again. */
@@ -21,6 +22,7 @@ const KEPT_SESSIONS = 8;
  * @property {Map<number, { recordPid: number | string, sessionId: string, at: number }>} pids which session
  *   runs under a terminal's shell, and when that was worked out
  * @property {Map<string, { at: number, value: unknown }>} memo answers that stay good for a while
+ * @property {Limits | null} antigravity what Antigravity last said of its limits, null before the first look
  * @property {number} persistEveryMs
  * @property {number} loadBytes
  * @property {number} polls how many sessions' loads this run has made, which paces the looks at
@@ -39,6 +41,7 @@ export function createStore(options = {}) {
     transcripts: new Map(),
     pids: new Map(),
     memo: new Map(),
+    antigravity: null,
     persistEveryMs: options.persistEveryMs ?? PERSIST_MS,
     loadBytes: options.loadBytes ?? LOAD_BYTES,
     polls: 0,

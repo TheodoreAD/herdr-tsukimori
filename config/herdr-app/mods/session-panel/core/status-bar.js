@@ -1,9 +1,7 @@
 // What the status bar says and what of it fits: the focused session's facts from what Claude Code told a
-// status line script, the account's limits program by program, and which parts a narrow bar
-// leaves out. Pure, so each is a table of cases.
+// status line script, and which parts a narrow bar leaves out. Pure, so each is a table of cases.
 
 import { isRecord } from "../shared/json.js";
-import { limitsOf } from "./facts.js";
 import { modelName } from "./present.js";
 import { asRecord } from "./python.js";
 
@@ -28,18 +26,6 @@ import { asRecord } from "./python.js";
  * @property {string} [node]
  * @property {string} [rust]
  * @property {string} [go]
- */
-
-/** @typedef {{ name: "five_hour" | "seven_day", used: number, resets: number }} LimitWindow */
-
-/**
- * One program's limits.
- * @typedef {object} ProgramLimits
- * @property {string} key
- * @property {string} name for people
- * @property {string} icon its logo, a path under Herdr's folder
- * @property {boolean} tint whether the logo is one colour, to be drawn in the text's
- * @property {LimitWindow[]} windows
  */
 
 /** @param {unknown} value */
@@ -87,24 +73,6 @@ export function withModel(standing, runsOn) {
 }
 
 /**
- * The limits of every program that says them, a list so that another program is one more entry. Only Claude
- * Code says any yet.
- * @param {Json | null} newest the newest saved status line input of any session
- * @param {number} now seconds since 1970
- * @returns {ProgramLimits[]}
- */
-export function programLimits(newest, now) {
-  const found = limitsOf(newest ?? {}, null, now);
-  const windows = /** @type {const} */ (["five_hour", "seven_day"]).flatMap((name) => {
-    const window = found[name];
-    return isRecord(window) ? [{ name, used: Number(window.used), resets: Number(window.resets) }] : [];
-  });
-  return windows.length === 0
-    ? []
-    : [{ key: "claude", name: "Claude", icon: "icons/claude.svg", tint: false, windows }];
-}
-
-/**
  * What the bar has to show, as the lengths of its words.
  * @typedef {object} BarContent
  * @property {string} [machine]
@@ -117,17 +85,21 @@ export function programLimits(newest, now) {
  * @property {string} [context] the tokens as drawn
  * @property {string} [cache] the time left, as drawn
  * @property {string} [need] the whole of "3 need you"
- * @property {string[][]} [limits] for each program, the time to each window's reset as drawn
+ * @property {string[][]} [limits] for each program, the time to each window's reset as drawn; the program whose
+ *   limits matter most here comes first
  */
 
 /**
- * The parts that can be left out, the first to go first. The branch is never left out, only cut short.
+ * The parts that can be left out, the first to go first. The branch is never left out, only cut short. `others`
+ * are the limits of every program but the first, and `otherResets` the times beside them.
  */
 export const DROP_ORDER = /** @type {const} */ ([
+  "otherResets",
   "tools",
   "cache",
   "resets",
   "effort",
+  "others",
   "changes",
   "context",
   "model",
@@ -174,8 +146,10 @@ export function barWidth(c, shown) {
   if (shown.cache && c.cache !== undefined) pills.push(PILL + MARK + wide(c.cache));
   if (shown.need && c.need !== undefined) pills.push(PILL + wide(c.need));
   if (shown.limits)
-    for (const windows of c.limits ?? []) {
-      const each = windows.map((resets) => PART + 2 * MARK + (shown.resets ? 3 + wide(resets) : 0));
+    for (const [at, windows] of (c.limits ?? []).entries()) {
+      if (at > 0 && !shown.others) break;
+      const timed = shown.resets && (at === 0 || shown.otherResets);
+      const each = windows.map((resets) => PART + 2 * MARK + (timed ? 3 + wide(resets) : 0));
       pills.push(PILL + MARK + each.reduce((sum, width) => sum + width, 0));
     }
   return EDGE + MIDDLE + pills.reduce((sum, width) => sum + width, 0) + BETWEEN * Math.max(0, pills.length - 1);

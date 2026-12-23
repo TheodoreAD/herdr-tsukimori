@@ -4,7 +4,20 @@
 
 import { h_flex } from "gpui-base";
 import { div, image, svg } from "gpui-kit";
-import { agents, checking, focused, panes, run, settings, shared, spaces, terminals, theme, window } from "herdr";
+import {
+  agents,
+  checking,
+  focused,
+  panes,
+  props,
+  run,
+  settings,
+  shared,
+  spaces,
+  terminals,
+  theme,
+  window,
+} from "herdr";
 import { nextWaiting, waitingAgents } from "../core/need-you.js";
 import { fitBar, withModel } from "../core/status-bar.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "../shared/polling.js";
@@ -15,7 +28,7 @@ import { errorText, panel, whole } from "./ui.js";
 /** @typedef {import("gpui-kit").Context} Cx */
 /** @typedef {import("./types.js").Theme} Theme */
 /** @typedef {import("../core/status-bar.js").Standing} Standing */
-/** @typedef {import("../core/status-bar.js").ProgramLimits} ProgramLimits */
+/** @typedef {import("../core/limits.js").ProgramLimits} ProgramLimits */
 
 const CHECK_MS = 500; // how often to look for a changed focus, which is cheap
 const SEEN_TERMINALS = 16; // how many terminals' last facts are kept for coming back to
@@ -74,6 +87,8 @@ export class StatusBar {
     const agent = agents().find((one) => one.address === address);
     const terminal = local ? terminals().find((t) => t.address === address) : undefined;
     const folder = local ? (focused()?.cwd ?? terminal?.cwd ?? null) : null;
+    const running = agents().flatMap((one) => (one.program ? [one.program.key] : []));
+    const askAntigravity = props()?.askAntigravity !== false;
     this.last = Date.now();
     this.busySince = this.last;
     const readId = ++this.readId;
@@ -81,7 +96,13 @@ export class StatusBar {
       /** @type {Awaited<ReturnType<ReturnType<typeof panel>["status"]>>} */
       let result;
       try {
-        result = await panel().status({ pid: terminal?.pid, claude: agent?.program?.key === "claude", folder });
+        result = await panel().status({
+          pid: terminal?.pid,
+          claude: agent?.program?.key === "claude",
+          folder,
+          running,
+          askAntigravity,
+        });
       } catch (error) {
         result = { error: errorText(error) };
       }
@@ -142,6 +163,12 @@ export class StatusBar {
     return { machine, standing: withModel(standing, models?.[address]) };
   }
 
+  /** @returns {ProgramLimits[]} those of the focused terminal's program first, which a narrow bar keeps longest */
+  orderedLimits() {
+    const key = agents().find((one) => one.address === focused()?.terminal)?.program?.key;
+    return [...this.limits].sort((a, b) => Number(b.key === key) - Number(a.key === key));
+  }
+
   /** @returns {import("herdr").AgentInfo[]} the sessions that wait for the user, in the order a press visits them */
   waiting() {
     return waitingAgents(agents(), shared(QUESTIONS_KEY), shared(ORDER_KEY));
@@ -162,6 +189,7 @@ export class StatusBar {
     const t = theme();
     const { machine, standing: f } = this.focusedStanding();
     const waiting = this.waiting();
+    const limits = this.orderedLimits();
     const need = waiting.length === 0 ? null : `${waiting.length} ${waiting.length === 1 ? "needs" : "need"} you`;
     const changes = [
       f.ahead ? `↑${f.ahead}` : "",
@@ -181,7 +209,7 @@ export class StatusBar {
       context: f.context ? whole(f.context) : undefined,
       cache: f.cache_expires ? timeLeft(f.cache_expires) : undefined,
       need: need ?? undefined,
-      limits: this.limits.map((program) => program.windows.map((window) => timeLeft(window.resets))),
+      limits: limits.map((program) => program.windows.map((window) => timeLeft(window.resets))),
     });
 
     const session = h_flex().id("sb-session").flex_1().min_w(0).gap(6).items_center().overflow_hidden();
@@ -213,7 +241,9 @@ export class StatusBar {
           .on_click((_e, cx) => this.goToNext(cx))
           .child(need),
       );
-    if (shown.limits) for (const program of this.limits) account.child(programPill(t, program, shown.resets));
+    if (shown.limits)
+      for (const program of shown.others ? this.limits : limits.slice(0, 1))
+        account.child(programPill(t, program, shown.resets && (shown.otherResets || program === limits[0])));
 
     const bar = h_flex()
       .id("status-bar")
@@ -250,7 +280,8 @@ export class StatusBar {
 function programPill(t, program, resets) {
   const logo = program.tint ? svg(program.icon).text_color(t.foreground) : image(program.icon);
   const box = pill(t, `limits-${program.key}`).child(logo.size(12).flex_none());
+  const { name: whose, said } = program;
   for (const window of program.windows)
-    box.child(limitWindow(t, { key: `${program.key}-${window.name}`, ...window }, { resets, whose: program.name }));
+    box.child(limitWindow(t, { key: `${program.key}-${window.name}`, ...window }, { resets, whose, said }));
   return box;
 }

@@ -5,20 +5,25 @@
 
 import { parseSnapshot } from "../core/facts.js";
 import { pyStr } from "../core/python.js";
-import { programLimits, savedStanding } from "../core/status-bar.js";
-import { newestSaved, runtimesAt, savedFolder, vcsAt } from "./facts.js";
+import { savedStanding } from "../core/status-bar.js";
+import { runtimesAt, savedFolder, vcsAt } from "./facts.js";
+import { limitsFlow } from "./limits.js";
 import { sessionForPid } from "./sessions.js";
 
-/** @import { Standing, ProgramLimits } from "../core/status-bar.js" */
+/** @import { ProgramLimits } from "../core/limits.js" */
+/** @import { Standing } from "../core/status-bar.js" */
 /** @import { Host } from "./host-type.js" */
+/** @import { LimitsRequest } from "./limits.js" */
 /** @import { Store } from "./store.js" */
 
 /**
- * @typedef {object} StatusRequest
+ * @typedef {object} TerminalRequest
  * @property {number} [pid] the pid of the focused terminal's shell, on this computer
  * @property {boolean} claude whether Claude Code is the agent there: without it no session is looked for
  * @property {string | null} folder the terminal's own folder, null where git is not to be asked
  */
+
+/** @typedef {TerminalRequest & LimitsRequest} StatusRequest */
 
 /** @typedef {{ standing: Standing, limits: ProgramLimits[] }} Status */
 
@@ -45,6 +50,5 @@ export async function statusFlow(host, store, request) {
   const [vcs, runtimes] = folder
     ? await Promise.all([vcsAt(host, store, folder), runtimesAt(host, store, folder)])
     : [{}, {}];
-  const limits = programLimits(await newestSaved(host, store), host.now() / 1000);
-  return { standing: { ...standing, ...vcs, ...runtimes }, limits };
+  return { standing: { ...standing, ...vcs, ...runtimes }, limits: await limitsFlow(host, store, request) };
 }

@@ -14,6 +14,17 @@ function machine() {
   return createFakeHost({
     now: NOW,
     files: {
+      [`${HOME}/.cache/copilot/copilot-user-cache.json`]: JSON.stringify({
+        copilotUserCache: {
+          a: {
+            retrievedAt: new Date(NOW - 3_700_000).toISOString(),
+            response: {
+              quota_reset_date_utc: new Date(NOW + 9 * 86_400_000).toISOString(),
+              quota_snapshots: { chat: { percent_remaining: 75, has_quota: true } },
+            },
+          },
+        },
+      }),
       "/work/.venv/pyvenv.cfg": "version_info = 3.14.1\n",
       [`${HOME}/.claude/projects/w/s1.jsonl`]: "never to be read\n",
       [`${HOME}/.claude/sessions/50.json`]: JSON.stringify({ pid: 50, sessionId: "s1", cwd: "/work" }),
@@ -110,6 +121,20 @@ test("a narrow bar drops the toolchains and keeps the branch and the limits", as
   assert.ok(byId(narrow, "claude-five_hour"));
 });
 
+test("a narrow bar keeps the limits of the program in front, and a wide one shows them all in one order", async (t) => {
+  const { fake, render, resize } = await bar(t, {
+    agents: [{ address: "t1", status: "working", program: { key: "copilot" }, space: "s", tab: "a", pane: "p1" }],
+  });
+  const wide = render();
+
+  assert.ok(byId(wide, "limits-claude") && byId(wide, "limits-copilot"));
+  assert.match(byId(wide, "copilot-month")?.tooltip ?? "", /^Copilot: 75% of the monthly limit is left, as it said 1h/u);
+  const narrow = resize(210);
+  assert.ok(byId(narrow, "limits-copilot"));
+  assert.equal(byId(narrow, "limits-claude"), undefined);
+  assert.deepEqual(fake.warnings, []);
+});
+
 test("need you goes to the next waiting session, round the list in the sidebar's order", async (t) => {
   const { fake, world, render } = await bar(t, {
     agents: [
@@ -151,6 +176,7 @@ test("a changed focus shows what was last known at once, and nothing is read whi
 
 test("a terminal on another machine shows its machine and Herdr's branch, and git is not asked", async (t) => {
   const { fake, render } = await bar(t, {
+    props: { view: "status", askAntigravity: false },
     agents: [],
     focused: { terminal: "box/t3", cwd: "/far" },
     panes: [{ terminal: "box/t3", branch: "remote-branch" }],

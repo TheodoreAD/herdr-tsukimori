@@ -139,7 +139,7 @@ You need Herdr desktop, started once so that `~/.config/herdr-app/` exists, `git
 [every version](https://github.com/TheodoreAD/herdr-tsukimori/tags) has its tag:
 
 ```shell
-git clone --branch v0.1.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
+git clone --branch v0.2.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
 cd herdr-tsukimori
 uv run inv herdr.reload-mod --mod session-panel
 ```

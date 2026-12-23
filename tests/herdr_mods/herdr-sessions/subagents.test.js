@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { beganAt, subagentOf } from "../../../config/herdr-app/mods/herdr-sessions/core/subagents.js";
-import { createSubagents, TRIES } from "../../../config/herdr-app/mods/herdr-sessions/flows/subagents.js";
+import { createSubagents, END_MS, STOPPED_MS, TRIES } from "../../../config/herdr-app/mods/herdr-sessions/flows/subagents.js";
 import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
 
 const FOLDER = "/home/test/.claude/projects/site/one/subagents";
@@ -30,17 +30,30 @@ function machine() {
   });
   /** @type {string[]} */
   const launched = [];
+  const world = { now: STARTED };
+  let ending = "";
   const { host } = createFakeHost({
+    now: () => world.now,
     readText: fs.readText,
     listDir: fs.listDir,
     exists: fs.exists,
-    readLines: async (path) => {
-      launched.push(path.slice(FOLDER.length + 1));
+    readLines: async (path, from) => {
       const text = fs.files.get(path);
-      return text === undefined ? { kind: "missing" } : { kind: "lines", first: 1, last: 1, total: 1, text };
+      if (text === undefined) {
+        launched.push(path.slice(FOLDER.length + 1));
+        return { kind: "missing" };
+      }
+      const lines = text.split("\n").slice(0, -1);
+      if (from > lines.length) {
+        ending = path; // the length was asked for, so what is read next is its end
+        return { kind: "past-end", total: lines.length };
+      }
+      if (from === 1 && ending !== path) launched.push(path.slice(FOLDER.length + 1));
+      ending = "";
+      return { kind: "lines", first: from, last: lines.length, total: lines.length, text: `${lines.slice(from - 1).join("\n")}\n` };
     },
   });
-  return { fs, launched, subagents: createSubagents(host) };
+  return { fs, launched, world, subagents: createSubagents(host) };
 }
 
 test("the running ones are listed by when they began, without the ended and the left over", async () => {
@@ -89,6 +102,27 @@ test("one whose transcript never begins is asked for a few times, not for ever",
   fs.files.delete(`${FOLDER}/a.jsonl`);
   for (let n = 0; n < TRIES + 3; n += 1) await subagents.read(SESSIONS);
   assert.equal(launched.filter((path) => path === "a.jsonl").length, TRIES);
+});
+
+test("one that was stopped leaves the list, though nothing marks its end, and comes back when it is sent on", async () => {
+  const { fs, world, subagents } = machine();
+  const shown = async () => (await subagents.read(SESSIONS)).t1?.map((one) => one.id);
+  const stopped = `${JSON.stringify({ type: "user", message: { content: [{ type: "text", text: "[Request interrupted by user for tool use]" }] } })}\n`;
+  const note = `${JSON.stringify({ type: "api-request" })}\n`;
+  assert.deepEqual(await shown(), ["b", "a"]);
+  fs.files.set(`${FOLDER}/a.jsonl`, began("12") + stopped + note);
+  assert.deepEqual(await shown(), ["b", "a"], "not looked at again at once: a look is two programs");
+  world.now += END_MS;
+  assert.deepEqual(await shown(), ["b"]);
+  fs.files.set(`${FOLDER}/a.jsonl`, began("12") + stopped + began("13"));
+  world.now += STOPPED_MS;
+  assert.deepEqual(await shown(), ["b", "a"]);
+});
+
+test("one that was stopped before the mod was loaded is never shown", async () => {
+  const { fs, subagents } = machine();
+  fs.files.set(`${FOLDER}/a.jsonl`, `${began("12")}${JSON.stringify({ type: "user", message: { content: "[Request interrupted by user]" } })}\n`);
+  assert.deepEqual((await subagents.read(SESSIONS)).t1?.map((one) => one.id), ["b"]);
 });
 
 test("a session without a transcript runs none", async () => {

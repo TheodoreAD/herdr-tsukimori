@@ -2,10 +2,13 @@
 // end is not for good: one that is sent another message runs again, and Claude Code takes the mark of its end
 // out. Read together they are cheap (228 took 11 ms in Herdr). One without an end is running if it began after
 // its session's process did, or was seen ended before; any other older one went down with an earlier process,
-// before its end could be written.
+// before its end could be written. One that the user or its session stopped gets no mark either: the end of its
+// transcript says so, which is looked at now and then.
 
+import { wasStopped } from "../core/closing.js";
 import { beganAt, META, subagentOf } from "../core/subagents.js";
 import { findTranscript } from "../shared/claude-files.js";
+import { tailOf } from "./tail.js";
 
 /** @import { Subagent } from "../core/subagents.js" */
 /** @import { ClaudeSession } from "../shared/process-tree.js" */
@@ -15,6 +18,12 @@ import { findTranscript } from "../shared/claude-files.js";
 
 /** How often the beginning of a transcript is asked for, a program each time, before it is given up. */
 export const TRIES = 3;
+/** How often the end of a running one's transcript is looked at: two programs each time. */
+export const END_MS = 15_000;
+/** The same for one that was stopped, which can be sent on. */
+export const STOPPED_MS = 60_000;
+/** A few small records can follow the one that says it was stopped. */
+const END_LINES = 20;
 
 /** @param {Host} host */
 export function createSubagents(host) {
@@ -26,6 +35,8 @@ export function createSubagents(host) {
   const begun = new Map();
   /** @type {Map<string, number>} how often a transcript was asked for its beginning in vain */
   const tries = new Map();
+  /** @type {Map<string, { at: number, stopped: boolean }>} when the end of each was looked at, and what it said */
+  const ends = new Map();
 
   /**
    * @param {string} sessionId
@@ -57,6 +68,19 @@ export function createSubagents(host) {
   }
 
   /**
+   * @param {string} base its file, without an ending
+   * @returns {Promise<boolean>} whether it was stopped, and not sent on since
+   */
+  async function isStopped(base) {
+    const kept = ends.get(base);
+    if (kept !== undefined && host.now() - kept.at < (kept.stopped ? STOPPED_MS : END_MS)) return kept.stopped;
+    const at = host.now();
+    const stopped = wasStopped(await tailOf(host, `${base}.jsonl`, END_LINES));
+    ends.set(base, { at, stopped });
+    return stopped;
+  }
+
+  /**
    * @param {ClaudeSession} session
    * @returns {Promise<Running[]>} the first to begin first
    */
@@ -76,7 +100,8 @@ export function createSubagents(host) {
         continue;
       }
       const at = await beginningOf(base);
-      if (at !== undefined && (ended.has(base) || at >= (session.startedAt ?? 0))) running.push({ ...subagent, at });
+      if (at === undefined || !(ended.has(base) || at >= (session.startedAt ?? 0))) continue;
+      if (!(await isStopped(base))) running.push({ ...subagent, at });
     }
     return running.sort((a, b) => a.at - b.at);
   }

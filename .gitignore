@@ -10,6 +10,8 @@ __pycache__/
 .coverage
 htmlcov/
 dist/
+build/
+site/
 
 # Personal runtime state of the agent that works here, not shared configuration.
 .claude/settings.local.json

@@ -6,3 +6,18 @@ roots = ["config/herdr-app"]
 test-dirs = ["tests/herdr_mods"]
 integration-dirs = ["tests/herdr_mods_integration"]
 versioned = ["config/herdr-app"]
+
+# The site is made of these folders, each with its place on it: the guide is the skills' references, and there is no copy.
+[docs.pages]
+"website" = "."
+"skills/herdr-tsukimori/references" = "guide"
+"skills/herdr-tsukimori-dev/references" = "contributing"
+
+# What repo-tasks' shared CI does here beside the gate.
+[ci]
+history = true # the version rules read every tag, and the history behind the branch
+integration = false # it needs a running Herdr
+before = ["inv javascript.install"]
+# Each rule of the version scheme is a failed check rather than advice: a development line that does not follow the last
+# release, a release that is not above it, a version the tag and the file disagree on.
+after = ['inv semver.verify --branch "$BRANCH"']

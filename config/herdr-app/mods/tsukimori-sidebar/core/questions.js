@@ -17,6 +17,7 @@ import { isRecord, textOrNull, uniqueStrings } from "./json.js";
  * @property {string} from who asked
  * @property {number | null} at epoch ms
  * @property {string | null} address the session that asked; null when it is not on screen
+ * @property {boolean} reply whether it closed a session's last reply, and is on nobody's list
  */
 
 /**
@@ -34,6 +35,8 @@ export const CARD_PADDING = 14;
 export const CARD_GAP = 8;
 export const CHOICE_GAP = 3;
 export const BUTTON_PADDING = 5;
+/** The button that dismisses a question. */
+export const NO_ANSWER = "No answer needed";
 /** How high a line of the card is, and about how many characters it holds; the card scrolls when that is wrong. */
 const LINE_HEIGHT = 20;
 const LINE_CHARS = 52;
@@ -62,6 +65,7 @@ function questionFrom(asked, open) {
     from: textOrNull(asked.from) ?? "an agent",
     at: typeof asked.at === "number" ? asked.at : null,
     address: said !== null && open.has(said) ? said : null,
+    reply: asked.reply === true,
   };
 }
 
@@ -84,21 +88,29 @@ export function placeQuestions(published, open) {
   return { bySession, ended };
 }
 
+/** How many ids of dismissed questions are kept: the oldest are of replies long since answered. */
+const DISMISSED_KEPT = 50;
+
 /**
- * @param {readonly Question[]} questions
- * @returns {boolean} whether work stands still for one of them
+ * What is left once a question needs no answer.
+ * @param {string} id
+ * @param {unknown} published the open questions
+ * @param {unknown} dismissed the ids dismissed before
+ * @returns {{ published: unknown[], dismissed: string[] }}
  */
-export function holdsUp(questions) {
-  return questions.some((question) => question.blocks !== null);
+export function dismiss(id, published, dismissed) {
+  return {
+    published: (Array.isArray(published) ? published : []).filter((one) => !isRecord(one) || one.id !== id),
+    dismissed: [...uniqueStrings(dismissed).filter((one) => one !== id), id].slice(-DISMISSED_KEPT),
+  };
 }
 
 /**
- * @param {string} status
- * @param {readonly Question[]} questions what the session asked
- * @returns {string} the state its creature shows: a session at rest whose question holds up work needs the user
+ * @param {Question} question
+ * @returns {string} where it comes from
  */
-export function shownStatus(status, questions) {
-  return (status === "idle" || status === "done") && holdsUp(questions) ? "blocked" : status;
+export function askedWhere({ reply, from }) {
+  return reply ? "At the end of its last reply" : `Asked by ${from}`;
 }
 
 /**
@@ -131,7 +143,9 @@ export function tooltipOf(question) {
     ...(blocks === null ? [] : [`Holds up: ${blocks}`]),
     ...(otherwise === null ? [] : [`Without an answer: ${otherwise}`]),
     ...(file === null ? [] : [`Details: ${file}`]),
-    question.address === null ? `From ${from}. ${endedNote(question)}` : `From ${from}`,
+    ...(question.address === null
+      ? [`From ${from}. ${endedNote(question)}`]
+      : [question.reply ? askedWhere(question) : `From ${from}`]),
   ].join("\n");
 }
 
@@ -140,7 +154,7 @@ export function tooltipOf(question) {
  * @returns {number} the height to open its card with, in px: what views/question-card.js draws, line by line
  */
 export function cardHeight(question) {
-  const { title, text, blocks, otherwise, file, from } = question;
+  const { title, text, blocks, otherwise, file } = question;
   const lines = (/** @type {string} */ words) => Math.max(1, Math.ceil(words.length / LINE_CHARS));
   const choices = choiceLines(question);
   const paragraphs = [
@@ -149,15 +163,16 @@ export function cardHeight(question) {
     ...(blocks === null ? [] : [`Holds up: ${blocks}`]),
     ...(otherwise === null ? [] : [`Without an answer: ${otherwise}`]),
     ...(file === null ? [] : [`Details: ${file}`]),
-    `Asked by ${from}, 10m ago`,
+    `${askedWhere(question)}, 10m ago`,
     // The button is a line with its own padding.
     question.address === null ? endedNote(question) : "Go to the session",
+    ...(question.reply ? [NO_ANSWER] : []),
   ];
   const height =
     2 * CARD_PADDING +
     paragraphs.reduce((sum, words) => sum + lines(words) * LINE_HEIGHT + CARD_GAP, 0) +
     choices.reduce((sum, words) => sum + lines(words) * LINE_HEIGHT + CHOICE_GAP, 0) +
     (choices.length > 0 ? CARD_GAP : 0) +
-    2 * BUTTON_PADDING;
+    (question.reply ? 4 : 2) * BUTTON_PADDING;
   return Math.min(CARD_MAX_HEIGHT, Math.max(CARD_MIN_HEIGHT, height));
 }

@@ -98,6 +98,13 @@ for (const { name, agents, questions, order, expected } of [
     expected: ["t1", "t2"],
   },
   {
+    name: "one that works on waits only for a question that holds up other work",
+    agents: [agent("t1", "working"), agent("t2", "working")],
+    questions: [{ address: "t1" }, { address: "t2", blocks: "the server" }],
+    order: null,
+    expected: ["t2"],
+  },
+  {
     name: "a question of an ended session has nowhere to go",
     agents: [agent("t1")],
     questions: [{ address: null }, { address: "t9" }],

@@ -244,6 +244,7 @@ export class SceneView {
       terminals: host.terminals(),
       published: host.shared("tsukimori.subagents"),
       models: host.shared("tsukimori.agent-models"),
+      questions: host.shared("tsukimori.questions"),
     });
     // The lower edge and the middle stay where they are, on even px, which are whole pixels of the screen.
     const left = (Math.round((this.size.width - WIDE * pixel) / 4) * 2) / zoom;

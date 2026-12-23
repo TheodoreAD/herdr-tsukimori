@@ -67,12 +67,14 @@ after what their session is doing.
   the panes it restores.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents, `~/.cache/claude-status/` for each session's model and effort,
-  the questions agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), and,
-  only with a naming command of your own, the screens of other agents.
+  the questions agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), the
+  end of a session's transcript once each time it finishes, for a question to you, and, only with a
+  naming command of your own, the screens of other agents.
 - **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and in
   Herdr's shared state (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
   [forest spirits](#agent-states-as-forest-spirits), and what each running subagent was asked to do
-  in a few words and the questions that wait for you, for the [sidebar](#tsukimori-sidebar-1).
+  in a few words and the questions that wait for you, those at the end of a reply included, for the
+  [sidebar](#tsukimori-sidebar-1).
 - **Sends**: **the latest prompts and replies of a session go to the model that names its tab**,
   through your own `claude` and on your plan. That is on from the start. Turn it off with **Turn
   session auto-naming on or off** in the command palette.
@@ -455,7 +457,7 @@ the focused session stands and how much is left; what the session did is in the
   of its folder and nothing about a model. A terminal on another machine shows the machine's name
   and what Herdr itself says of the branch.
 - **On the right, the account.** **3 need you** counts the agents that are blocked and the sessions
-  with an open question, each session once; a click goes to the next one, round the list, in the
+  that wait for an answer, each session once; a click goes to the next one, round the list, in the
   order the sidebar shows. Nobody waiting, nothing is drawn. A question whose session has ended has
   nowhere to go and is not counted; the sidebar lists those.
 - **Then the limits**, a program at a time, its logo first: Claude Code, Codex, Copilot and
@@ -624,13 +626,12 @@ first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
   with a glyph and a word: **Spaces** (your own order, the one dragging changes), **Recent** (latest
   activity first) and **Waiting** (agents by who needs you). The chosen one is lit, and each
   button's tooltip says its order. **Waiting** has a dot in the blocked colour while an agent is
-  blocked or a session has a question that holds up work. Where the row is too narrow for every
-  word, only the chosen view says its word; narrower still, the lists draw the views on a row of
-  their own under it. On the rail the row is the fold button alone. On macOS, outside fullscreen,
-  the window's own buttons cover the row's left 76 px, so at the default width only the chosen view
-  has a word there, and on the mac rail the lists draw the fold button. A layout without the `top`
-  view keeps the views on the lists' own row; the `lists` prop `tabs` (`true` or `false`) overrides
-  which.
+  blocked or a session waits for an answer. Where the row is too narrow for every word, only the
+  chosen view says its word; narrower still, the lists draw the views on a row of their own under
+  it. On the rail the row is the fold button alone. On macOS, outside fullscreen, the window's own
+  buttons cover the row's left 76 px, so at the default width only the chosen view has a word there,
+  and on the mac rail the lists draw the fold button. A layout without the `top` view keeps the
+  views on the lists' own row; the `lists` prop `tabs` (`true` or `false`) overrides which.
 
 - **The line over a pane** looks like the sidebar's row for the same session: its spirit, asleep
   when it is idle; its space, on the space's colour; its name; how long it has been in that state;
@@ -667,21 +668,27 @@ first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
   subagent runs on, what it was asked to do, how long it has run and the logo; the model's name is
   in the tooltip. They have no pin, and a click shows the session, because a subagent is no session.
   Every one that runs has its row. They need the herdr-sessions mod, which looks every 5 seconds.
-- **Questions** an agent put on your list belong to the session that asked. While it has open ones,
-  its row shows `?` and their number where its age was, in the colour of a blocked agent; a pinned
-  agent keeps its pin beside it. Click that to show or hide them: a bulleted row for each hangs from
-  the session, before its subagents, with its title (or the question itself) and its age. The bullet
-  has the blocked colour when the question holds up work. A session that is idle or done with such a
-  question shows the blocked creature, and in **Waiting** it is among those that need you. The
-  tooltip has the whole question, and a click opens it on a card: what it holds up, the choices with
-  the recommended one marked, what happens without an answer, where the details are, who asked and
-  when, and **Go to the session**. Escape closes the card.
+- **A session that asked you something needs you, however it asked**: in a dialog, on your list, or
+  in the last words of its reply. Once it is at rest it shows the blocked creature, and in
+  **Waiting** it is among those that need you, so in Claude Code **done** and **idle** mean that
+  nothing is asked. An offer ("Want me to add a test?") counts too. Looking at the session changes
+  nothing; writing to it does, and so does **No answer needed** on the question's card. The reply is
+  read for Claude Code only, and not for a session that another agent started, whose questions go to
+  that agent.
+- **Questions** belong to the session that asked. While it has open ones, its row shows `?` and
+  their number where its age was, in the colour of a blocked agent; a pinned agent keeps its pin
+  beside it. Click that to show or hide them: a bulleted row for each hangs from the session, before
+  its subagents, with its title (or the question itself) and its age. The bullet has the blocked
+  colour when the question holds up work or ended a reply. The tooltip has the whole question, and a
+  click opens it on a card: what it holds up, the choices with the recommended one marked, what
+  happens without an answer, where the details are, who asked and when, and **Go to the session**.
+  Escape closes the card.
 - **A question outlives its session.** Those whose session is not on screen sit under **Asked by
   ended sessions**, folded, at the top of the list in every view; answer one in any session by the
   number on its card. A folded project, machine or **Waiting** heading says how many questions are
-  inside. A `spaces` block alone has no session rows, so it shows none. The questions come from the
-  `parallel-agents-taudelta` skill (its `sessions.py ask` and `settle`) through the herdr-sessions
-  mod, which looks every 5 seconds.
+  inside. A `spaces` block alone has no session rows, so it shows none. Those on your list come from
+  the `parallel-agents-taudelta` skill (its `sessions.py ask` and `settle`), and an agent settles
+  them. All of them come through the herdr-sessions mod, which looks every 5 seconds.
 - **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
   for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
   appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all

@@ -42,6 +42,13 @@ the sidebar's width, and the section repeated rows that stood below. Now the ses
 count, its questions hang under it by a short title, and a card beside the sidebar has the whole
 text.
 
+**Done means that nothing is asked of you.** Until 2026-12-23 a session with a question went red
+only if the question said what it held up, which four of the first five did not, and a question in
+the last words of a reply showed nothing: 45 of those were answered in one week, ten of them after
+more than half an hour. Now any of them turns a resting session red. The rule is
+`shared/waiting.js`, so that the sidebar, the status bar and the clearing agree. Passed over: a blue
+creature with a mark, which is what was overlooked before.
+
 Eight other tools were read for this in their source. None lists the questions under the session.
 Most only say that somebody waits, some with the word in the place of the time (T3 Code, emdash),
 and pass a count up to the project (Orca, werk, happy). A section of its own is vibe-kanban's

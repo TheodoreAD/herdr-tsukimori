@@ -54,6 +54,16 @@ test("a session that another one started stands after it, whatever space it work
   );
 });
 
+test("a session at rest that asked something needs the user, one that works on does not", () => {
+  const [grove] = groves({
+    ...NOTHING,
+    agents: [agent("t1", "a", { status: "done" }), agent("t2", "a", { status: "working" }), agent("t3", "a", { status: "idle" })],
+    spaces: [space("a", "river")],
+    questions: [{ address: "t1" }, { address: "t2" }, { address: null }],
+  });
+  assert.deepEqual(grove?.sessions.map((one) => one.status), ["blocked", "working", "idle"]);
+});
+
 test("two sessions that name each other as their starter both show, once", () => {
   const all = groves({
     ...NOTHING,

@@ -3,8 +3,10 @@
 // restoring or naming.
 
 import { ConfigurationError } from "../core/errors.js";
+import { inOrder } from "../core/questions.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
 import { createAgentSessions } from "./agent-sessions.js";
+import { createClosings } from "./closings.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
@@ -14,7 +16,9 @@ import { restoreSessions } from "./restore.js";
 import { saveSnapshot } from "./save.js";
 import { createSubagents } from "./subagents.js";
 
+/** @import { ReplyQuestion } from "../core/closing.js" */
 /** @import { Host } from "./host-type.js" */
+/** @import { Asked } from "./questions.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { ReadState } from "./transcript-reader.js" */
 
@@ -41,6 +45,21 @@ export async function readSettings(host, appFolder) {
 }
 
 /**
+ * @param {readonly Asked[]} listed the questions on the user's list
+ * @param {ReadonlyMap<string, ReplyQuestion>} replies those a session ended its turn with, by address. One
+ *   that has a question on the list as well has most likely said the same twice, and the list says it better.
+ * @param {readonly string[]} dismissed
+ * @returns {(Asked | (ReplyQuestion & { address: string }))[]}
+ */
+function joinQuestions(listed, replies, dismissed) {
+  const asking = new Set(listed.map((question) => question.address));
+  const more = [...replies]
+    .filter(([address, { id }]) => !asking.has(address) && !dismissed.includes(id))
+    .map(([address, question]) => ({ ...question, address }));
+  return inOrder([...listed, ...more]);
+}
+
+/**
  * @param {Host} host
  * @param {Settings} settings
  */
@@ -55,6 +74,7 @@ export function createCommands(host, settings) {
   const models = createModels(host);
   const subagents = createSubagents(host);
   const questions = createQuestions(host);
+  const closings = createClosings(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings),
@@ -67,16 +87,19 @@ export function createCommands(host, settings) {
     restore: () => restoreSessions(host, settings, { dryRun: false }),
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
     pending: () => pendingRestore(host, settings, { once: true }),
+    joinQuestions,
     /**
      * What the other mods are told of each agent's session, and what the user was asked.
      * @param {readonly string[]} agents the addresses of the terminals with an agent in them
+     * @param {ReadonlyMap<string, number>} resting those whose turn has ended (core/closing.js)
+     * @param {readonly string[]} dismissed the ids of the questions that need no answer
      */
-    agents: async (agents) => {
+    agents: async (agents, resting, dismissed) => {
       const sessions = await agentSessions.read(agents);
       return {
         models: await models.read(sessions),
         subagents: await subagents.read(sessions),
-        questions: await questions.read(sessions),
+        questions: joinQuestions(await questions.read(sessions), await closings.read(sessions, resting), dismissed),
       };
     },
     /** @returns {Promise<string[]>} */

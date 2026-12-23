@@ -18,7 +18,7 @@ import { describeBadge, describeFailure, describeNotice, entryFailed, entryFound
 import { selectPullRequests } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-select.js";
 import { PR_STATES, prState } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-status.js";
 import { addProject, assignSpace, groupByProject, nameProblem, projectOf, readProjects, reconcileProjects, removeProject, renameProject, toggleProject } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/projects.js";
-import { cardHeight, holdsUp, placeQuestions, shownStatus, tooltipOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js";
+import { cardHeight, dismiss, placeQuestions, tooltipOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js";
 import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/reveal.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
 import { readChanges, sinceOf, sortRows, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
@@ -29,6 +29,7 @@ import { groupOrder, nestRows, planMoves } from "../../../config/herdr-app/mods/
 import { menuAnchor, rowPlan, sidebarToggle, viewWords } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
 
 import { takenOver, viewOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/view.js";
+import { shownStatus, waitsForUser } from "../../../config/herdr-app/mods/tsukimori-sidebar/shared/waiting.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 
@@ -234,8 +235,9 @@ export const coreFunctions = {
   placeQuestions: placed,
   question: onlyOne,
   questionTooltip: (/** @type {unknown} */ published, /** @type {string[]} */ open) => tooltipOf(onlyOne(published, open)),
-  holdsUp,
+  dismiss,
   shownStatus,
+  waitsForUser,
   cardHeight: (/** @type {unknown} */ published) => cardHeight(onlyOne(published, [])),
 
   // pane-line.js

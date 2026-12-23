@@ -167,7 +167,7 @@ export function agentLabel(agent, tab, together, panes) {
  * @property {readonly SpaceFacts[]} spaces
  * @property {readonly PaneFacts[]} panes
  * @property {Readonly<Record<string, { s: string | null, at: number }>>} changes when each agent's state last changed
- * @property {ReadonlySet<string>} [asking] the sessions with a question that holds up work
+ * @property {ReadonlySet<string>} [asking] the sessions that wait for an answer (shared/waiting.js)
  */
 
 /**
@@ -191,11 +191,11 @@ function listedAgents(children, agents) {
 }
 
 /**
- * How much a session needs the person: its own state, the most urgent of its sub-agents', and a question
- * that holds up work, which ranks as a blocked agent does.
+ * How much a session needs the person: its own state, the most urgent of its sub-agents', and an open
+ * question, which ranks as a blocked agent does.
  * @param {string} status
  * @param {readonly string[]} subStatuses
- * @param {boolean} asks whether a question of it, or of a sub-agent, holds up work
+ * @param {boolean} asks whether it, or a sub-agent, waits for an answer
  * @returns {number} a RANK
  */
 export function urgencyOf(status, subStatuses, asks) {
@@ -228,7 +228,7 @@ function urgencies(shown, children, listed, asking) {
 /**
  * The rule the Waiting list ranks by, asked of everybody at once.
  * @param {Pick<AgentsInput, "agents" | "children" | "asking">} input
- * @returns {boolean} whether an agent is blocked, or a session has a question that holds up work
+ * @returns {boolean} whether an agent is blocked, or a session waits for an answer
  */
 export function anyoneWaits({ agents, children, asking = new Set() }) {
   const listed = new Map(agents.map((agent) => [agent.address, agent.status]));

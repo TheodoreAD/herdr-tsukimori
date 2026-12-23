@@ -20,4 +20,5 @@ export const props = () => undefined;
 export const run = unasked("run");
 export const setShared = unasked("setShared");
 export const shared = unasked("shared");
+export const terminals = unasked("terminals");
 export const theme = () => ({});

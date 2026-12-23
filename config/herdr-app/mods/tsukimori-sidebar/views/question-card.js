@@ -6,14 +6,18 @@ import { div } from "gpui-kit";
 import { formatAge } from "../core/agents.js";
 import { isRecord, textOrNull } from "../core/json.js";
 import {
+  askedWhere,
   BUTTON_PADDING,
   CARD_GAP,
   CARD_PADDING,
   CHOICE_GAP,
   choiceLines,
+  dismiss,
   endedNote,
+  NO_ANSWER,
   placeQuestions,
 } from "../core/questions.js";
+import { DISMISSED_KEY, QUESTIONS_KEY } from "../flows/keys.js";
 import { showSession, targetOf } from "../flows/show.js";
 import { TEXT } from "./ui.js";
 
@@ -45,6 +49,16 @@ export class QuestionCard {
     if (this.target !== null) showSession(this.host, this.target);
   }
 
+  /** The question needs no answer. It leaves the lists at once; herdr-sessions leaves it out from then on. */
+  dismiss() {
+    const { host, question } = this;
+    if (this.overlay !== null) host.closeOverlay(this.overlay);
+    if (question === null) return;
+    const { published, dismissed } = dismiss(question.id, host.shared(QUESTIONS_KEY), host.shared(DISMISSED_KEY));
+    host.setShared(DISMISSED_KEY, dismissed);
+    host.setShared(QUESTIONS_KEY, published);
+  }
+
   /**
    * @param {Context} _cx
    * @returns {Element}
@@ -64,7 +78,7 @@ export class QuestionCard {
     const { question } = this;
     if (question === null) return card;
     const line = () => div().w_full().min_w(0).flex_none();
-    const { title, text, blocks, otherwise, file, from, at } = question;
+    const { title, text, blocks, otherwise, file, at } = question;
     const choices = choiceLines(question);
     if (title !== null) card.child(line().font_medium().child(title));
     card.child(line().child(text));
@@ -85,11 +99,16 @@ export class QuestionCard {
     if (otherwise !== null) card.child(line().text_color(t.muted).child(`Without an answer: ${otherwise}`));
     if (file !== null) card.child(line().text_color(t.muted).child(`Details: ${file}`));
     const age = at === null ? "" : `, ${formatAge(this.host.now() - at)} ago`;
-    card.child(line().text_size(TEXT.label).text_color(t.dim).child(`Asked by ${from}${age}`));
+    card.child(
+      line()
+        .text_size(TEXT.label)
+        .text_color(t.dim)
+        .child(`${askedWhere(question)}${age}`),
+    );
     if (this.target === null) return card.child(line().text_color(t.muted).child(endedNote(question)));
-    return card.child(
+    const button = (/** @type {string} */ id, /** @type {string} */ label, /** @type {() => void} */ onClick) =>
       div()
-        .id("question-go")
+        .id(id)
         .flex_none()
         .px(10)
         .py(BUTTON_PADDING)
@@ -99,8 +118,10 @@ export class QuestionCard {
         .cursor_pointer()
         .bg(t.selected)
         .hover((s) => s.bg(t.hover))
-        .on_click(() => this.go())
-        .child("Go to the session"),
-    );
+        .on_click(onClick)
+        .child(label);
+    card.child(button("question-go", "Go to the session", () => this.go()));
+    // One on the user's list is settled by an agent, which may be waiting for it.
+    return card.when(question.reply, (el) => el.child(button("question-dismiss", NO_ANSWER, () => this.dismiss())));
   }
 }

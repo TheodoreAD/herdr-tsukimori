@@ -1112,10 +1112,10 @@ test("the bullets are folded at first, and show under the session before its sub
   assert.deepEqual(questions(), []);
 });
 
-test("a resting session whose question holds up work shows the blocked creature, a working one does not", async (t) => {
+test("a resting session with a question shows the blocked creature, a working one does not", async (t) => {
   /** @param {string} status */
   const mark = async (status) => {
-    const { render } = await asking(t, [question("a", { blocks: "x" })], [agent("t1", { status })]);
+    const { render } = await asking(t, [question("a")], [agent("t1", { status })]);
     return JSON.stringify(byId(render(), "agent-t1")?.kids[0], (_key, value) => (value instanceof Map ? [...value] : value));
   };
   const blocked = await mark("blocked");
@@ -1148,6 +1148,26 @@ test("a click on a bullet opens its card as a popup of this mod, handed the ques
  * @param {object} props what the popup is opened with
  */
 const card = (t, props) => sidebar(t, { seed: (f) => (f.world.props = { view: "question", overlay: "overlay-7", ...props }) });
+
+test("the card of a question from a reply can dismiss it, and one on the list cannot be", async (t) => {
+  const reply = question("reply-1", { text: "Merge it?", from: null, reply: true });
+  /** @type {string[]} */
+  const closed = [];
+  const { render, fake } = await sidebar(t, {
+    seed: (f) => {
+      f.world.props = { view: "question", overlay: "overlay-7", question: reply, target: { space: "api", tab: "api-t1", pane: "t1-pane" } };
+      f.world.shared.set("tsukimori.questions", [reply, question("b")]);
+      f.host.closeOverlay = (id) => void closed.push(id);
+    },
+  });
+  assert.equal(textOf(byId(render(), "question-card") ?? ""), "Merge it? At the end of its last reply, 3m ago Go to the session No answer needed");
+  fire(byId(render(), "question-dismiss"), "on_click", {}, {});
+  assert.deepEqual(closed, ["overlay-7"]);
+  assert.deepEqual(fake.world.shared.get("tsukimori.dismissed-questions"), ["reply-1"]);
+  assert.deepEqual(/** @type {{ id: string }[]} */ (fake.world.shared.get("tsukimori.questions")).map((one) => one.id), ["b"]);
+  const listed = await card(t, { question: question("b"), target: { space: "api", tab: "api-t1", pane: "t1-pane" } });
+  assert.equal(byId(listed.render(), "question-dismiss"), undefined);
+});
 
 test("the card says the whole question and goes to the session, closing itself", async (t) => {
   const asked = question("a", { title: "Port", choices: ["80", "8080"], recommended: 2, blocks: "the server", otherwise: "it waits", file: "notes.md" });

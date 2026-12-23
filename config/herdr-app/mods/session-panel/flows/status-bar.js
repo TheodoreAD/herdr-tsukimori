@@ -25,6 +25,7 @@ import { remembered } from "./store.js";
  * @property {number} [pid] the pid of the focused terminal's shell, on this computer
  * @property {string} [program] the agent there, by Herdr's name: without one no session is looked for
  * @property {string | null} folder the terminal's own folder, null where git is not to be asked
+ * @property {string} [title] the terminal's title
  */
 
 /** @typedef {TerminalRequest & LimitsRequest} StatusRequest */
@@ -34,24 +35,36 @@ import { remembered } from "./store.js";
 /** How long what the end of a session's file says is good for: two looks at it cost two reads. */
 const STANDING_MS = 4000;
 const STANDING_LINES = 60;
+/** What is not said at every call, such as Codex's effort, is looked for further up, and seldom. */
+const EFFORT_MS = 60_000;
+const EFFORT_LINES = 800;
 
 /**
  * How another program's session stands, from the newest call to its model.
  * @param {Host} host
  * @param {Store} store
  * @param {string} key
- * @param {number} pid
+ * @param {import("./programs.js").Terminal} terminal
  * @returns {Promise<{ standing: Standing, folder?: string }>}
  */
-async function runningStanding(host, store, key, pid) {
+async function runningStanding(host, store, key, terminal) {
   const program = programOf(key);
-  const found = await program?.find(host, store, pid);
+  const found = await program?.find(host, store, terminal);
   if (program === undefined || found === undefined) return { standing: {} };
-  const state = emptyState();
-  state.turns.push(newTurn("", null, 0)); // the prompt is further up; a call without one is not kept
-  if (found.transcript !== undefined)
-    program.reader.feed(state, await lastLines(host, found.transcript, STANDING_LINES));
-  return { standing: lastStanding(state.last), folder: state.cwd ?? found.folder };
+  const { transcript } = found;
+  if (transcript === undefined) return { standing: {}, folder: found.folder };
+  /** @param {number} count */
+  const newest = async (count) => {
+    const state = emptyState();
+    state.turns.push(newTurn("", null, 0)); // the prompt is further up; a call without one is not kept
+    program.reader.feed(state, await lastLines(host, transcript, count));
+    return state.last;
+  };
+  const last = await newest(STANDING_LINES);
+  if (last?.effort) return { standing: lastStanding(last), folder: found.folder };
+  const more = await remembered(store, host.now(), `effort:${transcript}`, EFFORT_MS, () => newest(EFFORT_LINES));
+  const whole = last && more ? { ...last, effort: more.effort } : (last ?? more);
+  return { standing: lastStanding(whole), folder: found.folder };
 }
 
 /**
@@ -75,9 +88,9 @@ export async function statusFlow(host, store, request) {
     }
   }
   if (request.program && request.program !== "claude" && request.pid) {
-    const { pid, program } = request;
+    const { pid, program, title, folder: shellFolder } = request;
     const running = await remembered(store, host.now(), `standing:${program}:${pid}`, STANDING_MS, () =>
-      runningStanding(host, store, program, pid),
+      runningStanding(host, store, program, { pid, title, folder: shellFolder }),
     );
     standing = running.standing;
     folder = running.folder ?? folder;

@@ -138,7 +138,7 @@ function eventsOf(record) {
       ];
     case "subagent.completed":
     case "subagent.failed":
-      return [{ kind: "agent-end", at: null, id: pyStr(record.agentId) }];
+      return [{ kind: "end", at: null }];
     default:
       return [];
   }

@@ -17,6 +17,8 @@ export const DEFAULT_LIMIT = 50;
  * @typedef {object} SessionRequest
  * @property {string} [program] which program runs it, by Herdr's name; Claude Code when left out
  * @property {number} [pid] the pid of a Herdr terminal's shell
+ * @property {string | null} [folder] the folder that shell is in, by which some programs' sessions are found
+ * @property {string} [title] the terminal's title, for the same
  * @property {string} [id] a session id
  * @property {string} [transcript] a transcript file
  * @property {number} [limit] newest prompts to show, 0 for all
@@ -36,7 +38,7 @@ export async function sessionFlow(host, store, request) {
   /** @type {Partial<Found>} */
   let found = {};
   if (request.pid) {
-    const running = await program.find(host, store, request.pid);
+    const running = await program.find(host, store, { pid: request.pid, folder: request.folder, title: request.title });
     if (running === undefined) return { error: `no running ${program.name} session under that process` };
     found = running;
   } else if (request.id) {

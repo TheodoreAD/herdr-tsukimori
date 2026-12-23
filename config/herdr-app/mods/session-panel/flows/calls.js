@@ -7,18 +7,17 @@
 // megabytes from the top for every click. A call the parse did not place, or with no parse to go by, is
 // looked for from the top, as it was before positions were kept.
 
-import { addReport, reportReader } from "../core/call-details.js";
-import { pyStr } from "../core/python.js";
-import { agentMeta, isRunning } from "../core/subagents.js";
+import { addReport } from "../core/call-details.js";
 import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
 import { DataError, HostError } from "../shared/errors.js";
 import { programOf } from "./programs.js";
-import { loadSession, subagentFiles } from "./transcripts.js";
+import { loadSession } from "./transcripts.js";
 
 /** @import { Agent, CallAt, Json, SessionState } from "../core/types.js" */
 /** @import { Cursor } from "../shared/append-reader.js" */
 /** @import { Host } from "./host-type.js" */
 /** @import { Store } from "./store.js" */
+/** @import { AgentFile, AgentFiles } from "./transcripts.js" */
 
 /**
  * Hands every complete line of a file, from a cursor, to `onLines`, in pieces.
@@ -108,27 +107,27 @@ function reportFrom(agent) {
  * reported is in its own transcript.
  * @param {Host} host
  * @param {SessionState | null} state what the parse knows, if it could be had
- * @param {string} transcript
+ * @param {AgentFiles} agents
+ * @param {readonly AgentFile[]} files
  * @param {Record<string, Json>} found changed in place
  * @param {boolean} full
  * @returns {Promise<void>}
  */
-async function addReports(host, state, transcript, found, full) {
+async function addReports(host, state, agents, files, found, full) {
   const asked = new Set(
     Object.entries(found)
       .filter(([, entry]) => entry.kind === "agent")
       .map(([id]) => id),
   );
   if (asked.size === 0) return;
-  for (const file of await subagentFiles(host, transcript)) {
-    const meta = agentMeta(await host.readText(file.meta));
-    const callId = pyStr(meta.toolUseId);
-    const entry = asked.has(callId) ? found[callId] : undefined;
-    if (entry === undefined) continue;
+  for (const file of files) {
     const agent = state !== null && Object.hasOwn(state.agents, file.name) ? state.agents[file.name] : undefined;
-    const report = reportReader();
+    const { call, running } = await agents.whose(host, file, agent);
+    const entry = call !== null && asked.has(call) ? found[call] : undefined;
+    if (entry === undefined) continue;
+    const report = agents.report();
     await eachLine(host, file.path, reportFrom(agent), report.feed);
-    addReport(entry, report.text(), isRunning(meta, agent ?? { ended: false }), full);
+    addReport(entry, report.text(), running, full);
   }
 }
 
@@ -146,7 +145,6 @@ export async function callFlow(host, store, request) {
   const full = request.full ?? false;
   /** @type {Record<string, Json>} */
   const found = {};
-  const files = program.reader.readAgents ? await subagentFiles(host, transcript) : [];
   /** @type {SessionState | null} */
   let state = null;
   try {
@@ -155,6 +153,8 @@ export async function callFlow(host, store, request) {
     // Without a parse every file is read from its top, as before call positions were kept.
     if (!(error instanceof DataError || error instanceof HostError)) throw error;
   }
+  const { agents } = program.reader;
+  const files = (await agents?.list(host, store, state, transcript)) ?? [];
   for (const read of plan(state, transcript, files, request.call)) {
     if (read.ids.every((id) => Object.hasOwn(found, id))) continue;
     const readCalls = program.calls();
@@ -164,6 +164,6 @@ export async function callFlow(host, store, request) {
       return read.ids.every((id) => Object.hasOwn(found, id) && found[id].done === true) ? false : undefined;
     });
   }
-  if (program.reader.readAgents) await addReports(host, state, transcript, found, full);
+  if (agents) await addReports(host, state, agents, files, found, full);
   return { calls: request.call.filter((id) => Object.hasOwn(found, id)).map((id) => found[id]) };
 }

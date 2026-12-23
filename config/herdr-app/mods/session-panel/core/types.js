@@ -97,6 +97,7 @@
  * @property {Record<string, [number, number]>} tool_index
  * @property {{ at: CallAt | null, handed: boolean }} [report] where the newest of its report is, and whether it
  *   was handed back; missing when its transcript was not read from the first line
+ * @property {Json} [carry] what a program's reader has to remember from one line of its file to the next
  */
 
 /**

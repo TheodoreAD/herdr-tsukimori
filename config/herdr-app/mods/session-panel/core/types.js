@@ -84,6 +84,8 @@
  * @property {number} lines complete lines of it that are in
  * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
  * @property {number} quiet reads in a row that found nothing new
+ * @property {boolean} [finished] whether Claude Code had marked it as finished at the last look; the mark goes when it is
+ *   resumed
  * @property {Record<string, CallAt>} call_at where each of its tool calls is in its transcript
  * @property {Tokens} tokens
  * @property {number | null} start

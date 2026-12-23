@@ -4,7 +4,7 @@
 // parse of what was read is remembered in memory and now and then written under the app's data folder,
 // with the cursor it reached, so that a run reads only what was appended since.
 import { reportReader } from "../core/call-details.js";
-import { or, pyStr } from "../core/python.js";
+import { or, pyStr, truthy } from "../core/python.js";
 import { agentMeta, feedAgent, isRunning, newAgent } from "../core/subagents.js";
 import { CACHE_VERSION, emptyState, feed } from "../core/turns.js";
 import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
@@ -18,8 +18,11 @@ import { keepState } from "./store.js";
 /** @import { Agent, SessionState } from "../core/types.js" */
 /** @import { Store } from "./store.js" */
 
-/** A finished subagent is looked at again every this many polls, in case it was resumed. */
+/** A finished subagent is read again every this many polls at the soonest, for what it wrote while nobody looked. */
 export const FINISHED_RECHECK = 20;
+/** Of those that are only read now and then, how many at one poll. Each is a program, and one session had 248: all at
+ * once took 10 to 28 s. */
+export const RECHECKED_AT_ONCE = 4;
 /** A subagent that has not changed for this many reads is looked at less often. */
 const QUIET_READS = 3;
 /** How many folders deep under `subagents/` a transcript is looked for (`workflows/<id>/agent-….jsonl` is two). */
@@ -81,19 +84,37 @@ export async function subagentFiles(host, transcript) {
 }
 
 /**
- * Whether a subagent is worth a call this poll. A running one always is. One that has ended is looked at
- * now and then in case it was resumed, and one that stopped changing is looked at less and less often,
- * because without a size there is no cheap way to ask a file whether it grew.
+ * Whether a subagent is worth a call this poll. A running one always is, and one just marked as finished until
+ * there is nothing more. One that has ended or stopped changing is looked at now and then, in its turn, because
+ * without a size there is no cheap way to ask a file whether it grew.
  * @param {import("../core/types.js").Agent} agent
  * @param {boolean} running
  * @param {number} poll which poll this is
+ * @param {{ turn: number, count: number }} [place] which of how many it is, so that not all have the same turn
  * @returns {boolean}
  */
-export function dueForRead(agent, running, poll) {
+export function dueForRead(agent, running, poll, { turn, count } = { turn: 0, count: 1 }) {
   if (agent.call === null || agent.lines === 0) return true; // never read, or not known by its call yet
   if (running) return true;
-  if (agent.ended) return poll % FINISHED_RECHECK === 0;
-  return agent.quiet < QUIET_READS || poll % QUIET_RECHECK === 0;
+  if (agent.finished && agent.quiet === 0) return true;
+  const over = agent.finished || agent.ended;
+  if (!over && agent.quiet < QUIET_READS) return true;
+  const every = Math.max(over ? FINISHED_RECHECK : QUIET_RECHECK, Math.ceil(count / RECHECKED_AT_ONCE));
+  return (poll + turn) % every === 0;
+}
+
+/**
+ * Notes whether a subagent is marked as finished. One that no longer is was sent another message and works again; one
+ * that newly is has its last lines still to be read.
+ * @param {Agent} agent changed in place
+ * @param {boolean} finished
+ */
+function noteFinish(agent, finished) {
+  if (agent.finished && !finished) agent.ended = false;
+  // A parse kept by an earlier version of the mod does not say; one whose end was read has nothing left.
+  const known = agent.finished ?? (finished && agent.ended);
+  if (known !== finished) agent.quiet = 0;
+  agent.finished = finished;
 }
 
 /**
@@ -106,12 +127,16 @@ export function dueForRead(agent, running, poll) {
  */
 async function readAgents(host, state, transcript, poll) {
   let grew = false;
-  for (const file of await subagentFiles(host, transcript)) {
+  const files = await subagentFiles(host, transcript);
+  // Read together they cost next to nothing, and they say who was resumed.
+  const metas = await Promise.all(files.map((file) => host.readText(metaOf(file.path))));
+  for (const [turn, file] of files.entries()) {
     const seen = Object.hasOwn(state.agents, file.name) ? state.agents[file.name] : undefined;
     const agent = seen ?? newAgent();
     state.agents[file.name] = agent;
-    if (!dueForRead(agent, agent.running, poll)) continue;
-    const meta = agentMeta(await host.readText(metaOf(file.path)));
+    const meta = agentMeta(metas[turn] ?? null);
+    noteFinish(agent, truthy(meta.finished));
+    if (!dueForRead(agent, agent.running, poll, { turn, count: files.length })) continue;
     agent.call = or(agent.call, meta.toolUseId === undefined ? null : pyStr(meta.toolUseId));
     agent.type = pyStr(or(meta.agentType, ""));
     const before = agent.offset;

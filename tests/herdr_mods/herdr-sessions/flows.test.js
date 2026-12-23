@@ -7,6 +7,7 @@ import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/s
 import { listSnapshots } from "../../../config/herdr-app/mods/herdr-sessions/flows/list.js";
 import { READ_LIMIT_BYTES, createOsAccess } from "../../../config/herdr-app/mods/herdr-sessions/shared/os-access.js";
 import { createOsActions } from "../../../config/herdr-app/mods/herdr-sessions/flows/os-actions.js";
+import { restoreSessions } from "../../../config/herdr-app/mods/herdr-sessions/flows/restore.js";
 import { saveSnapshot } from "../../../config/herdr-app/mods/herdr-sessions/flows/save.js";
 import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
 
@@ -102,6 +103,14 @@ test("listing says what each snapshot holds and which are from before this boot"
   assert.deepEqual(await listSnapshots(hostOver(createMemoryFiles()), { stateDir: STATE }), [
     `no snapshots in ${STATE}/snapshots`,
   ]);
+});
+
+test("restoring where nothing was saved before the last start says that in words for a new user", async () => {
+  const fs = createMemoryFiles();
+  const host = hostOver(fs);
+  await saveSnapshot(host, { stateDir: STATE });
+
+  await assert.rejects(restoreSessions(host, { stateDir: STATE }, { dryRun: true }), /^DataError: Nothing to bring back: /u);
 });
 
 test("the default state folder is under the home directory", async () => {

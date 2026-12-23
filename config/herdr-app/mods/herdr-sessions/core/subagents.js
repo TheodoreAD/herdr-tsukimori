@@ -1,5 +1,6 @@
 // What Claude Code writes down of a subagent: a small `<id>.meta.json` beside its transcript, which gains
-// `"finished": true` at its end, however it ends, unless the whole program goes down with it.
+// `"finished": true` at its end, however it ends, unless the whole program goes down with it, and loses it
+// again when the subagent is resumed.
 
 import { parseIsoInstant } from "../shared/iso-time.js";
 import { isRecord } from "../shared/json.js";

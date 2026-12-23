@@ -61,6 +61,18 @@ test("one that ends leaves the list, and each transcript is asked for its beginn
   assert.deepEqual(launched.sort(), ["a.jsonl", "b.jsonl", "d.jsonl"]);
 });
 
+test("one that ended and was sent on is listed again, also when it began before the session's process", async () => {
+  const { fs, launched, subagents } = machine();
+  fs.files.set(`${FOLDER}/d.meta.json`, meta("Earlier process", { finished: true }));
+  assert.deepEqual((await subagents.read(SESSIONS)).t1?.map((one) => one.id), ["b", "a"]);
+  fs.files.set(`${FOLDER}/c.meta.json`, meta("Ended")); // Claude Code takes the mark out when it is resumed
+  fs.files.set(`${FOLDER}/d.meta.json`, meta("Earlier process"));
+  assert.deepEqual((await subagents.read(SESSIONS)).t1?.map((one) => one.id), ["d", "b", "c", "a"]);
+  fs.files.set(`${FOLDER}/c.meta.json`, meta("Ended", { finished: true }));
+  assert.deepEqual((await subagents.read(SESSIONS)).t1?.map((one) => one.id), ["d", "b", "a"]);
+  assert.deepEqual(launched.sort(), ["a.jsonl", "b.jsonl", "c.jsonl", "d.jsonl"]);
+});
+
 test("one whose transcript never begins is asked for a few times, not for ever", async () => {
   const { fs, launched, subagents } = machine();
   fs.files.delete(`${FOLDER}/a.jsonl`);

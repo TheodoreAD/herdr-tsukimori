@@ -1,6 +1,8 @@
-// The subagents that run now in each agent's session. One that has ended is read once and never again. One
-// without an end is running if it began after its session's process did; an older one went down with an
-// earlier process, before its end could be written.
+// The subagents that run now in each agent's session. Every one's `.meta.json` is read each time, because an
+// end is not for good: one that is sent another message runs again, and Claude Code takes the mark of its end
+// out. Read together they are cheap (228 took 11 ms in Herdr). One without an end is running if it began after
+// its session's process did, or was seen ended before; any other older one went down with an earlier process,
+// before its end could be written.
 
 import { beganAt, META, subagentOf } from "../core/subagents.js";
 import { findTranscript } from "../shared/claude-files.js";
@@ -11,16 +13,16 @@ import { findTranscript } from "../shared/claude-files.js";
 
 /** @typedef {Subagent & { at: number }} Running `at` is when it began, epoch milliseconds */
 
-/** How often the beginning of a transcript is asked for, a program each time, before it counts as ended. */
+/** How often the beginning of a transcript is asked for, a program each time, before it is given up. */
 export const TRIES = 3;
 
 /** @param {Host} host */
 export function createSubagents(host) {
   /** @type {Map<string, string>} the folder of each session's subagents */
   const folders = new Map();
-  /** @type {Set<string>} the files of the subagents that have ended */
+  /** @type {Set<string>} the files of the subagents that were seen ended, though they may run again */
   const ended = new Set();
-  /** @type {Map<string, number>} when each of the others began, epoch milliseconds, by its file */
+  /** @type {Map<string, number>} when each that was without an end began, epoch milliseconds, by its file */
   const begun = new Map();
   /** @type {Map<string, number>} how often a transcript was asked for its beginning in vain */
   const tries = new Map();
@@ -41,19 +43,16 @@ export function createSubagents(host) {
 
   /**
    * @param {string} base its file, without an ending
-   * @returns {Promise<number | undefined>} undefined while its transcript has no first record yet
+   * @returns {Promise<number | undefined>} undefined while its transcript has no first record, or never had
    */
   async function beginningOf(base) {
     const kept = begun.get(base);
-    if (kept !== undefined) return kept;
+    const asked = tries.get(base) ?? 0;
+    if (kept !== undefined || asked >= TRIES) return kept;
     const read = await host.readLines(`${base}.jsonl`, 1);
     const at = read.kind === "lines" ? beganAt(read.text) : undefined;
     if (at !== undefined) begun.set(base, at);
-    else {
-      const asked = (tries.get(base) ?? 0) + 1;
-      tries.set(base, asked);
-      if (asked >= TRIES) ended.add(base);
-    }
+    else tries.set(base, asked + 1);
     return at;
   }
 
@@ -66,15 +65,18 @@ export function createSubagents(host) {
     if (folder === undefined) return [];
     /** @type {Running[]} */
     const running = [];
-    for (const name of await host.listDir(folder)) {
-      if (!name.endsWith(META)) continue;
+    const names = (await host.listDir(folder)).filter((name) => name.endsWith(META));
+    const texts = await Promise.all(names.map((name) => host.readText(`${folder}/${name}`)));
+    for (const [index, name] of names.entries()) {
       const id = name.slice(0, -META.length);
       const base = `${folder}/${id}`;
-      if (ended.has(base)) continue;
-      const { finished, subagent } = subagentOf(id, (await host.readText(`${folder}/${name}`)) ?? "");
-      const at = finished ? undefined : await beginningOf(base);
-      if (finished || (at !== undefined && at < (session.startedAt ?? 0))) ended.add(base);
-      else if (at !== undefined) running.push({ ...subagent, at });
+      const { finished, subagent } = subagentOf(id, texts[index] ?? "");
+      if (finished) {
+        ended.add(base);
+        continue;
+      }
+      const at = await beginningOf(base);
+      if (at !== undefined && (ended.has(base) || at >= (session.startedAt ?? 0))) running.push({ ...subagent, at });
     }
     return running.sort((a, b) => a.at - b.at);
   }

@@ -1,0 +1,50 @@
+{
+  "sends": "what `gh` asks github.com, as you; off with `pullRequests`",
+  "types": "nothing",
+  "calls": [
+    "exec",
+    "hc",
+    "readTextFile",
+    "run",
+    "setAgentOrder",
+    "setShared",
+    "watchFolder"
+  ],
+  "programs": [
+    "gh",
+    "git"
+  ],
+  "computed": {
+    "flows/show.js": "Herdr's own commands that bring a panel to the front",
+    "views/pane-line.js": "Herdr's own commands on a pane"
+  },
+  "home": [],
+  "keys": [
+    "agent-changes",
+    "better-sidebar.projects",
+    "changes",
+    "lists-tab",
+    "machines-folded",
+    "machines-repairing",
+    "mod-icons",
+    "pane-heads",
+    "sidebar.collapsed",
+    "sidebar.width",
+    "space.colors",
+    "tsukimori-sidebar.agent-changes",
+    "tsukimori-sidebar.agent-order",
+    "tsukimori-sidebar.asked",
+    "tsukimori-sidebar.projects",
+    "tsukimori-sidebar.spaces-sort",
+    "tsukimori-sidebar.tab",
+    "tsukimori-sidebar.view",
+    "tsukimori.agent-models",
+    "tsukimori.dismissed-questions",
+    "tsukimori.open-call",
+    "tsukimori.questions",
+    "tsukimori.spirit-salt",
+    "tsukimori.subagents"
+  ],
+  "clipboard": true,
+  "storage": true
+}

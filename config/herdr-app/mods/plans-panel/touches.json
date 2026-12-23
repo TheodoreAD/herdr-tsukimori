@@ -1,0 +1,22 @@
+{
+  "sends": "nothing",
+  "types": "one line into an agent, when you press Start on a plan",
+  "calls": [
+    "exec",
+    "fs.exists",
+    "readTextFile"
+  ],
+  "programs": [
+    "git",
+    "hc"
+  ],
+  "computed": {
+    "flows/plans.js": "your Python, with the plan-conveyor skill's `plans.py`"
+  },
+  "home": [
+    ""
+  ],
+  "keys": [],
+  "clipboard": false,
+  "storage": false
+}

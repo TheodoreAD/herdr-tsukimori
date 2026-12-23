@@ -1,0 +1,16 @@
+{
+  "sends": "nothing",
+  "types": "nothing",
+  "calls": [
+    "run",
+    "setShared"
+  ],
+  "programs": [],
+  "computed": {},
+  "home": [],
+  "keys": [
+    "tsukimori.spirit-salt"
+  ],
+  "clipboard": false,
+  "storage": false
+}

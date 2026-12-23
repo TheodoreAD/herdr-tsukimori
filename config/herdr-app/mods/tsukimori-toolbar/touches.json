@@ -1,0 +1,23 @@
+{
+  "sends": "nothing",
+  "types": "nothing",
+  "calls": [
+    "readTextFile",
+    "run",
+    "setShared"
+  ],
+  "programs": [],
+  "computed": {
+    "flows/actions.js": "the Herdr command that the layout gives a button",
+    "flows/panel-sync.js": "Herdr's own commands that open and close a panel"
+  },
+  "home": [],
+  "keys": [
+    "layout",
+    "panels",
+    "tsukimori-toolbar.arrangement",
+    "tsukimori.open-call"
+  ],
+  "clipboard": false,
+  "storage": true
+}

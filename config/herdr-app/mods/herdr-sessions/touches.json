@@ -1,0 +1,46 @@
+{
+  "sends": "the latest prompts and replies of a session, to the model that names its tab, through your own `claude`; off with `Turn session auto-naming on or off`",
+  "types": "into the panes it restores, when you press Restore: `claude --resume <id>`, `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>`, `agy --conversation <id>`",
+  "calls": [
+    "exec",
+    "fs.exists",
+    "fs.mkdir",
+    "fs.readdir",
+    "fs.unlink",
+    "hc",
+    "readTextFile",
+    "run",
+    "setShared",
+    "writeTextFile"
+  ],
+  "programs": [
+    "claude",
+    "herdr-app",
+    "powershell.exe",
+    "sh",
+    "stat"
+  ],
+  "computed": {
+    "flows/model.js": "names a tab: `claude -p`, or the command you set as `namer_command`"
+  },
+  "home": [
+    "",
+    ".cache/claude-status",
+    ".claude/projects",
+    ".claude/sessions",
+    ".codex",
+    ".codex/sessions",
+    ".copilot/session-state",
+    ".gemini/antigravity-cli",
+    ".local/state/herdr-sessions"
+  ],
+  "keys": [
+    "tsukimori.agent-models",
+    "tsukimori.dismissed-questions",
+    "tsukimori.other-models",
+    "tsukimori.questions",
+    "tsukimori.subagents"
+  ],
+  "clipboard": false,
+  "storage": true
+}

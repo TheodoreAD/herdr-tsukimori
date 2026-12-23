@@ -1,0 +1,48 @@
+{
+  "sends": "nothing itself; `agy usage --json` asks Google for your limits, as you, where Antigravity is installed; off with `askAntigravity`",
+  "types": "nothing",
+  "calls": [
+    "exec",
+    "fs.exists",
+    "fs.mkdir",
+    "fs.readFile",
+    "fs.readdir",
+    "fs.writeFile",
+    "hc",
+    "readTextFile",
+    "run",
+    "setShared"
+  ],
+  "programs": [
+    "agy",
+    "git",
+    "powershell.exe",
+    "sh",
+    "stat"
+  ],
+  "computed": {
+    "flows/facts.js": "`node --version`, `rustc --version` or `go version`, where the project has their file",
+    "flows/read-watch.js": "passes on what the other files start, and times it"
+  },
+  "home": [
+    ".cache/claude-status",
+    ".cache/copilot",
+    ".claude/projects",
+    ".claude/sessions",
+    ".codex",
+    ".codex/sessions",
+    ".copilot/session-state",
+    ".gemini/antigravity-cli",
+    "AppData/Local/copilot",
+    "Library/Caches/copilot"
+  ],
+  "keys": [
+    "tsukimori-sidebar.agent-order",
+    "tsukimori.agent-models",
+    "tsukimori.open-call",
+    "tsukimori.other-models",
+    "tsukimori.questions"
+  ],
+  "clipboard": true,
+  "storage": false
+}

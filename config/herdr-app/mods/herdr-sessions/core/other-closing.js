@@ -1,4 +1,4 @@
-// The reply a turn of Codex, Copilot or Antigravity ended with, from the end of its file, as core/closing.js has it for
+// The reply a turn of Codex, Copilot, Antigravity or Cursor ended with, from the end of its file, as core/closing.js has it for
 // Claude Code. Each writes other records; what is asked in the reply is found the same way for all.
 
 import { isRecord, parseRecord } from "../shared/json.js";
@@ -16,6 +16,14 @@ import { moment } from "./transcript.js";
 const record = (value) => (isRecord(value) ? value : {});
 /** @param {unknown} value */
 const holds = (value) => Array.isArray(value) && value.length > 0;
+
+/** @param {string} said @returns {string} an id for a reply that has none: the same words have the same one */
+function idOf(said) {
+  let sum = 0;
+  for (let at = Math.max(0, said.length - 500); at < said.length; at++)
+    sum = (sum * 31 + said.charCodeAt(at)) % 2 ** 32;
+  return `reply-${said.length}-${sum.toString(36)}`;
+}
 
 /** @type {Record<OtherProgram, (one: Json) => Said>} what one record says of how the last turn ended */
 const READERS = {
@@ -40,6 +48,14 @@ const READERS = {
       return { id: `step-${textOf(one.step_index)}-${textOf(one.created_at)}`, text: textOf(one.content) };
     }
     return one.type === "USER_INPUT" || one.type === "GENERIC" ? "none" : undefined;
+  },
+  cursor(one) {
+    if (one.type === "turn_ended") return one.status === "success" ? undefined : "none";
+    const parts = record(one.message).content;
+    if (one.role !== "assistant" || !Array.isArray(parts)) return one.role === "user" ? "none" : undefined;
+    if (parts.some((part) => record(part).type === "tool_use")) return "none";
+    const text = parts.map((part) => textOf(record(part).text)).join("\n");
+    return { id: idOf(text), text };
   },
 };
 

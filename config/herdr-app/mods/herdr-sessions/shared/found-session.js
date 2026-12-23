@@ -1,7 +1,7 @@
 // Copy of shared/found-session.js: edit the source, then run `inv herdr.sync-shared`
 
-// What the modules that find a program's session have in common: codex-sessions.js, copilot-sessions.js and
-// antigravity-sessions.js.
+// What the modules that find a program's session have in common: codex-sessions.js, copilot-sessions.js,
+// antigravity-sessions.js and cursor-sessions.js.
 
 /** @import { OsHost } from "./os-types.js" */
 

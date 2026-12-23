@@ -15,6 +15,7 @@ export const OTHER_PROGRAMS = {
   codex: { name: "Codex", resume: "codex resume " },
   copilot: { name: "Copilot", resume: "copilot --resume=" },
   antigravity: { name: "Antigravity", resume: "agy --conversation " },
+  cursor: { name: "Cursor", resume: "cursor-agent --resume " },
 };
 
 /** @typedef {keyof typeof OTHER_PROGRAMS} OtherProgram */

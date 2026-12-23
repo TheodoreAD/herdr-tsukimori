@@ -4,12 +4,12 @@
     {
       "title": "Save sessions now",
       "command": "herdr-sessions.save",
-      "words": "herdr snapshot spaces claude codex copilot antigravity"
+      "words": "herdr snapshot spaces claude codex copilot antigravity cursor"
     },
     {
       "title": "Restore sessions",
       "command": "herdr-sessions.restore",
-      "words": "herdr reboot resume spaces claude codex copilot antigravity"
+      "words": "herdr reboot resume spaces claude codex copilot antigravity cursor"
     },
     {
       "title": "List saved sessions",

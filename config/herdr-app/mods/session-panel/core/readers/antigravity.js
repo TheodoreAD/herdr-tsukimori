@@ -17,14 +17,16 @@ const EFFORT = /^(.+)-(minimal|low|medium|high|xhigh|max)$/u;
 /** @param {unknown} value @returns {string} */
 const text = (value) => (typeof value === "string" ? value : "");
 
+/** @param {string} command @returns {string} the tool it is drawn as, where the program does not say which shell ran it */
+export const shellOf = (command) => (POWERSHELL.test(command) ? "PowerShell" : "Bash");
+
 /** @param {Json} edit */
 const replaced = (edit) => ({ old_string: text(edit.Target), new_string: text(edit.Replacement) });
 
 /** @type {Record<string, (args: Json) => [like: string, args: Json, rows?: Row[]]>} its tools, and the one each is drawn as */
 const TOOLS = {
-  // It does not say which shell runs a command.
   run_command: (args) => [
-    POWERSHELL.test(text(args.CommandLine)) ? "PowerShell" : "Bash",
+    shellOf(text(args.CommandLine)),
     { command: args.CommandLine, description: args.toolSummary },
   ],
   read_file: (args) => ["Read", { file_path: args.Path, from: args.StartLine, to: args.EndLine }],

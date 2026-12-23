@@ -9,6 +9,7 @@ import { antigravity } from "./antigravity.js";
 import { sessionForPid, transcriptOf } from "./claude-sessions.js";
 import { codex } from "./codex.js";
 import { copilot } from "./copilot.js";
+import { cursor } from "./cursor.js";
 import { readFacts } from "./facts.js";
 import { CLAUDE_READER } from "./transcripts.js";
 
@@ -60,7 +61,7 @@ const claude = {
 };
 
 /** @type {Record<string, Program>} by Herdr's own name of the program */
-const PROGRAMS = { claude, codex, copilot, antigravity };
+const PROGRAMS = { claude, codex, copilot, antigravity, cursor };
 
 /**
  * @param {string} [key]

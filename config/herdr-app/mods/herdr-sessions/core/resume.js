@@ -31,10 +31,10 @@ export function isWindows(platform) {
 
 /** What an earlier restore put at the end of a pane's -Command script, once or, before 2026-12-22, once per restore. */
 const EARLIER_RESUMES =
-  /(?:(?:^|;)\s*(?:claude --resume |claude attach |codex resume |copilot --resume=|agy --conversation )[\w-]+\s*)+$/u;
+  /(?:(?:^|;)\s*(?:claude --resume |claude attach |codex resume |copilot --resume=|agy --conversation |cursor-agent --resume )[\w-]+\s*)+$/u;
 
 /** The programs' own names on disk, where a shell's stands otherwise. */
-const PROGRAM_FILES = new Set(["claude", "codex", "copilot", "agy"]);
+const PROGRAM_FILES = new Set(["claude", "codex", "copilot", "agy", "cursor-agent"]);
 
 /** In the command of a shell in which herdr-core itself goes on with the program that was lost. */
 const HERDR_RESUMES = " __resume ";

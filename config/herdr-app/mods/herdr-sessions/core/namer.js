@@ -24,7 +24,16 @@ export const MAX_NAME = 48;
 export const SCREEN_LINES = 120;
 const SCREEN_CHARS = 3000;
 export const CLAUDE = "claude-code";
-const AGENT_NAMES = new Set(["claude", "claude code", "codex", "copilot", "gemini", "antigravity", "opencode"]);
+const AGENT_NAMES = new Set([
+  "claude",
+  "claude code",
+  "codex",
+  "copilot",
+  "gemini",
+  "antigravity",
+  "opencode",
+  "cursor agent",
+]);
 export const INSTRUCTION =
   "You name a coding session for a narrow sidebar. Reply with the name only: at most five words, " +
   "no quotes, no full stop. Say what the recent work is about, the latest counting most. If the " +

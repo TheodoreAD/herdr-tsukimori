@@ -1,10 +1,11 @@
-// Which session of Codex, Copilot or Antigravity each terminal has. Herdr says which program runs in a terminal; which
+// Which session of Codex, Copilot, Antigravity or Cursor each terminal has. Herdr says which program runs in a terminal; which
 // session that is, each program's own files say (shared/codex-sessions.js and its siblings).
 
 import { isOtherProgram, OTHER_PROGRAMS, resumedWith } from "../core/other-programs.js";
 import { antigravityFile, findAntigravitySession, lastAntigravitySession } from "../shared/antigravity-sessions.js";
 import { codexFile, findCodexSession } from "../shared/codex-sessions.js";
 import { copilotFile, findCopilotSession } from "../shared/copilot-sessions.js";
+import { cursorFile, findCursorSession } from "../shared/cursor-sessions.js";
 
 /** @import { OtherProgram, OtherSession } from "../core/other-programs.js" */
 /** @import { Terminal } from "../core/snapshot.js" */
@@ -35,6 +36,7 @@ export function createOtherAgents(host) {
   async function find(program, terminal, parents, taken) {
     const pid = Number(terminal.pid);
     if (program === "copilot") return findCopilotSession(files, pid, parents);
+    if (program === "cursor") return findCursorSession(files, pid, parents);
     if (program === "antigravity") {
       const found = await findAntigravitySession(files, cache, pid, parents);
       return found ?? lastAntigravitySession(files, folderOf(terminal));
@@ -50,6 +52,7 @@ export function createOtherAgents(host) {
   async function fileOf({ program, session }) {
     if (program === "codex") return codexFile(files, cache, session);
     if (program === "copilot") return copilotFile(files, session);
+    if (program === "cursor") return cursorFile(files, session);
     return antigravityFile(files, session);
   }
 

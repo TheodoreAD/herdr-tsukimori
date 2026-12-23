@@ -33,6 +33,7 @@
     ".codex/sessions",
     ".copilot/session-state",
     ".gemini/antigravity-cli",
+    ".local/state/herdr-tsukimori/cursor",
     "AppData/Local/copilot",
     "Library/Caches/copilot"
   ],

@@ -11,8 +11,8 @@ not what somebody set out to hide.
 
 ## session-panel
 
-A timeline of the session in the focused terminal, of Claude Code, Codex, Copilot or Antigravity:
-each prompt with its reply, commands, edits, subagents, cost and time.
+A timeline of the session in the focused terminal, of Claude Code, Codex, Copilot, Antigravity or
+Cursor: each prompt with its reply, commands, edits, subagents, cost and time.
 [How it works](session-panel.md). The same mod is the [status bar](status-bar.md) across the bottom
 of a layout.
 
@@ -22,15 +22,16 @@ of a layout.
 - **Reads**: Claude Code's session records and transcripts under `~/.claude/`, Codex's sessions,
   prompt history and session names under `~/.codex/`, Copilot's sessions under
   `~/.copilot/session-state/`, and Antigravity's logs, prompt history and conversations under
-  `~/.gemini/antigravity-cli/`, so everything you and the agents wrote; `~/.cache/claude-status/`;
-  the project's `.venv/pyvenv.cfg`; the process list, of whose command lines it keeps only the id
-  after `claude attach`. The status bar reads no session through: only the session records,
-  `~/.cache/claude-status/`, the last lines of the focused session of another program, git's answer,
-  and from Herdr's shared state what herdr-sessions and the sidebar publish (each agent's model, the
-  open questions, the agents' order). For the other programs' limits it reads the last lines of
-  Codex's newest session files, of which it keeps only the row with the limits, and
-  `copilot-user-cache.json` in Copilot's cache folder (`~/AppData/Local/copilot/` on Windows,
-  `~/Library/Caches/copilot/` on macOS, `~/.cache/copilot/` on Linux). It runs `git`, the
+  `~/.gemini/antigravity-cli/`, so everything you and the agents wrote; Cursor's transcripts, where
+  the notes of its hook under `~/.local/state/herdr-tsukimori/cursor/` say they are;
+  `~/.cache/claude-status/`; the project's `.venv/pyvenv.cfg`; the process list, of whose command
+  lines it keeps only the id after `claude attach`. The status bar reads no session through: only
+  the session records, `~/.cache/claude-status/`, the last lines of the focused session of another
+  program, git's answer, and from Herdr's shared state what herdr-sessions and the sidebar publish
+  (each agent's model, the open questions, the agents' order). For the other programs' limits it
+  reads the last lines of Codex's newest session files, of which it keeps only the row with the
+  limits, and `copilot-user-cache.json` in Copilot's cache folder (`~/AppData/Local/copilot/` on
+  Windows, `~/Library/Caches/copilot/` on macOS, `~/.cache/copilot/` on Linux). It runs `git`, the
   toolchains' version commands, the process listing, `hc file read` and `agy usage --json`.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
@@ -54,19 +55,21 @@ questions. It needs that skill and a Python. [How it works](plans-panel.md).
 
 ## herdr-sessions
 
-Saves every space, tab and agent session (Claude Code, Codex, Copilot, Antigravity), brings them
-back after a reboot, and names tabs after what their session is doing.
+Saves every space, tab and agent session (Claude Code, Codex, Copilot, Antigravity, Cursor), brings
+them back after a reboot, and names tabs after what their session is doing.
 [How it works](restore.md#getting-spaces-and-agent-sessions-back-after-a-reboot).
 
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes, read very large files
   and delete the oldest of its own snapshots; `claude -p` to name a tab, or the command you set
   instead; and, in the panes it restores, `claude --resume <id>`, `claude attach <id>`,
-  `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
+  `codex resume <id>`, `copilot --resume=<id>`, `agy --conversation <id>` or
+  `cursor-agent --resume <id>`.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents under `~/.claude/`, `~/.cache/claude-status/` for each session's
   model and effort, while a terminal runs one of them, which session it has from the files of Codex
   (`~/.codex/`), Copilot (`~/.copilot/session-state/`) or Antigravity
-  (`~/.gemini/antigravity-cli/`), the questions agents put on your list
+  (`~/.gemini/antigravity-cli/`), or for Cursor from its hook's notes
+  (`~/.local/state/herdr-tsukimori/cursor/`), the questions agents put on your list
   (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a session's transcript once
   each time it finishes, for a question to you, and, only with a naming command of your own, the
   screens of other agents.

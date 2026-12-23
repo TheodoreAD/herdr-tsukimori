@@ -1,4 +1,4 @@
-// The question a reply of Codex, Copilot or Antigravity closes with. The records are written by hand after the ends of
+// The question a reply of Codex, Copilot, Antigravity or Cursor closes with. The records are written by hand after the ends of
 // real files of 2026-12-23, with invented words.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -19,6 +19,12 @@ const codex = (type, more) => line({ type: "event_msg", payload: { type, ...more
 const copilot = (type, data, more) => line({ type, id: `r-${type}`, data, ...more });
 /** @param {number} step @param {string} type @param {object} [more] */
 const gravity = (step, type, more) => JSON.stringify({ step_index: step, type, created_at: STAMP, ...more });
+
+/** @param {string} role @param {object[]} content */
+const cursor = (role, content) => JSON.stringify({ role, message: { content } });
+/** @param {string} text */
+const words = (text) => ({ type: "text", text });
+const OVER = JSON.stringify({ type: "turn_ended", status: "success" });
 
 /** @type {Record<OtherProgram, { ended: string[], working: string[], stopped: string[], id: string }>} */
 const ENDS = {
@@ -46,11 +52,17 @@ const ENDS = {
     stopped: [gravity(1, "PLANNER_RESPONSE", { content: "Shall I?", tool_calls: [{}] }), gravity(2, "GENERIC", { content: "ok" })],
     id: `step-2-${STAMP}`,
   },
+  cursor: {
+    ended: [cursor("user", [words("go")]), cursor("assistant", [words("Done. Merge it?")]), OVER],
+    working: [cursor("assistant", [words("Merge it?")]), OVER, cursor("user", [words("yes")])],
+    stopped: [cursor("assistant", [words("Shall I?")]), JSON.stringify({ type: "turn_ended", status: "aborted" })],
+    id: "reply-15-wl37ko",
+  },
 };
 
 for (const [program, { ended, working, stopped, id }] of /** @type {[OtherProgram, (typeof ENDS)["codex"]][]} */ (Object.entries(ENDS))) {
   test(`${program}: the reply its last turn ended with, past what is noted after it`, () => {
-    assert.deepEqual(otherClosingOf(program, ['{"cut', ...ended]), { id, at: AT, text: "Done. Merge it?" });
+    assert.deepEqual(otherClosingOf(program, ['{"cut', ...ended]), { id, at: program === "cursor" ? 0 : AT, text: "Done. Merge it?" });
   });
 
   test(`${program}: none while it works, after it was stopped, or when nothing was said`, () => {

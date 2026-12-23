@@ -20,6 +20,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."copilot-sessions.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."cursor-sessions.js"]
+mods = ["herdr-sessions", "session-panel"]
+
 [modules."errors.js"]
 mods = ["herdr-sessions", "plans-panel", "session-panel"]
 

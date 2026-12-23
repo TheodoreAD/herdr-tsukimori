@@ -1,6 +1,6 @@
 {
   "sends": "the latest prompts and replies of a session, to the model that names its tab, through your own `claude`; off with `Turn session auto-naming on or off`",
-  "types": "into the panes it restores, when you press Restore: `claude --resume <id>`, `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>`, `agy --conversation <id>`",
+  "types": "into the panes it restores, when you press Restore: `claude --resume <id>`, `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>`, `agy --conversation <id>`, `cursor-agent --resume <id>`",
   "calls": [
     "exec",
     "fs.exists",
@@ -30,7 +30,8 @@
     ".codex/sessions",
     ".copilot/session-state",
     ".gemini/antigravity-cli",
-    ".local/state/herdr-sessions"
+    ".local/state/herdr-sessions",
+    ".local/state/herdr-tsukimori/cursor"
   ],
   "keys": [
     "tsukimori.agent-models",

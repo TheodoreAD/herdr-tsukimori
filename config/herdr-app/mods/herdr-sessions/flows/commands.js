@@ -13,7 +13,7 @@ import { nameSessions } from "./name-tabs.js";
 import { createOtherAgents } from "./other-agents.js";
 import { pendingRestore } from "./pending.js";
 import { createQuestions } from "./questions.js";
-import { restoreSessions } from "./restore.js";
+import { noteRestore, restoreSessions } from "./restore.js";
 import { saveSnapshot } from "./save.js";
 import { createSubagents } from "./subagents.js";
 
@@ -86,7 +86,11 @@ export function createCommands(host, settings) {
     /** @returns {Promise<string[]>} what a restore would do */
     preview: () => restoreSessions(host, settings, { dryRun: true }, others),
     /** @returns {Promise<string[]>} what the restore did */
-    restore: () => restoreSessions(host, settings, { dryRun: false }, others),
+    restore: async () => {
+      const lines = await restoreSessions(host, settings, { dryRun: false }, others);
+      await noteRestore(host, settings, lines);
+      return lines;
+    },
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
     pending: () => pendingRestore(host, settings, { once: true }, others),
     joinQuestions,

@@ -235,5 +235,5 @@ test("a saved id that is no id never becomes a command", async () => {
 
 test("a pane restored before goes on with one session, whichever program each restore was for", () => {
   const script = `hook; claude --resume a-1; copilot --resume=${COPILOT}`;
-  assert.deepEqual(resumeArgv(["pwsh", "-Command", script], NEWER, WINDOWS, "codex"), ["pwsh", "-Command", `hook; codex resume ${NEWER}`]);
+  assert.deepEqual(resumeArgv(["pwsh", "-Command", script], NEWER, WINDOWS, `codex resume ${NEWER}`), ["pwsh", "-Command", `hook; codex resume ${NEWER}`]);
 });

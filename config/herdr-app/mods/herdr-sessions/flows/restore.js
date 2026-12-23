@@ -5,14 +5,15 @@
 // Sessions that are still running are skipped.
 
 import { planRestore } from "../core/restore-plan.js";
-import { hasOwnTerminal, paneLaunch } from "../core/resume.js";
+import { hasOwnTerminal, jobsOf, paneLaunch } from "../core/resume.js";
 import { paneEntries, savedOthers, savedSessionIds } from "../core/snapshot.js";
 import { runningClaudeSessions, sessionsWithTranscript } from "../shared/claude-files.js";
 import { DataError, HostError } from "../shared/errors.js";
+import { formatIso } from "../shared/iso-time.js";
 import { baseName } from "../shared/text.js";
 import { readLayout, readLayoutAndTerminals } from "./herdr-core.js";
 import { createOtherAgents } from "./other-agents.js";
-import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, takenAt } from "./snapshots.js";
+import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, stateFolder, takenAt } from "./snapshots.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { OtherAgents } from "./other-agents.js" */
@@ -96,15 +97,16 @@ async function paneOf(host, terminal) {
  * @param {SavedSpace} space
  * @param {string | null} spaceId the space made for an earlier tab of this one, if any
  * @param {SavedTab} tab
- * @param {ReadonlySet<string>} running
+ * @param {Set<string>} running
  * @param {(session: string) => boolean} hasTranscript
  * @param {MachineEnv} env
+ * @param {ReadonlySet<string>} jobs
  * @returns {Promise<string>} the space's id
  */
-async function restoreTab(host, space, spaceId, tab, running, hasTranscript, env) {
+async function restoreTab(host, space, spaceId, tab, running, hasTranscript, env, jobs) {
   const [first, ...splits] = tab.panes.filter(hasOwnTerminal);
   if (!first) throw new DataError("a tab to restore has no terminal");
-  const [folder, argv] = paneLaunch(first, running, hasTranscript, env);
+  const [folder, argv] = paneLaunch(first, running, hasTranscript, env, jobs);
   /** @type {Record<string, unknown>} */
   const params = { folder: folder || space.folder || null, focus: false };
   if (argv) params.argv = argv;
@@ -123,7 +125,7 @@ async function restoreTab(host, space, spaceId, tab, running, hasTranscript, env
   }
   let last = terminalOf(made);
   for (const pane of splits) {
-    const [, splitArgv] = paneLaunch(pane, running, hasTranscript, env);
+    const [, splitArgv] = paneLaunch(pane, running, hasTranscript, env, jobs);
     /** @type {Record<string, unknown>} */
     const split = { direction: pane.direction, pane: await paneOf(host, last) };
     if (splitArgv) split.argv = splitArgv;
@@ -156,6 +158,7 @@ export async function restoreSessions(host, settings, { snapshot, dryRun }, agen
   const env = { platform: host.platform, shell: null };
   const hasTranscript = (/** @type {string} */ session) => there.has(session);
   const running = new Set([...sessions.map((s) => s.sessionId), ...others]);
+  const jobs = jobsOf(sessions);
   const plan = planRestore({
     snap: /** @type {{ spaces: SavedSpace[] }} */ (/** @type {unknown} */ (snap)),
     sourceName: name,
@@ -185,7 +188,7 @@ export async function restoreSessions(host, settings, { snapshot, dryRun }, agen
           currentSpace = step.tab.space;
           spaceId = null;
         }
-        spaceId = await restoreTab(host, step.tab.space, spaceId, step.tab.tab, running, hasTranscript, env);
+        spaceId = await restoreTab(host, step.tab.space, spaceId, step.tab.tab, running, hasTranscript, env, jobs);
       }
     } catch (error) {
       if (!(error instanceof HostError)) throw error;
@@ -193,4 +196,22 @@ export async function restoreSessions(host, settings, { snapshot, dryRun }, agen
     }
   }
   return lines;
+}
+
+/** What the last restore did, for when a session did not come back. */
+export const LAST_RESTORE = "last-restore.txt";
+
+/**
+ * Writes down what a restore did, in place of the one before.
+ * @param {Host} host
+ * @param {Pick<Settings, "stateDir">} settings
+ * @param {readonly string[]} lines
+ */
+export async function noteRestore(host, settings, lines) {
+  const folder = stateFolder(host, settings);
+  const path = `${folder}/${LAST_RESTORE}`;
+  if (!(await host.exists(folder))) await host.makeDir(folder);
+  const now = host.now();
+  const text = [formatIso(now, host.utcOffsetMinutes(now)), ...lines, ""].join("\n");
+  await host.writeText(path, text, await host.readText(path));
 }

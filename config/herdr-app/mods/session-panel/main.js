@@ -162,9 +162,9 @@ export default class SessionPanel extends View {
     }
   }
 
-  /** @returns {string | undefined} the agent in the terminal, by Herdr's name; none until Herdr has seen one */
+  /** @returns the agent in the terminal; none until Herdr has seen one */
   agent() {
-    return agents().find((agent) => agent.address === this.terminal)?.program?.key;
+    return agents().find((agent) => agent.address === this.terminal);
   }
 
   /** @param {Cx} cx */
@@ -190,8 +190,10 @@ export default class SessionPanel extends View {
     const readId = ++this.readId;
     const limit = this.limit;
     const agent = this.agent();
+    const folder = focused()?.cwd ?? terminal.cwd ?? null;
     // Claude Code writes down which process has a session, so it is found before Herdr has seen it.
-    const program = agent ?? "claude";
+    const program = agent?.program?.key ?? "claude";
+    const title = agent?.title;
     // Another program in the same terminal is another session, and the last one's is not shown for it.
     if (this.data && this.data.program !== program) this.data = null;
     const known = this.data?.stamp;
@@ -199,7 +201,7 @@ export default class SessionPanel extends View {
       /** @type {import("./views/types.js").Answer<import("./views/types.js").SessionData>} */
       let result;
       try {
-        result = answer(await panel().session({ program, pid: terminal.pid, limit, known }));
+        result = answer(await panel().session({ program, pid: terminal.pid, folder, title, limit, known }));
       } catch (e) {
         result = { message: errorText(e) };
       }

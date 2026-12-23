@@ -25,13 +25,13 @@ export function eventCalls(read) {
  * @param {Host} host
  * @param {Store} store
  * @param {SessionState} state
+ * @param {boolean} estimated whether what it cost is worked out here, and not the program's own count
  * @returns {Promise<Json>}
  */
-export async function eventFacts(host, store, state) {
+export async function eventFacts(host, store, state, estimated) {
   const folder = state.cwd;
   const [vcs, runtimes] = folder
     ? await Promise.all([vcsAt(host, store, folder), runtimesAt(host, store, folder)])
     : [{}, {}];
-  // What it cost is the program's own count, where it has one.
-  return { ...buildFacts(state, {}, {}, vcs, runtimes), usd_estimated: false };
+  return { ...buildFacts(state, {}, {}, vcs, runtimes), usd_estimated: estimated };
 }

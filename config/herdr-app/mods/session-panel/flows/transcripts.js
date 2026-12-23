@@ -3,6 +3,7 @@
 // which also says how a file herdr-core refuses is read), and what is wanted of it is kept as it goes: the
 // parse of what was read is remembered in memory and now and then written under the app's data folder,
 // with the cursor it reached, so that a run reads only what was appended since.
+import { reportReader } from "../core/call-details.js";
 import { or, pyStr } from "../core/python.js";
 import { agentMeta, feedAgent, isRunning, newAgent } from "../core/subagents.js";
 import { CACHE_VERSION, emptyState, feed } from "../core/turns.js";
@@ -14,7 +15,7 @@ import { keepState } from "./store.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Placed } from "../core/types.js" */
-/** @import { SessionState } from "../core/types.js" */
+/** @import { Agent, SessionState } from "../core/types.js" */
 /** @import { Store } from "./store.js" */
 
 /** A finished subagent is looked at again every this many polls, in case it was resumed. */
@@ -49,12 +50,14 @@ export function subagentFolder(transcript) {
   return `${transcript.replace(/\.[^./\\]*$/u, "")}/subagents`;
 }
 
+/** @param {string} path a subagent's transcript @returns {string} the file beside it that says what it is */
+const metaOf = (path) => `${path.replace(/\.[^./]*$/u, "")}.meta.json`;
+
 /**
  * The subagents of a session, from the names in their folder, which needs no program and no size.
  * @param {Host} host
  * @param {string} transcript
- * @returns {Promise<{ name: string, path: string, meta: string }[]>} their transcripts, in order, with
- *   the files that say what each is
+ * @returns {Promise<{ name: string, path: string }[]>} their transcripts, in order
  */
 export async function subagentFiles(host, transcript) {
   const folder = subagentFolder(transcript);
@@ -74,13 +77,7 @@ export async function subagentFiles(host, transcript) {
     }
   };
   await walk("", 0);
-  return found
-    .map((name) => ({
-      name,
-      path: `${folder}/${name}`,
-      meta: `${folder}/${name.replace(/\.[^./]*$/u, "")}.meta.json`,
-    }))
-    .sort((a, b) => byParts(a.name, b.name));
+  return found.map((name) => ({ name, path: `${folder}/${name}` })).sort((a, b) => byParts(a.name, b.name));
 }
 
 /**
@@ -114,7 +111,7 @@ async function readAgents(host, state, transcript, poll) {
     const agent = seen ?? newAgent();
     state.agents[file.name] = agent;
     if (!dueForRead(agent, agent.running, poll)) continue;
-    const meta = agentMeta(await host.readText(file.meta));
+    const meta = agentMeta(await host.readText(metaOf(file.path)));
     agent.call = or(agent.call, meta.toolUseId === undefined ? null : pyStr(meta.toolUseId));
     agent.type = pyStr(or(meta.agentType, ""));
     const before = agent.offset;
@@ -139,8 +136,21 @@ async function readAgents(host, state, transcript, poll) {
  * @property {string} prefix before the names of its sessions in this mod's cache
  * @property {(transcript: string) => string} id the session's id, from its file's path
  * @property {(state: SessionState, lines: readonly string[], placed?: Placed) => void} feed
- * @property {(host: Host, state: SessionState, transcript: string, poll: number) => Promise<boolean>} [readAgents]
- *   for subagents that have files of their own: true when one had more
+ * @property {AgentFiles} [agents] for a program whose subagents have files of their own
+ */
+
+/** @typedef {{ name: string, path: string }} AgentFile `name` is its key in the state's `agents` */
+
+/**
+ * The files of a session's subagents.
+ * @typedef {object} AgentFiles
+ * @property {(host: Host, store: Store, state: SessionState | null, transcript: string) => Promise<AgentFile[]>} list
+ * @property {(host: Host, store: Store, state: SessionState, transcript: string, poll: number) => Promise<boolean>} read
+ *   what is new in them, into the state: true when there was any
+ * @property {(host: Host, file: AgentFile, agent: Agent | undefined) => Promise<{ call: string | null, running: boolean }>} whose
+ *   which call started it, and whether it is still at work
+ * @property {() => { feed: (lines: string[]) => void | false, text: () => string }} report a reader of what it
+ *   reported, for one file
  */
 
 /** @type {TranscriptReader} */
@@ -148,7 +158,15 @@ export const CLAUDE_READER = {
   prefix: "",
   id: (transcript) => baseName(transcript).replace(/\.[^.]*$/u, ""),
   feed,
-  readAgents,
+  agents: {
+    list: (host, _store, _state, transcript) => subagentFiles(host, transcript),
+    read: (host, _store, state, transcript, poll) => readAgents(host, state, transcript, poll),
+    async whose(host, file, agent) {
+      const meta = agentMeta(await host.readText(metaOf(file.path)));
+      return { call: pyStr(meta.toolUseId), running: isRunning(meta, agent ?? { ended: false }) };
+    },
+    report: reportReader,
+  },
 };
 
 /**
@@ -280,7 +298,8 @@ async function readSession(host, store, transcript, id, reader) {
       throw error;
     }
     store.polls += 1;
-    const grew = (await reader.readAgents?.(host, state, transcript, store.polls)) || state.offset !== before;
+    const more = await reader.agents?.read(host, store, state, transcript, store.polls);
+    const grew = more || state.offset !== before;
     keepState(store, id, state);
     if (grew) await persist(host, store, id, state);
     return state;

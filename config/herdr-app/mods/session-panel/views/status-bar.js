@@ -100,6 +100,7 @@ export class StatusBar {
           pid: terminal?.pid,
           program: agent?.program?.key,
           folder,
+          title: agent?.title,
           running,
           askAntigravity,
         });

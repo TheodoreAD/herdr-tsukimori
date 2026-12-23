@@ -6,6 +6,7 @@ import { readCalls } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
 import { isRecord } from "../shared/json.js";
 import { sessionForPid, transcriptOf } from "./claude-sessions.js";
+import { codex } from "./codex.js";
 import { copilot } from "./copilot.js";
 import { readFacts } from "./facts.js";
 import { CLAUDE_READER } from "./transcripts.js";
@@ -24,11 +25,14 @@ import { CLAUDE_READER } from "./transcripts.js";
  * @property {string | null} [title] its name, where the file does not hold it
  */
 
+/** @typedef {{ pid: number, folder?: string | null, title?: string }} Terminal its shell's process, the folder that is
+ *   in, and what the program there calls the terminal */
+
 /**
  * @typedef {object} Program
  * @property {string} name for people
- * @property {(host: Host, store: Store, pid: number) => Promise<Found | undefined>} find the session under a
- *   terminal's shell
+ * @property {(host: Host, store: Store, terminal: Terminal) => Promise<Found | undefined>} find the session that
+ *   runs in a terminal
  * @property {(host: Host, store: Store, id: string) => Promise<string | undefined>} locate where its file is
  * @property {TranscriptReader} reader
  * @property {() => CallReader} calls a fresh reader of calls in full, for one file
@@ -40,7 +44,7 @@ import { CLAUDE_READER } from "./transcripts.js";
 /** @type {Program} */
 const claude = {
   name: "Claude Code",
-  find: async (host, store, pid) => {
+  find: async (host, store, { pid }) => {
     const record = await sessionForPid(host, store, pid);
     if (record === undefined) return undefined;
     return {
@@ -55,7 +59,7 @@ const claude = {
 };
 
 /** @type {Record<string, Program>} by Herdr's own name of the program */
-const PROGRAMS = { claude, copilot };
+const PROGRAMS = { claude, codex, copilot };
 
 /**
  * @param {string} [key]

@@ -171,7 +171,8 @@ function header(panel, t, d) {
 function spentCreature(turn) {
   const k = turn.tokens;
   const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
-  const tip = `${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(fresh(k))} tokens in and ${compact(k.out)} written; ${cached}% of all it read came from the cache`;
+  const cost = turn.usd > 0 || !input(k) ? money(turn.usd) : "What it cost is not known";
+  const tip = `${cost}: ${creatureFor(turn.usd).name}. ${compact(fresh(k))} tokens in and ${compact(k.out)} written; ${cached}% of all it read came from the cache`;
   return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
 }
 

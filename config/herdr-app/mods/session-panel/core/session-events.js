@@ -15,7 +15,7 @@ import { addReply, atLine, newTurn } from "./turns.js";
 import { addTokens } from "./usage.js";
 
 /** @import { Row } from "./patch.js" */
-/** @import { Agent, Call, Json, Placed, SessionState, Tokens } from "./types.js" */
+/** @import { Agent, Call, CallAt, Json, Placed, SessionState, Tokens } from "./types.js" */
 
 /**
  * @typedef {object} CallEvent
@@ -28,7 +28,8 @@ import { addTokens } from "./usage.js";
  */
 
 /**
- * `agent` names the subagent an event belongs to; without it, it is the session's own.
+ * `agent` names the subagent an event belongs to; without it, it is the session's own. "begin" and "end" are of a
+ * subagent's work; a session's own need neither, since a prompt begins its turns.
  * @typedef {{ at: number | null, agent?: string } & (
  *   { kind: "folder", path: string }
  *   | { kind: "title", text: string }
@@ -39,7 +40,8 @@ import { addTokens } from "./usage.js";
  *   | { kind: "usage", key: string, model: string, effort: string, tokens: Tokens, context: number,
  *       window?: number, cacheExpires?: number | null }
  *   | { kind: "agent", id: string, call: string, type: string, model: string }
- *   | { kind: "agent-end", id: string }
+ *   | { kind: "begin" }
+ *   | { kind: "end" }
  * )} SessionEvent
  */
 
@@ -79,12 +81,20 @@ function callOf(event) {
 /**
  * What a subagent did, which is what a turn is but for its prompt and its replies.
  * @param {SessionState} state
- * @param {Agent} agent
+ * @param {Agent} agent changed in place
  * @param {SessionEvent} event
+ * @param {CallAt | null} at where its record is in the subagent's own file, when it has one
  */
-function foldAgent(state, agent, event) {
+function foldAgent(state, agent, event, at) {
+  if (event.kind === "begin") {
+    Object.assign(agent, { start: agent.start ?? event.at, ended: false, running: true });
+    return;
+  }
   agent.end = event.at ?? agent.end;
+  if (event.kind === "end") Object.assign(agent, { ended: true, running: false });
+  if (event.kind === "reply") agent.report = { at, handed: false };
   if (event.kind === "call") {
+    if (at !== null) agent.call_at[event.id] = at;
     agent.tool_index[event.id] = [0, agent.calls.length];
     agent.calls.push(callOf(event));
   } else if (event.kind === "result") {
@@ -103,7 +113,7 @@ function foldAgent(state, agent, event) {
 /**
  * @param {SessionState} state changed in place
  * @param {SessionEvent} event
- * @param {import("./types.js").CallAt | null} at where its record is, when the reader knows
+ * @param {CallAt | null} at where its record is, when the reader knows
  */
 export function foldEvent(state, event, at) {
   if (event.kind === "call" && at !== null) state.call_at[event.id] = at;
@@ -113,16 +123,12 @@ export function foldEvent(state, event, at) {
     Object.assign(agent, { call: event.call, type: event.type, model: event.model, start: event.at, running: true });
     return;
   }
-  if (event.kind === "agent-end") {
-    const agent = state.agents[event.id];
-    if (agent) Object.assign(agent, { ended: true, running: false, end: event.at ?? agent.end });
-    return;
-  }
   if (event.agent !== undefined) {
     const agent = Object.hasOwn(state.agents, event.agent) ? state.agents[event.agent] : undefined;
-    if (agent) foldAgent(state, agent, event);
+    if (agent) foldAgent(state, agent, event, null);
     return;
   }
+  if (event.kind === "begin" || event.kind === "end") return;
   if (event.kind === "folder") state.cwd = event.path;
   if (event.kind === "title") state.titles["ai-title"] = event.text;
   if (event.kind === "prompt") {
@@ -176,6 +182,43 @@ export function feedEvents(read, state, lines, placed) {
     if (record === null) continue;
     for (const event of read(record, state.carry)) foldEvent(state, event, atLine(placed, index));
   }
+}
+
+/**
+ * Adds lines of a subagent's own file to what is known of it.
+ * @param {EventReader} read
+ * @param {SessionState} state changed in place: whose tokens are counted already
+ * @param {Agent} agent changed in place
+ * @param {readonly string[]} lines
+ * @param {Placed} [placed]
+ */
+export function feedAgentEvents(read, state, agent, lines, placed) {
+  agent.carry ??= {};
+  for (const [index, line] of lines.entries()) {
+    const record = parseRecord(line);
+    if (record === null) continue;
+    for (const event of read(record, agent.carry)) foldAgent(state, agent, event, atLine(placed, index));
+  }
+}
+
+/**
+ * What a subagent last said, which is its report.
+ * @param {EventReader} read
+ * @returns {{ feed: (lines: readonly string[]) => void, text: () => string }}
+ */
+export function eventReport(read) {
+  /** @type {Json} */
+  const carry = {};
+  let report = "";
+  return {
+    feed(lines) {
+      for (const line of lines) {
+        const record = parseRecord(line);
+        for (const event of record === null ? [] : read(record, carry)) if (event.kind === "reply") report = event.text;
+      }
+    },
+    text: () => report,
+  };
 }
 
 /**

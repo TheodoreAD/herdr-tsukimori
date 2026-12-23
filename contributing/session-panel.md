@@ -1,8 +1,9 @@
 # The Herdr session panel: why it is shaped this way
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the session in the focused terminal, Claude
-Code's or Copilot's, as a prompt timeline. What it does is in [docs/herdr.md](../docs/herdr.md);
-what it reads is in the comments of `flows/` and `core/`. This is what neither says.
+Code's, Codex's or Copilot's, as a prompt timeline. What it does is in
+[docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
+what neither says.
 
 ## Constraints it was built to
 
@@ -24,8 +25,8 @@ what it reads is in the comments of `flows/` and `core/`. This is what neither s
 
 ## One panel for several programs
 
-Since 2026-12-23 the panel also shows Copilot's sessions, and is built so that the next program is a
-file or two:
+Since 2026-12-23 the panel also shows Codex's and Copilot's sessions, and is built so that the next
+program is a file or two:
 
 - **`flows/programs.js` is the list.** A program says how its session is found under a terminal's
   shell, where its file is, how a line of it is read, and what else is known of it. Everything after
@@ -42,6 +43,11 @@ file or two:
 - **A tool is told as the tool of Claude Code's it is like**, with that tool's arguments, since the
   labels, colours and layouts are written for those. A tool that is like none shows under its own
   name.
+- **Codex's session is found by folder, because nothing better can be read.** Its files name no
+  process: one background program writes them for all terminals, its lock files outlive the
+  sessions, and the SQLite log that has process ids cannot be read from a mod. Herdr learns a
+  shell's folder at the prompt, so after `cd there; codex` on one line the folder is the old one,
+  and the folder's name in Codex's terminal title settles it.
 - **The records are read tolerantly.** None of these files is a documented interface, so a record or
   tool the reader does not know is passed over or shown plainly, never an error.
 - **No session of anybody's is in the tests.** Their records are written by hand after real ones.

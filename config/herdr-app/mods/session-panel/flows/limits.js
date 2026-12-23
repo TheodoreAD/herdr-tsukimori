@@ -13,6 +13,7 @@ import {
   programLimits,
 } from "../core/limits.js";
 import { DataError, HostError } from "../shared/errors.js";
+import { newestCodexFiles } from "./codex-files.js";
 import { newestSaved } from "./facts.js";
 import { lastLines } from "./last-lines.js";
 import { remembered } from "./store.js";
@@ -34,31 +35,9 @@ const CODEX_FILES = 4;
 /** How many of a file's last lines are read, and how many when those say nothing. */
 const TAILS = [80, 800];
 
-/**
- * Codex's newest session files, from the names of its folders (`sessions/2026/12/21/rollout-<time>-<id>.jsonl`).
- * @param {Host} host
- * @returns {Promise<string[]>}
- */
-async function newestCodexFiles(host) {
-  /** @type {string[]} */
-  const files = [];
-  /** @param {string} folder @param {number} depth */
-  const walk = async (folder, depth) => {
-    const names = (await host.listDir(folder)).sort().reverse();
-    for (const name of names) {
-      if (files.length >= CODEX_FILES) return;
-      if (depth === 3) {
-        if (name.startsWith("rollout-") && name.endsWith(".jsonl")) files.push(`${folder}/${name}`);
-      } else if (/^\d+$/u.test(name)) await walk(`${folder}/${name}`, depth + 1);
-    }
-  };
-  await walk(`${host.home}/.codex/sessions`, 0);
-  return files;
-}
-
 /** @param {Host} host @returns {Promise<Limits>} */
 async function readCodex(host) {
-  const files = await newestCodexFiles(host);
+  const files = await newestCodexFiles(host, CODEX_FILES);
   for (const count of TAILS) {
     /** @type {string[]} */
     const lines = [];

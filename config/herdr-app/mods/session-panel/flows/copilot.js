@@ -56,7 +56,7 @@ async function findSession(host, store, pid) {
 /** @type {Program} */
 export const copilot = {
   name: "Copilot",
-  find: (host, store, pid) =>
+  find: async (host, store, { pid }) =>
     remembered(store, host.now(), `copilot:${pid}`, FOUND_MS, () => findSession(host, store, pid)),
   locate: async (host, _store, id) => {
     const path = `${sessionsFolder(host)}/${id}/${EVENTS}`;
@@ -68,5 +68,5 @@ export const copilot = {
     feed: (state, lines, placed) => feedEvents(readCopilot, state, lines, placed),
   },
   calls: () => eventCalls(readCopilot),
-  facts: eventFacts,
+  facts: (host, store, state) => eventFacts(host, store, state, false),
 };

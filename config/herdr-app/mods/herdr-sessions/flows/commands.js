@@ -10,6 +10,7 @@ import { createClosings } from "./closings.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
+import { createOtherAgents } from "./other-agents.js";
 import { pendingRestore } from "./pending.js";
 import { createQuestions } from "./questions.js";
 import { restoreSessions } from "./restore.js";
@@ -71,22 +72,23 @@ export function createCommands(host, settings) {
    */
   const reads = new Map();
   const agentSessions = createAgentSessions(host);
+  const others = createOtherAgents(host);
   const models = createModels(host);
   const subagents = createSubagents(host);
   const questions = createQuestions(host);
   const closings = createClosings(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
-    save: () => saveSnapshot(host, settings),
+    save: () => saveSnapshot(host, settings, others),
     /** @param {boolean} force name every session now, not only those due
      * @returns {Promise<string[]>} one line per tab */
     name: (force) => nameSessions(host, settings, reads, { force, dryRun: false }),
     /** @returns {Promise<string[]>} what a restore would do */
-    preview: () => restoreSessions(host, settings, { dryRun: true }),
+    preview: () => restoreSessions(host, settings, { dryRun: true }, others),
     /** @returns {Promise<string[]>} what the restore did */
-    restore: () => restoreSessions(host, settings, { dryRun: false }),
+    restore: () => restoreSessions(host, settings, { dryRun: false }, others),
     /** @returns {Promise<number>} what is waiting to be restored, once per boot */
-    pending: () => pendingRestore(host, settings, { once: true }),
+    pending: () => pendingRestore(host, settings, { once: true }, others),
     joinQuestions,
     /**
      * What the other mods are told of each agent's session, and what the user was asked.

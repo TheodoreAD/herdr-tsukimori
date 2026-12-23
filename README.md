@@ -21,8 +21,8 @@ uv run inv herdr.reload-mod --mod session-panel
 
 Then run **Session timeline** from Herdr's command palette. The other mods are `plans-panel` (the
 open plans of the repo you are in, for the `plan-conveyor` skill), `herdr-sessions` (spaces and
-Claude Code sessions back after a reboot), `tsukimori-sidebar`, `tsukimori-toolbar`,
-`tsukimori-forest` and `tsukimori-clearing`; all but `plans-panel` need a place in a layout.
+agent sessions back after a reboot), `tsukimori-sidebar`, `tsukimori-toolbar`, `tsukimori-forest`
+and `tsukimori-clearing`; all but `plans-panel` need a place in a layout.
 [docs/herdr.md](docs/herdr.md) says what each one runs, reads, writes and sends, how to place it,
 how to install without uv, and how to remove it. Read that part before you install: a mod is code
 that runs as you.

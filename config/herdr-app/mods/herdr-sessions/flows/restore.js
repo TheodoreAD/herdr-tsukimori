@@ -1,18 +1,21 @@
-// Restore: rebuild what a snapshot had. A lost space is recreated, its Claude panes running
-// `claude --resume <session id>` in the session's folder. A space that survived keeps its panes:
-// `claude --resume` is typed into each pane whose terminal held a session and is now an idle shell.
+// Restore: rebuild what a snapshot had. A lost space is recreated, each agent's pane going on with its
+// session in the session's folder (`claude --resume <id>`, and what the other programs have for it). A
+// space that survived keeps its panes: that command is typed into each pane whose terminal held a session
+// and is now an idle shell.
 // Sessions that are still running are skipped.
 
 import { planRestore } from "../core/restore-plan.js";
 import { hasOwnTerminal, paneLaunch } from "../core/resume.js";
-import { paneEntries, savedSessionIds } from "../core/snapshot.js";
+import { paneEntries, savedOthers, savedSessionIds } from "../core/snapshot.js";
 import { runningClaudeSessions, sessionsWithTranscript } from "../shared/claude-files.js";
 import { DataError, HostError } from "../shared/errors.js";
 import { baseName } from "../shared/text.js";
 import { readLayout, readLayoutAndTerminals } from "./herdr-core.js";
+import { createOtherAgents } from "./other-agents.js";
 import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, takenAt } from "./snapshots.js";
 
 /** @import { Host } from "./host-type.js" */
+/** @import { OtherAgents } from "./other-agents.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { MachineEnv } from "../core/resume.js" */
 /** @import { SavedSpace, SavedTab } from "../core/restore-plan.js" */
@@ -134,19 +137,25 @@ async function restoreTab(host, space, spaceId, tab, running, hasTranscript, env
  * @param {Host} host
  * @param {Pick<Settings, "stateDir">} settings
  * @param {{ snapshot?: string, dryRun: boolean }} options
+ * @param {OtherAgents} [agents]
  * @returns {Promise<string[]>} what was, or with `dryRun` would be, done, one line each
  * @throws {DataError} when there is no snapshot to restore
  */
-export async function restoreSessions(host, settings, { snapshot, dryRun }) {
+export async function restoreSessions(host, settings, { snapshot, dryRun }, agents = createOtherAgents(host)) {
   const table = await host.processTable();
   const { name, snap } = await pickSnapshot(host, settings, snapshot, table.bootMs);
   const { doc, terminals } = await readLayoutAndTerminals(host);
   const { sessions } = await runningClaudeSessions(host, table);
-  const transcripts = await sessionsWithTranscript(host, savedSessionIds(snap));
+  const found = await agents.read(terminals, table.parents);
+  const others = new Set([...found.sessions.values()].map((one) => one.session));
+  const there = new Set([
+    ...(await sessionsWithTranscript(host, savedSessionIds(snap))),
+    ...(await agents.existing(savedOthers(snap))),
+  ]);
   /** @type {MachineEnv} */
   const env = { platform: host.platform, shell: null };
-  const hasTranscript = (/** @type {string} */ session) => transcripts.has(session);
-  const running = new Set(sessions.map((s) => s.sessionId));
+  const hasTranscript = (/** @type {string} */ session) => there.has(session);
+  const running = new Set([...sessions.map((s) => s.sessionId), ...others]);
   const plan = planRestore({
     snap: /** @type {{ spaces: SavedSpace[] }} */ (/** @type {unknown} */ (snap)),
     sourceName: name,
@@ -154,6 +163,7 @@ export async function restoreSessions(host, settings, { snapshot, dryRun }) {
     doc,
     terminals,
     claude: sessions,
+    others,
     parents: table.parents,
     hasTranscript,
     env,

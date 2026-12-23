@@ -4,6 +4,7 @@
 // `~/.gemini/antigravity-cli/brain/`. Each run of the program writes a log of its own, which says its process and every
 // conversation it sends something to; that is how a terminal's conversation is found.
 
+import { comparable, isSessionId } from "./found-session.js";
 import { isRecord, parseRecord } from "./json.js";
 import { lastLines } from "./last-lines.js";
 import { descendsFrom } from "./process-tree.js";
@@ -78,4 +79,18 @@ export async function findAntigravitySession(host, store, pid, parents) {
     return { id, path: await antigravityFile(host, id), folder, name: null };
   }
   return undefined;
+}
+
+/**
+ * The conversation that was last gone on with in a folder, for a program that runs and whose log is not among those
+ * looked at.
+ * @param {FindHost} host
+ * @param {string | null} folder
+ * @returns {Promise<FoundSession | undefined>}
+ */
+export async function lastAntigravitySession(host, folder) {
+  const last = parseRecord((await host.readText(`${home(host)}/cache/last_conversations.json`)) ?? "");
+  const id = Object.entries(last ?? {}).find(([one]) => comparable(one) === comparable(folder ?? ""))?.[1];
+  if (typeof id !== "string" || !isSessionId(id)) return undefined;
+  return { id, path: await antigravityFile(host, id), folder, name: null };
 }

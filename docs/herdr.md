@@ -58,18 +58,20 @@ questions. It needs that skill and a Python. [How it works](#plans-panel-1).
 
 ### herdr-sessions
 
-Saves every space, tab and Claude Code session, brings them back after a reboot, and names tabs
-after what their session is doing.
-[How it works](#getting-spaces-and-claude-sessions-back-after-a-reboot).
+Saves every space, tab and agent session (Claude Code, Codex, Copilot, Antigravity), brings them
+back after a reboot, and names tabs after what their session is doing.
+[How it works](#getting-spaces-and-agent-sessions-back-after-a-reboot).
 
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes and read very large
-  files; `claude -p` to name a tab, or the command you set instead; and `claude --resume <id>` in
-  the panes it restores.
+  files; `claude -p` to name a tab, or the command you set instead; and, in the panes it restores,
+  `claude --resume <id>`, `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents, `~/.cache/claude-status/` for each session's model and effort,
-  the questions agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), the
-  end of a session's transcript once each time it finishes, for a question to you, and, only with a
-  naming command of your own, the screens of other agents.
+  while a terminal runs one of them, which session it has from the files of Codex (`~/.codex/`),
+  Copilot (`~/.copilot/session-state/`) or Antigravity (`~/.gemini/antigravity-cli/`), the questions
+  agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a
+  session's transcript once each time it finishes, for a question to you, and, only with a naming
+  command of your own, the screens of other agents.
 - **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and in
   Herdr's shared state (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
   [forest spirits](#agent-states-as-forest-spirits), and what each running subagent was asked to do
@@ -241,25 +243,27 @@ Nothing here installs it: set what you want in Herdr's Settings.
   outside Herdr, may also keep them ("parks kept terminals; next core start gives them shells",
   `hc --help`); not tested across a real reboot.
 
-## Getting spaces and Claude sessions back after a reboot
+## Getting spaces and agent sessions back after a reboot
 
-Herdr never reruns a lost program, so after a reboot every agent is gone even where the space
-survived, and on Windows the spaces can go too (above). The **herdr-sessions** mod
+After a reboot most agents are gone even where the space survived, and on Windows the spaces can go
+too (above). Herdr itself goes on only with a program that told it how, in a terminal that is still
+there: of these four, Copilot was seen to come back that way. The **herdr-sessions** mod
 (`config/herdr-app/mods/herdr-sessions/`) keeps a copy:
 
-- **Every 2 minutes** while the window is open, it records every space, tab and split, and the
-  Claude Code session running in each pane, in `~/.local/state/herdr-sessions/snapshots/` (the
-  `state_dir` setting changes the folder; `$XDG_STATE_HOME` is not read, because a mod gets no
-  environment variables). It writes only when something changed, and never an empty layout. The
-  status bar shows **sessions saved HH:MM**, or the error.
+- **Every 2 minutes** while the window is open, it records every space, tab and split, and the agent
+  session running in each pane, in `~/.local/state/herdr-sessions/snapshots/` (the `state_dir`
+  setting changes the folder; `$XDG_STATE_HOME` is not read, because a mod gets no environment
+  variables). It writes only when something changed, and never an empty layout. The status bar shows
+  **sessions saved HH:MM**, or the error.
 - **Restore sessions** in the command palette (or a click on that label) shows what the newest
-  snapshot from before this boot had, and **Restore** rebuilds it. Claude panes come back running
-  `claude --resume <id>` inside the pane's usual shell, in the session's folder, so the pane stays a
-  shell after Claude exits. A space that survived keeps its panes: where a pane's terminal held a
-  session and is now an idle shell, Restore types `claude --resume <id>` into it, so the splits keep
-  their sizes. A pane where any Claude is already running, or that reports itself busy, is left
-  alone, and so is a session still running anywhere. Recreated splits come back in the same order
-  and direction, not at their saved sizes. **Save sessions now** saves at once.
+  snapshot from before this boot had, and **Restore** rebuilds it. An agent's pane comes back with
+  its session (`claude --resume <id>`, `codex resume <id>`, `copilot --resume=<id>`,
+  `agy --conversation <id>`) inside the pane's usual shell, in the session's folder, so the pane
+  stays a shell after the agent exits. A space that survived keeps its panes: where a pane's
+  terminal held a session and is now an idle shell, Restore types that command into it, so the
+  splits keep their sizes. A pane where an agent is already running, or that reports itself busy, is
+  left alone, and so is a session still running anywhere. Recreated splits come back in the same
+  order and direction, not at their saved sizes. **Save sessions now** saves at once.
 - **After a boot**, the first time the window opens, it opens the same Restore dialog by itself if
   there is anything to restore. It asks once per boot: Cancel, and it won't ask again until the next
   one (the palette command still works).
@@ -270,11 +274,15 @@ The work is done in JavaScript: `core/` holds the pure functions, `flows/` the c
 `host.js` is the only file that talks to Herdr. The mod needs no Python and no `uv`, and has no
 terminal command: **Restore sessions** shows its plan before it does anything.
 
-A pane's session comes from Claude Code's own record of each running session
-(`~/.claude/sessions/<pid>.json`), matched to the pane through the process tree. The layout comes
-from herdr-core's API (`doc.get` and `terminal.list`), reached by running `hc connect --json` in a
-shell that pipes the requests in, because a mod cannot give a program standard input. On Windows
-that shell is Windows PowerShell 5.1 (`powershell.exe`, in every Windows 11); elsewhere `sh`.
+A pane's Claude Code session comes from Claude Code's own record of each running session
+(`~/.claude/sessions/<pid>.json`), matched to the pane through the process tree. For the other three
+Herdr says which program a terminal runs, and that program's files say the session: Copilot's and
+Antigravity's name the process. **Codex's do not**, so a Codex terminal is given the session of its
+folder that was used last. Two Codex terminals in one folder both come back, possibly each in the
+other's place. The layout comes from herdr-core's API (`doc.get` and `terminal.list`), reached by
+running `hc connect --json` in a shell that pipes the requests in, because a mod cannot give a
+program standard input. On Windows that shell is Windows PowerShell 5.1 (`powershell.exe`, in every
+Windows 11); elsewhere `sh`.
 
 **Settings** are optional, in `~/.config/herdr-app/herdr-sessions.json`, beside Herdr's own
 `settings.json`:
@@ -892,7 +900,7 @@ system. To remove them, choose others and delete the files. Herdr's own are `gra
 - **Only github.com** is asked for pull requests by the Tsukimori sidebar. GitHub Enterprise and
   GitLab remotes get no badge, and `GH_HOST` doesn't change that.
 - **The session panel shows Claude Code, Codex, Copilot and Antigravity.** For another program it
-  says that it cannot read its sessions. herdr-sessions brings back only Claude Code's.
+  says that it cannot read its sessions, and herdr-sessions does not bring them back.
 
 ## Working on the mods
 

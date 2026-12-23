@@ -1,8 +1,8 @@
-// Which sessions wait for the user, and which of them a press goes to next. A session waits when its agent is
-// blocked or it has an open question on the user's list; one that does both waits once. A question whose
+// Which sessions wait for the user, and which of them a press goes to next. Which ones wait is
+// shared/waiting.js; one that is blocked and has a question as well waits once. A question whose
 // session has ended has nowhere to go, so it is not counted here (the sidebar lists those).
 
-import { isRecord } from "../shared/json.js";
+import { askedBySession, waitsForUser } from "../shared/waiting.js";
 
 /** @typedef {{ address: string, status: string }} WaitingAgent what this reads of one of Herdr's agents */
 
@@ -14,11 +14,7 @@ import { isRecord } from "../shared/json.js";
  * @returns {A[]} those that wait, in the sidebar's order; those it does not name keep Herdr's, after it
  */
 export function waitingAgents(agents, questions, order) {
-  const asking = new Set(
-    (Array.isArray(questions) ? questions : []).flatMap((question) =>
-      isRecord(question) && typeof question.address === "string" ? [question.address] : [],
-    ),
-  );
+  const asked = askedBySession(questions);
   const listed = Array.isArray(order) ? order : [];
   /** @param {A} agent */
   const place = (agent) => {
@@ -26,7 +22,7 @@ export function waitingAgents(agents, questions, order) {
     return at === -1 ? listed.length : at;
   };
   return agents
-    .filter((agent) => agent.status === "blocked" || asking.has(agent.address))
+    .filter((agent) => waitsForUser(agent.status, asked.get(agent.address) ?? []))
     .sort((a, b) => place(a) - place(b));
 }
 

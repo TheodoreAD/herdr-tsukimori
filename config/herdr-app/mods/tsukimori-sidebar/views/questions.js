@@ -64,7 +64,7 @@ export function questionPill({ address, count, unfolded, onClick, theme }) {
  * @returns {Element} a bullet, the question's title and its age
  */
 export function questionRow({ question, now, onClick, theme }) {
-  const colour = question.blocks === null ? theme.dim : (theme.blocked ?? theme.muted);
+  const colour = question.blocks === null && !question.reply ? theme.dim : (theme.blocked ?? theme.muted);
   return h_flex()
     .id(`question-${question.id}`)
     .h(ROW_HEIGHT)

@@ -47,6 +47,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."text.js"]
 mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
+[modules."waiting.js"]
+mods = ["session-panel", "tsukimori-clearing", "tsukimori-sidebar"]
+
 # Copied as `views/creature.js` when a mod is installed instead: into tsukimori-sidebar, and into Better
 # Changes by power-user-linux-setup. Named here so that it is not mistaken for a module with no entry.
 [deployed-elsewhere]

@@ -27,8 +27,10 @@ import {
   run,
   setShared,
   shared,
+  terminals,
   theme,
 } from "herdr";
+import { restingAgents } from "./core/closing.js";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
 
@@ -37,7 +39,8 @@ const NAMING_OFF = "naming-off";
 const AGENTS_EVERY_MS = 5_000;
 const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
 const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
-const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar
+const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar, session-panel and tsukimori-clearing
+const DISMISSED_KEY = "tsukimori.dismissed-questions"; // written by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -159,7 +162,13 @@ export default class HerdrSessions extends View {
     this.reading = true;
     cx.spawn(async () => {
       try {
-        const told = await (await this.commands).agents(agents().map((agent) => agent.address));
+        const here = agents();
+        const dismissed = shared(DISMISSED_KEY);
+        const told = await (await this.commands).agents(
+          here.map((agent) => agent.address),
+          restingAgents(here, terminals()),
+          Array.isArray(dismissed) ? dismissed : [],
+        );
         for (const [key, value] of /** @type {const} */ ([
           [MODELS_KEY, told.models],
           [SUBAGENTS_KEY, told.subagents],

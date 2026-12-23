@@ -5,6 +5,8 @@
 // Places are in pixels of the painted landscape (tasks/clearing_scenery.py), `x` from its left and `y`
 // from its top, and are where something's feet are.
 
+import { askedBySession, shownStatus } from "../shared/waiting.js";
+
 /** @typedef {"working" | "blocked" | "done" | "idle"} Status */
 /** @typedef {{ model: string | null, effort: string | null }} Runs */
 /** @typedef {{ id: string, name: string, runs: Runs }} Helper a subagent */
@@ -79,13 +81,15 @@ export function helpersOf(published, models, address) {
  * @property {readonly unknown[]} terminals as Herdr lists them: `parent` says who started one
  * @property {unknown} published
  * @property {unknown} models
+ * @property {unknown} [questions] the open ones, as herdr-sessions published them
  */
 
 /**
  * @param {Facts} facts
  * @returns {Grove[]} the spaces that have an agent, in the sidebar's order
  */
-export function groves({ agents, spaces, terminals, published, models }) {
+export function groves({ agents, spaces, terminals, published, models, questions }) {
+  const asked = askedBySession(questions);
   const byAddress = new Map(agents.map((agent) => [agent.address, agent]));
   /** @type {Map<string, string>} */
   const starters = new Map();
@@ -115,7 +119,7 @@ export function groves({ agents, spaces, terminals, published, models }) {
       pane: agent.pane,
       name: nameOf(agent),
       home: home.get(agent.space)?.name ?? "",
-      status: agent.status,
+      status: shownStatus(agent.status, asked.get(agent.address) ?? []),
       focused: agent.focused,
       starter: starter === undefined ? null : nameOf(starter),
       ...helpersOf(published, models, agent.address),

@@ -33,6 +33,9 @@ export const SUBAGENTS_KEY = "tsukimori.subagents";
 export const AGENT_ORDER_KEY = "tsukimori-sidebar.agent-order";
 /** The questions agents put on the user's list (read here, written by herdr-sessions). */
 export const QUESTIONS_KEY = "tsukimori.questions";
+
+/** The ids of questions the user said need no answer (written here, read by herdr-sessions). */
+export const DISMISSED_KEY = "tsukimori.dismissed-questions";
 /** What the spirits are dealt by: the forest mod changes it at a shake of the seed spirit (read here). */
 export const SPIRIT_SALT_KEY = "tsukimori.spirit-salt";
 

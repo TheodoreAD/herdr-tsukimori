@@ -9,7 +9,7 @@ import { formatAge, modelName } from "../core/agents.js";
 import { fillOf, readColours, washOf } from "../core/colours.js";
 import { tabIconOf } from "../core/lists.js";
 import { paneLine } from "../core/pane-line.js";
-import { placeQuestions, shownStatus } from "../core/questions.js";
+import { placeQuestions } from "../core/questions.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { readChanges } from "../core/sorting.js";
 import {
@@ -21,6 +21,7 @@ import {
   QUESTIONS_KEY,
 } from "../flows/keys.js";
 import { readSettings } from "../flows/settings-file.js";
+import { shownStatus } from "../shared/waiting.js";
 import { Puff } from "./puff.js";
 import { iconButton, nameChip, programPicture, ROW_HEIGHT, TEXT } from "./ui.js";
 

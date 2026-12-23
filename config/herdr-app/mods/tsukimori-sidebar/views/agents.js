@@ -18,11 +18,12 @@ import {
   topSubStatus,
 } from "../core/agents.js";
 import { tabIconOf } from "../core/lists.js";
-import { CARD_WIDTH, cardHeight, shownStatus } from "../core/questions.js";
+import { CARD_WIDTH, cardHeight } from "../core/questions.js";
 import { subAgents } from "../core/terminals.js";
 import { AGENT_MODELS_KEY, MOD_ICONS_KEY, PANE_HEADS_KEY, SUBAGENTS_KEY } from "../flows/keys.js";
 import { MOD_NAME } from "../flows/settings-file.js";
 import { showSession } from "../flows/show.js";
+import { shownStatus } from "../shared/waiting.js";
 import { insideCount, questionPill, questionRow } from "./questions.js";
 import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
 

@@ -82,9 +82,10 @@ over the one that waits. It opens from the moon and closes with a click.
 - **A mod is code that runs as you.** Each one has a
   [list of what it runs, reads, writes and sends](../skills/herdr-tsukimori/references/what-each-mod-touches.md),
   and a test fails when the code does more than its list.
-- **Two things leave your computer.** Your latest prompts go to the model that names a tab, and the
-  status bar asks Google for Antigravity's limits. Both can be turned off.
-- **Take one mod or all seven.** Each works alone.
+- **Three things leave your computer.** The latest prompts and replies of a session go to the model
+  that names its tab, through your own Claude Code. The status bar asks Google for Antigravity's
+  limits, and the sidebar asks GitHub for your pull requests. Each can be turned off.
+- **Take one mod or all seven.** The sidebar and the clearing also need the forest, for its font.
 - **Tried on Windows 11.** Not yet with Herdr running on macOS or Linux. If you try it there,
   [say how it went](https://github.com/TheodoreAD/herdr-tsukimori/issues).
 

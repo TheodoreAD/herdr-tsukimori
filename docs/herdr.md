@@ -693,11 +693,11 @@ first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
   has its row. They need the herdr-sessions mod, which looks every 5 seconds.
 - **A session that asked you something needs you, however it asked**: in a dialog, on your list, or
   in the last words of its reply. Once it is at rest it shows the blocked creature, and in
-  **Waiting** it is among those that need you, so in Claude Code **done** and **idle** mean that
-  nothing is asked. An offer ("Want me to add a test?") counts too. Looking at the session changes
-  nothing; writing to it does, and so does **No answer needed** on the question's card. The reply is
-  read for Claude Code only, and not for a session that another agent started, whose questions go to
-  that agent.
+  **Waiting** it is among those that need you, so **done** and **idle** mean that nothing is asked.
+  An offer ("Want me to add a test?") counts too. Looking at the session changes nothing; writing to
+  it does, and so does **No answer needed** on the question's card. The reply is read for Claude
+  Code, Codex, Copilot and Antigravity, and not for a session that another agent started, whose
+  questions go to that agent.
 - **Questions** belong to the session that asked. While it has open ones, its row shows `?` and
   their number where its age was, in the colour of a blocked agent; a pinned agent keeps its pin
   beside it. Click that to show or hide them: a bulleted row for each hangs from the session, before

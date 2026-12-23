@@ -43,7 +43,19 @@ export function createOtherAgents(host) {
     return findCodexSession(files, cache, where, { since: terminal.created_ms ?? 0, taken });
   }
 
+  /**
+   * @param {OtherSession} one
+   * @returns {Promise<string | undefined>} its file, while it is there
+   */
+  async function fileOf({ program, session }) {
+    if (program === "codex") return codexFile(files, cache, session);
+    if (program === "copilot") return copilotFile(files, session);
+    return antigravityFile(files, session);
+  }
+
   return {
+    fileOf,
+
     /**
      * @param {readonly Terminal[]} terminals
      * @param {ReadonlyMap<number, number>} parents the process table
@@ -89,13 +101,7 @@ export function createOtherAgents(host) {
     async existing(sessions) {
       /** @type {Set<string>} */
       const found = new Set();
-      for (const { program, session } of sessions) {
-        let path;
-        if (program === "codex") path = await codexFile(files, cache, session);
-        else if (program === "copilot") path = await copilotFile(files, session);
-        else path = await antigravityFile(files, session);
-        if (path !== undefined) found.add(session);
-      }
+      for (const one of sessions) if ((await fileOf(one)) !== undefined) found.add(one.session);
       return found;
     },
   };

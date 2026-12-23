@@ -49,11 +49,27 @@ export function subagentOf(id, text) {
 }
 
 /**
+ * When a subagent began: the time of its first prompt. Messages that were queued in its session are copied in
+ * before that with their own times, which can be hours older.
  * @param {string} text the start of its transcript
- * @returns {number | undefined} when its first record was written, epoch milliseconds
+ * @returns {number | undefined} epoch milliseconds; the last time in the text when no prompt is in it
  */
 export function beganAt(text) {
-  const stamp = parsed(text.split("\n", 1)[0] ?? "").timestamp;
+  /** @type {number | undefined} */
+  let last;
+  for (const line of text.split("\n")) {
+    const { type, timestamp } = parsed(line);
+    last = instantOf(timestamp) ?? last;
+    if (last !== undefined && (type === "user" || type === "assistant")) break;
+  }
+  return last;
+}
+
+/**
+ * @param {unknown} stamp
+ * @returns {number | undefined} epoch milliseconds
+ */
+function instantOf(stamp) {
   try {
     return typeof stamp === "string" ? parseIsoInstant(stamp) : undefined;
   } catch (error) {

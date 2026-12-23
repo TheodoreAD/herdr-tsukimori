@@ -13,6 +13,8 @@ const SESSIONS = new Map([["t1", { pid: 1, sessionId: "one", startedAt: STARTED 
 const meta = (name, over = {}) => JSON.stringify({ agentType: "general-purpose", description: name, model: "sonnet", ...over });
 /** @param {string} hour */
 const began = (hour) => `${JSON.stringify({ type: "user", timestamp: `2026-12-22T${hour}:00:00.000Z` })}\n`;
+/** @param {string} hour a message queued in the session, which is copied in before the subagent's first prompt */
+const queued = (hour) => `${JSON.stringify({ type: "attachment", attachment: { type: "queued_command" }, timestamp: `2026-12-22T${hour}:00:00.000Z` })}\n`;
 
 function machine() {
   const fs = createMemoryFiles({
@@ -49,6 +51,15 @@ test("the running ones are listed by when they began, without the ended and the 
       { id: "a", name: "Later one", model: "sonnet", effort: null, at: Date.UTC(2026, 11, 22, 12) },
     ],
   });
+});
+
+test("one began with its first prompt, not with the older messages copied in before it", async () => {
+  const { fs, subagents } = machine();
+  fs.files.set(`${FOLDER}/a.jsonl`, queued("08") + queued("11") + began("12"));
+  assert.deepEqual((await subagents.read(SESSIONS)).t1?.map(({ id, at }) => [id, at]), [
+    ["b", Date.UTC(2026, 11, 22, 11)],
+    ["a", Date.UTC(2026, 11, 22, 12)],
+  ]);
 });
 
 test("one that ends leaves the list, and each transcript is asked for its beginning once", async () => {
@@ -90,4 +101,5 @@ test("what is missing or damaged in the records", () => {
   assert.deepEqual(subagentOf("a", '{"agent').subagent, { id: "a", name: "subagent", model: null, effort: null });
   assert.equal(beganAt('{"timestamp": "yesterday"}\n'), undefined);
   assert.equal(beganAt(""), undefined);
+  assert.equal(beganAt(`${queued("08")}${queued("09")}{"type":"us`), Date.UTC(2026, 11, 22, 9), "no prompt in what was read: the last time in it");
 });

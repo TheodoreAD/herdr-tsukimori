@@ -262,8 +262,11 @@ there: of these four, Copilot was seen to come back that way. The **herdr-sessio
   stays a shell after the agent exits. A space that survived keeps its panes: where a pane's
   terminal held a session and is now an idle shell, Restore types that command into it, so the
   splits keep their sizes. A pane where an agent is already running, or that reports itself busy, is
-  left alone, and so is a session still running anywhere. Recreated splits come back in the same
-  order and direction, not at their saved sizes. **Save sessions now** saves at once.
+  left alone, and so is a session still running anywhere. A tab that showed a background session
+  (`claude attach <id>`) is attached again when that session runs, and else goes on with it itself.
+  Recreated splits come back in the same order and direction, not at their saved sizes. **Save
+  sessions now** saves at once. What the last Restore did stands in `last-restore.txt`, beside the
+  snapshots' folder.
 - **After a boot**, the first time the window opens, it opens the same Restore dialog by itself if
   there is anything to restore. It asks once per boot: Cancel, and it won't ask again until the next
   one (the palette command still works).

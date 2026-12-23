@@ -25,11 +25,11 @@ import { snapshotsFolder, writeSnapshot } from "./snapshots.js";
  */
 export async function saveSnapshot(host, settings, agents = createOtherAgents(host)) {
   const { doc, terminals } = await readLayoutAndTerminals(host);
-  const { sessions, parents } = await runningClaudeSessions(host);
+  const { sessions, parents, attached } = await runningClaudeSessions(host);
   const others = await agents.read(terminals, parents);
   const now = host.now();
   const taken = formatIso(now, host.utcOffsetMinutes(now));
-  const snap = buildSnapshot(doc, terminals, sessions, parents, taken, others.sessions);
+  const snap = buildSnapshot(doc, terminals, sessions, parents, taken, others.sessions, attached);
   const target = await writeSnapshot(host, snapshotsFolder(host, settings), snap);
   const holds = [summary(snap), ...others.problems].join("; ");
   if (target !== undefined) return { status: "saved", message: `saved ${target}: ${holds}` };

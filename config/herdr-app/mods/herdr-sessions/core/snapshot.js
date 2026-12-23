@@ -3,7 +3,7 @@
 // whether it is worth writing, and says in a line what it holds.
 
 import { getOr, isRecord, sameJson } from "../shared/json.js";
-import { descendsFrom } from "../shared/process-tree.js";
+import { sessionUnder } from "../shared/process-tree.js";
 import { OTHER_PROGRAMS, otherSessionOf } from "./other-programs.js";
 
 /** @import { ClaudeSession } from "../shared/process-tree.js" */
@@ -79,9 +79,10 @@ export function paneEntries(node) {
  * @param {ReadonlyMap<number, number>} parents the process table
  * @param {string} taken when, as `formatIso` writes it
  * @param {ReadonlyMap<string, OtherSession>} [others] the sessions of other programs, by the terminal's address
+ * @param {ReadonlyMap<number, string>} [attached] each `claude attach` process and the job id it shows
  * @returns {Snapshot}
  */
-export function buildSnapshot(doc, terminals, claude, parents, taken, others = new Map()) {
+export function buildSnapshot(doc, terminals, claude, parents, taken, others = new Map(), attached = new Map()) {
   const live = new Map(terminals.filter((t) => t.state === "live").map((t) => [t.address, t]));
 
   /**
@@ -101,11 +102,14 @@ export function buildSnapshot(doc, terminals, claude, parents, taken, others = n
       cwd: (t.foreground?.cwd || t.cwd) ?? null,
       title: t.title ?? null,
     };
-    const mine = claude.filter((s) => t.pid && descendsFrom(Number(s.pid), Number(t.pid), parents));
-    const latest = mine.reduce((best, s) => ((s.updatedAt ?? 0) > (best.updatedAt ?? 0) ? s : best), mine[0]);
+    const latest = t.pid ? sessionUnder(claude, Number(t.pid), parents, attached) : undefined;
+    const shown = latest?.jobId !== undefined && [...attached.values()].includes(latest.jobId);
     const other = others.get(t.address);
-    if (latest) pane.claude = { session: latest.sessionId, cwd: latest.cwd ?? null, name: latest.name ?? null };
-    else if (other) pane.agent = { ...other };
+    if (latest) {
+      const { sessionId: session, cwd, name, jobId } = latest;
+      // One that runs in the background and that the pane shows is attached to again, not started.
+      pane.claude = { session, cwd: cwd ?? null, name: name ?? null, ...(shown ? { job: jobId } : {}) };
+    } else if (other) pane.agent = { ...other };
     return pane;
   };
 

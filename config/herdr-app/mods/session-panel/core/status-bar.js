@@ -60,6 +60,22 @@ export function savedStanding(said) {
 }
 
 /**
+ * @param {import("./types.js").LastCall | null} last the newest call to the model a session's file holds
+ * @returns {Standing}
+ */
+export function lastStanding(last) {
+  if (last === null) return {};
+  return {
+    ...(last.model ? { model: shortModel(last.model) } : {}),
+    ...(last.effort ? { effort: last.effort } : {}),
+    ...(last.context > 0
+      ? { context: last.context, context_used: last.window ? (100 * last.context) / last.window : null }
+      : {}),
+    ...(last.at !== null && last.cache_seconds !== null ? { cache_expires: last.at + last.cache_seconds } : {}),
+  };
+}
+
+/**
  * @param {Standing} standing
  * @param {unknown} runsOn what herdr-sessions says the terminal's session runs on: `{ model, effort }`
  * @returns {Standing} with that model and effort where no saved input named a model

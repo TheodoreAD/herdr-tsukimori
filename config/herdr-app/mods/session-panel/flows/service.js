@@ -81,7 +81,7 @@ export function createPanelService(host, options = {}) {
 
     /**
      * Tool calls in full.
-     * @param {{ id: string, call: readonly string[], full?: boolean }} request
+     * @param {{ id: string, call: readonly string[], full?: boolean, program?: string }} request
      * @returns {Promise<Json>}
      */
     async call(request) {

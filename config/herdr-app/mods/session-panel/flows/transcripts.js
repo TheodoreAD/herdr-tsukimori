@@ -13,6 +13,7 @@ import { baseName } from "../shared/text.js";
 import { keepState } from "./store.js";
 
 /** @import { Host } from "./host-type.js" */
+/** @import { Placed } from "../core/types.js" */
 /** @import { SessionState } from "../core/types.js" */
 /** @import { Store } from "./store.js" */
 
@@ -133,6 +134,24 @@ async function readAgents(host, state, transcript, poll) {
 }
 
 /**
+ * How one program's session files are read.
+ * @typedef {object} TranscriptReader
+ * @property {string} prefix before the names of its sessions in this mod's cache
+ * @property {(transcript: string) => string} id the session's id, from its file's path
+ * @property {(state: SessionState, lines: readonly string[], placed?: Placed) => void} feed
+ * @property {(host: Host, state: SessionState, transcript: string, poll: number) => Promise<boolean>} [readAgents]
+ *   for subagents that have files of their own: true when one had more
+ */
+
+/** @type {TranscriptReader} */
+export const CLAUDE_READER = {
+  prefix: "",
+  id: (transcript) => baseName(transcript).replace(/\.[^.]*$/u, ""),
+  feed,
+  readAgents,
+};
+
+/**
  * @param {unknown} found
  * @returns {found is SessionState}
  */
@@ -193,12 +212,14 @@ async function persist(host, store, id, state) {
  * @param {Host} host
  * @param {Store} store
  * @param {string} transcript
+ * @param {TranscriptReader} [reader] how that program's files are read
  * @returns {Promise<SessionState>}
  * @throws {DataError} when the transcript is gone
  * @throws {HostError} when it could not be read, or the load was given up (abandonLoads)
  */
-export async function loadSession(host, store, transcript) {
-  const id = baseName(transcript).replace(/\.[^.]*$/u, "");
+export async function loadSession(host, store, transcript, reader = CLAUDE_READER) {
+  // Another program's sessions are kept under its name, so that no two ids can meet.
+  const id = `${reader.prefix}${reader.id(transcript)}`;
   const underWay = store.loads.get(id);
   if (underWay !== undefined) return underWay.state;
   let abandon = () => {};
@@ -206,7 +227,7 @@ export async function loadSession(host, store, transcript) {
   const givenUp = new Promise((_resolve, reject) => {
     abandon = () => reject(new HostError("the read of the session was given up"));
   });
-  const load = { state: Promise.race([readSession(host, store, transcript, id), givenUp]), abandon };
+  const load = { state: Promise.race([readSession(host, store, transcript, id, reader), givenUp]), abandon };
   store.loads.set(id, load);
   try {
     return await load.state;
@@ -234,15 +255,22 @@ export function abandonLoads(store) {
  * @param {Store} store
  * @param {string} transcript
  * @param {string} id
+ * @param {TranscriptReader} reader
  * @returns {Promise<SessionState>}
  */
-async function readSession(host, store, transcript, id) {
+async function readSession(host, store, transcript, id, reader) {
   let state = store.states.get(id) ?? (await readCached(host, id)) ?? emptyState();
   if (state.version !== CACHE_VERSION) state = emptyState(); // a new format
   for (let attempt = 0; ; attempt++) {
     const before = state.offset;
     try {
-      await readAppended(host, transcript, state, (lines, placed) => feed(state, lines, placed), store.loadBytes);
+      await readAppended(
+        host,
+        transcript,
+        state,
+        (lines, placed) => reader.feed(state, lines, placed),
+        store.loadBytes,
+      );
     } catch (error) {
       if (error instanceof TranscriptGone) store.states.delete(id);
       if (error instanceof TranscriptRewritten && attempt === 0) {
@@ -252,7 +280,7 @@ async function readSession(host, store, transcript, id) {
       throw error;
     }
     store.polls += 1;
-    const grew = (await readAgents(host, state, transcript, store.polls)) || state.offset !== before;
+    const grew = (await reader.readAgents?.(host, state, transcript, store.polls)) || state.offset !== before;
     keepState(store, id, state);
     if (grew) await persist(host, store, id, state);
     return state;

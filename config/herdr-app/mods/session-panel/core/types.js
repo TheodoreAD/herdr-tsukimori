@@ -60,7 +60,8 @@
  * @property {string} model
  * @property {string} effort
  * @property {number} context
- * @property {number} cache_seconds
+ * @property {number | null} cache_seconds null where the program does not say
+ * @property {number} [window] the most tokens its context holds, where the program says
  */
 
 /**
@@ -126,6 +127,7 @@
  * @property {LastCall | null} last
  * @property {Record<string, number>} agent_calls tool use id of a subagent call to the turn that made it
  * @property {Record<string, Agent>} agents subagent transcript to what it did
+ * @property {Json} [carry] what a program's reader has to remember from one line to the next
  */
 
 export {};

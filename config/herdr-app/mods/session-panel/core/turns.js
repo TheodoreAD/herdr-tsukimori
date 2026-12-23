@@ -51,7 +51,7 @@ export function emptyState() {
  * @param {unknown} key
  * @returns {Turn}
  */
-function newTurn(text, stamp, key) {
+export function newTurn(text, stamp, key) {
   return {
     id: key,
     start: stamp,
@@ -103,6 +103,21 @@ export function atLine(placed, index) {
 }
 
 /**
+ * The newest reply of a turn, with the one before it kept among the earlier ones.
+ * @param {Turn} turn
+ * @param {string} text
+ * @param {number | null} at
+ */
+export function addReply(turn, text, at) {
+  if (turn.reply !== "") {
+    const before = { at: turn.replied, text: excerpt(turn.reply, EARLIER_CHARS) };
+    turn.earlier = [...turn.earlier, before].slice(-EARLIER_REPLIES);
+  }
+  turn.reply = excerpt(text, REPLY_CHARS);
+  turn.replied = at;
+}
+
+/**
  * Adds an assistant record to the turn it belongs to: its replies and its tool calls.
  * @param {SessionState} state
  * @param {Turn} turn
@@ -113,12 +128,7 @@ function addAssistant(state, turn, record, at) {
   for (const block of asList(asRecord(record.message).content)) {
     if (!isRecord(block)) continue;
     if (block.type === "text" && stripSpace(pyStr(getOr(block, "text", ""))) !== "") {
-      if (turn.reply !== "") {
-        const before = { at: turn.replied, text: excerpt(turn.reply, EARLIER_CHARS) };
-        turn.earlier = [...turn.earlier, before].slice(-EARLIER_REPLIES);
-      }
-      turn.reply = excerpt(pyStr(block.text), REPLY_CHARS);
-      turn.replied = epochSeconds(record.timestamp);
+      addReply(turn, pyStr(block.text), epochSeconds(record.timestamp));
     }
     if (block.type !== "tool_use") continue;
     const tool = pyStr(block.name);

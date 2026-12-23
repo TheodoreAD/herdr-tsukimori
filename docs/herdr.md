@@ -16,22 +16,23 @@ code stands. None of them has a server or counts how it is used.
 
 ### session-panel
 
-A timeline of the Claude Code session in the focused terminal: each prompt with its reply, commands,
-edits, subagents, cost and time. [How it works](#session-panel-1). The same mod is the
-[status bar](#status-bar) across the bottom of a layout.
+A timeline of the Claude Code or Copilot session in the focused terminal: each prompt with its
+reply, commands, edits, subagents, cost and time. [How it works](#session-panel-1). The same mod is
+the [status bar](#status-bar) across the bottom of a layout.
 
 - **Runs**: `hc file read`; `git` to read status and history; `node --version`, `rustc --version` or
   `go version` where the project has their file; and the system's own shell (Windows PowerShell 5.1,
   or `sh`) to list processes and read very large files.
-- **Reads**: Claude Code's session records and transcripts under `~/.claude/`, so everything you and
-  the agent wrote; `~/.cache/claude-status/`; the project's `.venv/pyvenv.cfg`; the process list, of
-  whose command lines it keeps only the id after `claude attach`. The status bar reads no
-  transcript: only the session records, `~/.cache/claude-status/`, git's answer, and from Herdr's
-  shared state what herdr-sessions and the sidebar publish (each agent's model, the open questions,
-  the agents' order). For the other programs' limits it reads the last lines of Codex's newest
-  session files under `~/.codex/sessions/`, of which it keeps only the row with the limits, and
-  `copilot-user-cache.json` in Copilot's cache folder. It runs `git`, the toolchains' version
-  commands, the process listing, `hc file read` and `agy usage --json`.
+- **Reads**: Claude Code's session records and transcripts under `~/.claude/` and Copilot's sessions
+  under `~/.copilot/session-state/`, so everything you and the agent wrote;
+  `~/.cache/claude-status/`; the project's `.venv/pyvenv.cfg`; the process list, of whose command
+  lines it keeps only the id after `claude attach`. The status bar reads no session through: only
+  the session records, `~/.cache/claude-status/`, the last lines of the focused Copilot session,
+  git's answer, and from Herdr's shared state what herdr-sessions and the sidebar publish (each
+  agent's model, the open questions, the agents' order). For the other programs' limits it reads the
+  last lines of Codex's newest session files under `~/.codex/sessions/`, of which it keeps only the
+  row with the limits, and `copilot-user-cache.json` in Copilot's cache folder. It runs `git`, the
+  toolchains' version commands, the process listing, `hc file read` and `agy usage --json`.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
 - **Sends**: nothing itself. Where Antigravity is installed, the status bar starts
@@ -306,8 +307,8 @@ off** from the palette; **Name sessions now** names them all at once.
 ## Session panel
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal. It shows the terminal's Claude Code session as a timeline, one card per prompt,
-newest first and the newest open.
+focused terminal. It shows the terminal's Claude Code or Copilot session as a timeline, one card per
+prompt, newest first and the newest open.
 
 **Every number in these lines has one colour**, its unit or sign fainter, and token counts are whole
 (`2M`, `45k`); hover for the decimals. Colour is left to the glyphs, the model's name, git and the
@@ -396,15 +397,27 @@ missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 m
 
 **Session timeline** in the command palette opens the panel as a dialog, which works in any layout.
 
+**Copilot's sessions look the same**, with these differences:
+
+- The cost is Copilot's own count of its credits, at a cent each, not a list price.
+- The context's share is of the most tokens a prompt may have, which Copilot writes down itself.
+- An edit of several files is a row for each file. A command that ended with an error counts as
+  failed, though Copilot calls every command it could start a success.
+- What Copilot tells itself, to go on alone or to start a subagent, is not shown as a prompt of
+  yours.
+- `/new` and `/resume` change the session within one program, and the panel follows within 15
+  seconds.
+
 It needs no hook, nothing installed in Claude Code, and **no Python and no `uv`**: the mod reads
 `~/.claude/projects/<folder>/<session>.jsonl` itself, in JavaScript, and finds the terminal's
-session the way `herdr-sessions` does (both mods share that code). It keeps its parse in memory and
-in Herdr's own data folder (`data/session-panel/`), written at most every 15 seconds, so a refresh,
-or a restart, reads only what was added; a transcript is read in pieces of at most a megabyte,
-whatever its size. It reads again no sooner than every five seconds, later (up to half a minute)
-while nothing changes, and not at all while the panel is hidden. A call's full command and output
-are read from the transcript only when its row is opened. There is no terminal command for the
-panel.
+session the way `herdr-sessions` does (both mods share that code). Copilot's file is
+`~/.copilot/session-state/<session>/events.jsonl`, and a file beside it names the process that has
+the session open. It keeps its parse in memory and in Herdr's own data folder
+(`data/session-panel/`), written at most every 15 seconds, so a refresh, or a restart, reads only
+what was added; a transcript is read in pieces of at most a megabyte, whatever its size. It reads
+again no sooner than every five seconds, later (up to half a minute) while nothing changes, and not
+at all while the panel is hidden. A call's full command and output are read from the transcript only
+when its row is opened. There is no terminal command for the panel.
 
 A terminal on another machine is not supported yet.
 
@@ -437,7 +450,8 @@ one that runs out first, without the editor's completions. Antigravity's is aske
 (see [what it sends](#session-panel)). A limit that has reset since is not shown until the program
 says something new.
 
-**It reads no transcript.** What it says of a session comes from what a status line script saved
+**It reads no transcript.** What it says of a Copilot session comes from the last lines of its file,
+and of a Claude Code session from what a status line script saved
 (`~/.cache/claude-status/<session id>.json`, see [Session panel](#session-panel-1)). Without that it
 shows git's answer for the folder, and the model and effort herdr-sessions publishes. A change of
 focus shows at once what was last known for that terminal. It reads again no sooner than every five
@@ -842,7 +856,8 @@ system. To remove them, choose others and delete the files. Herdr's own are `gra
 
 - **Only github.com** is asked for pull requests by the Tsukimori sidebar. GitHub Enterprise and
   GitLab remotes get no badge, and `GH_HOST` doesn't change that.
-- **Only Claude Code sessions** are shown by the session panel and brought back by herdr-sessions.
+- **The session panel shows Claude Code and Copilot.** For another program it says that it cannot
+  read its sessions. herdr-sessions brings back only Claude Code's.
 
 ## Working on the mods
 

@@ -133,6 +133,41 @@ export function resultText(content) {
 }
 
 /**
+ * A call as made, with nothing back yet.
+ * @param {string} id
+ * @param {string} tool a tool of Claude Code's, whose arguments `args` are
+ * @param {Json} args
+ * @param {boolean} full
+ * @returns {Json}
+ */
+export function callEntry(id, tool, args, full) {
+  /** @type {Json} */
+  const entry = { id, tool, kind: kindOf(tool), input: capped(inputText(tool, args), ...FULL_OUTPUT_CAP).text };
+  Object.assign(entry, { output: "", lines: 0, failed: false, done: false });
+  if (entry.kind === "shell") entry.script = commandLayout(tool, pyStr(getOr(args, "command", "")));
+  if (entry.kind === "edit") entry.diff = shownDiff(diffLines(tool, args), full);
+  return entry;
+}
+
+/**
+ * @param {[string, string][]} rows
+ * @param {boolean} full
+ */
+export const shownDiff = (rows, full) => rows.slice(0, (full ? FULL_OUTPUT_CAP : OUTPUT_CAP)[0]);
+
+/**
+ * @param {Json} entry changed in place: what came back of the call
+ * @param {string} text
+ * @param {boolean} failed
+ * @param {boolean} full
+ */
+export function endEntry(entry, text, failed, full) {
+  const [lines, chars] = full ? FULL_OUTPUT_CAP : OUTPUT_CAP;
+  const output = capped(plain(text), lines, chars);
+  Object.assign(entry, { output: output.text, lines: output.lines, done: true, failed });
+}
+
+/**
  * Adds to `found` each wanted call a transcript's lines hold: the call as made, and what came back.
  * @param {readonly string[]} lines the lines of one transcript, without their line breaks
  * @param {readonly string[]} wanted tool use ids
@@ -141,32 +176,18 @@ export function resultText(content) {
  * @returns {Record<string, Json>}
  */
 export function readCalls(lines, wanted, full, found = {}) {
-  const [lineCap, charCap] = full ? FULL_OUTPUT_CAP : OUTPUT_CAP;
   for (const line of lines) {
     if (!wanted.some((id) => line.includes(id))) continue;
     for (const block of asList(asRecord(asRecord(parseRecord(line)).message).content)) {
       if (!isRecord(block)) continue;
       const callId = block.type === "tool_use" ? pyStr(block.id) : "";
       if (block.type === "tool_use" && wanted.includes(callId)) {
-        const tool = pyStr(block.name);
-        const args = asRecord(or(block.input, {}));
-        /** @type {Json} */
-        const entry = {
-          id: callId,
-          tool,
-          kind: kindOf(tool),
-          input: capped(inputText(tool, args), ...FULL_OUTPUT_CAP).text,
-        };
-        Object.assign(entry, { output: "", lines: 0, failed: false, done: false });
-        if (entry.kind === "shell") entry.script = commandLayout(tool, pyStr(getOr(args, "command", "")));
-        if (entry.kind === "edit") entry.diff = diffLines(tool, args).slice(0, lineCap);
-        found[callId] = entry;
+        found[callId] = callEntry(callId, pyStr(block.name), asRecord(or(block.input, {})), full);
       } else if (block.type === "tool_result") {
         const resultId = pyStr(block.tool_use_id);
         const entry = Object.hasOwn(found, resultId) ? found[resultId] : undefined;
         if (entry === undefined) continue;
-        const output = capped(plain(resultText(block.content)), lineCap, charCap);
-        Object.assign(entry, { output: output.text, lines: output.lines, done: true, failed: truthy(block.is_error) });
+        endEntry(entry, resultText(block.content), truthy(block.is_error), full);
       }
     }
   }

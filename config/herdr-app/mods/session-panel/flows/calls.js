@@ -7,12 +7,12 @@
 // megabytes from the top for every click. A call the parse did not place, or with no parse to go by, is
 // looked for from the top, as it was before positions were kept.
 
-import { addReport, readCalls, reportReader } from "../core/call-details.js";
+import { addReport, reportReader } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
 import { agentMeta, isRunning } from "../core/subagents.js";
 import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
 import { DataError, HostError } from "../shared/errors.js";
-import { transcriptOf } from "./sessions.js";
+import { programOf } from "./programs.js";
 import { loadSession, subagentFiles } from "./transcripts.js";
 
 /** @import { Agent, CallAt, Json, SessionState } from "../core/types.js" */
@@ -136,32 +136,34 @@ async function addReports(host, state, transcript, found, full) {
  * The calls named in `wanted`, each with its arguments and output, in the order asked.
  * @param {Host} host
  * @param {Store} store
- * @param {{ id: string, call: readonly string[], full?: boolean }} request
+ * @param {{ id: string, call: readonly string[], full?: boolean, program?: string }} request
  * @returns {Promise<Json>}
  */
 export async function callFlow(host, store, request) {
-  const transcript = await transcriptOf(host, store, request.id);
-  if (transcript === undefined) return { error: "transcript not found" };
+  const program = programOf(request.program);
+  const transcript = await program?.locate(host, store, request.id);
+  if (program === undefined || transcript === undefined) return { error: "transcript not found" };
   const full = request.full ?? false;
   /** @type {Record<string, Json>} */
   const found = {};
-  const files = await subagentFiles(host, transcript);
+  const files = program.reader.readAgents ? await subagentFiles(host, transcript) : [];
   /** @type {SessionState | null} */
   let state = null;
   try {
-    state = await loadSession(host, store, transcript);
+    state = await loadSession(host, store, transcript, program.reader);
   } catch (error) {
     // Without a parse every file is read from its top, as before call positions were kept.
     if (!(error instanceof DataError || error instanceof HostError)) throw error;
   }
   for (const read of plan(state, transcript, files, request.call)) {
     if (read.ids.every((id) => Object.hasOwn(found, id))) continue;
+    const readCalls = program.calls();
     await eachLine(host, read.path, read.from, (lines) => {
       readCalls(lines, read.ids, full, found);
       // The result of every call asked of this file is in: nothing further down can change them.
       return read.ids.every((id) => Object.hasOwn(found, id) && found[id].done === true) ? false : undefined;
     });
   }
-  await addReports(host, state, transcript, found, full);
+  if (program.reader.readAgents) await addReports(host, state, transcript, found, full);
   return { calls: request.call.filter((id) => Object.hasOwn(found, id)).map((id) => found[id]) };
 }

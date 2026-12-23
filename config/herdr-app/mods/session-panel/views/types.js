@@ -99,6 +99,7 @@
  * The service's `session` answer. An unchanged session is its `stamp` alone, with the rest of what
  * the panel already holds kept.
  * @typedef {object} SessionData
+ * @property {string} [program] which program's session it is, by Herdr's name
  * @property {string} session
  * @property {string | null} status
  * @property {string} stamp

@@ -1,11 +1,11 @@
-// Session panel: what the focused terminal's Claude Code session has done. A card for each prompt with
-// its numbers and the shape of its work, and inside an open card an explorer of the commands, files,
-// lookups, subagents and reply, where each row opens. Newest prompt first, and the newest one open
-// (views/timeline.js).
+// Session panel: what the session of the agent in the focused terminal has done, for each program
+// flows/programs.js knows. A card for each prompt with its numbers and the shape of its work, and inside
+// an open card an explorer of the commands, files, lookups, subagents and reply, where each row opens.
+// Newest prompt first, and the newest one open (views/timeline.js).
 //
-// The panel reads Claude Code's transcripts itself, in JavaScript
+// The panel reads the programs' session files itself, in JavaScript
 // (flows/service.js over host.js, with the pure parts in core/), so it needs no Python, no uv, no hook
-// and nothing installed in Claude Code.
+// and nothing installed in the programs.
 //
 // The same mod is the status bar across the bottom of a layout, as the block with `"props": { "view":
 // "status" }` (views/status-bar.js). Where the layout has it, the panel's header leaves out what the bar
@@ -19,7 +19,7 @@
 
 import { v_flex } from "gpui-base";
 import { View } from "gpui-kit";
-import { checking, focused, layout, nextCommand, openOverlay, props, terminals, theme, window } from "herdr";
+import { agents, checking, focused, layout, nextCommand, openOverlay, props, terminals, theme, window } from "herdr";
 import { hasView } from "./core/layout-tree.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
@@ -30,7 +30,8 @@ import { answer, errorText, panel } from "./views/ui.js";
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const SLOW_READ_MS = 400; // a read slower than this shows the reading mark in the header
 const SEEN_TERMINALS = 6; // how many terminals' last timelines are kept for coming back to
-const NO_SESSION = "no running Claude Code session under that process"; // the service's words for it
+const NO_SESSION = /^no running (.+) session/u; // the service's words for it
+const FOCUS = "Focus a terminal that runs an agent.";
 const TURNS = 15; // turns drawn at first, and added by each press of "older"
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 
@@ -53,7 +54,7 @@ export default class SessionPanel extends View {
     if (this.bar) return;
     /** @type {import("./views/types.js").SessionData | null} */
     this.data = null; // the timeline for the focused terminal
-    this.message = "Focus a terminal that runs Claude Code.";
+    this.message = FOCUS;
     /** @type {string | null} */
     this.terminal = null; // whose session this.data is
     /** @type {Map<string | number, boolean>} */
@@ -123,7 +124,7 @@ export default class SessionPanel extends View {
       this.data = (address && this.seen.get(address)) || null;
       this.problem = null;
       // With nothing to show yet, a terminal that is focused is being read, whatever the last one said.
-      this.message = address ? "Reading the session…" : "Focus a terminal that runs Claude Code.";
+      this.message = address ? "Reading the session…" : FOCUS;
       this.limit = TURNS;
       this.details.clear();
       this.last = 0;
@@ -161,6 +162,11 @@ export default class SessionPanel extends View {
     }
   }
 
+  /** @returns {string | undefined} the agent in the terminal, by Herdr's name; none until Herdr has seen one */
+  agent() {
+    return agents().find((agent) => agent.address === this.terminal)?.program?.key;
+  }
+
   /** @param {Cx} cx */
   refresh(cx) {
     if (this.busy) return;
@@ -170,7 +176,7 @@ export default class SessionPanel extends View {
     if (!address || !terminal?.pid) {
       this.data = null;
       // A focused terminal with no process of its own (one that has exited) is not "nothing focused".
-      this.message = address ? "No program runs in this terminal." : "Focus a terminal that runs Claude Code.";
+      this.message = address ? "No program runs in this terminal." : FOCUS;
       cx.notify();
       return;
     }
@@ -183,16 +189,23 @@ export default class SessionPanel extends View {
     this.busySince = Date.now();
     const readId = ++this.readId;
     const limit = this.limit;
+    const agent = this.agent();
+    // Claude Code writes down which process has a session, so it is found before Herdr has seen it.
+    const program = agent ?? "claude";
+    // Another program in the same terminal is another session, and the last one's is not shown for it.
+    if (this.data && this.data.program !== program) this.data = null;
     const known = this.data?.stamp;
     cx.spawn(async (cx) => {
       /** @type {import("./views/types.js").Answer<import("./views/types.js").SessionData>} */
       let result;
       try {
-        result = answer(await panel().session({ pid: terminal.pid, limit, known }));
+        result = answer(await panel().session({ program, pid: terminal.pid, limit, known }));
       } catch (e) {
         result = { message: errorText(e) };
       }
       if (readId !== this.readId) return; // given up on while it ran
+      if (result.data) result.data.program = program;
+      const none = NO_SESSION.exec(result.message ?? "");
       this.busy = false;
       this.reading = false;
       if (this.terminal === address) {
@@ -207,7 +220,7 @@ export default class SessionPanel extends View {
               ? { ...this.data, status: result.data.status, facts: result.data.facts }
               : result.data;
           this.problem = null;
-        } else if (result.message === NO_SESSION || !this.data) {
+        } else if (none || !this.data) {
           this.data = null; // nothing runs here any more, or there was never anything to keep
           this.problem = null;
         } else {
@@ -216,10 +229,8 @@ export default class SessionPanel extends View {
         }
         this.remember(address);
         this.read(this.stale(), cx);
-        this.message =
-          result.message === NO_SESSION
-            ? "No Claude Code session runs in this terminal."
-            : (result.message ?? this.message);
+        const who = agent && none ? `${none[1]} session` : "agent";
+        this.message = none ? `No ${who} runs in this terminal.` : (result.message ?? this.message);
       }
       cx.notify();
     });
@@ -321,7 +332,7 @@ export default class SessionPanel extends View {
    * @param {Cx} cx
    */
   read(calls, cx) {
-    const session = this.data?.session;
+    const { session, program } = this.data ?? {};
     const wanted = calls.filter((call) => {
       const found = this.details.get(call.id);
       return !found || found.message || (call.done && found.data?.done === false);
@@ -332,7 +343,7 @@ export default class SessionPanel extends View {
       /** @type {import("./views/types.js").Answer<{ calls?: import("./views/types.js").CallDetail[] }>} */
       let result;
       try {
-        result = answer(await panel().call({ id: session, call: wanted.map((call) => call.id) }));
+        result = answer(await panel().call({ program, id: session, call: wanted.map((call) => call.id) }));
       } catch (e) {
         result = { message: errorText(e) };
       }
@@ -365,7 +376,7 @@ export default class SessionPanel extends View {
   view_call(call) {
     openOverlay({
       mod: "session-panel",
-      props: { session: this.data.session, call: call.id, title: call.desc || call.label },
+      props: { program: this.data.program, session: this.data.session, call: call.id, title: call.desc || call.label },
       kind: "dialog",
       width: 1000,
       height: 720,

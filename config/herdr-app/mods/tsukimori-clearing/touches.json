@@ -1,0 +1,20 @@
+{
+  "sends": "nothing",
+  "types": "nothing",
+  "calls": [
+    "run",
+    "setShared"
+  ],
+  "programs": [],
+  "computed": {},
+  "home": [],
+  "keys": [
+    "tsukimori-clearing.mode",
+    "tsukimori-clearing.sidebar",
+    "tsukimori.agent-models",
+    "tsukimori.questions",
+    "tsukimori.subagents"
+  ],
+  "clipboard": false,
+  "storage": false
+}

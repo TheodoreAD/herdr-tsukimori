@@ -14,6 +14,12 @@ for the older terminal app (`herdr`), whose extensions are plugins of another ki
 A mod is trusted code: Herdr does not limit what it runs or reads. This is what these do, as their
 code stands. None of them has a server or counts how it is used.
 
+Each mod's folder has a `touches.json` with the same as an exact list: the programs its code starts,
+the folders under your home directory it names, the calls that reach out of it. A test fails when
+the code and that file differ, when this page leaves out a program or a folder of it, and when a mod
+uses a network call. The test reads the code as text, so it catches what was added and not said, and
+not what somebody set out to hide.
+
 ### session-panel
 
 A timeline of the session in the focused terminal, of Claude Code, Codex, Copilot or Antigravity:
@@ -34,8 +40,9 @@ a layout.
   and from Herdr's shared state what herdr-sessions and the sidebar publish (each agent's model, the
   open questions, the agents' order). For the other programs' limits it reads the last lines of
   Codex's newest session files, of which it keeps only the row with the limits, and
-  `copilot-user-cache.json` in Copilot's cache folder. It runs `git`, the toolchains' version
-  commands, the process listing, `hc file read` and `agy usage --json`.
+  `copilot-user-cache.json` in Copilot's cache folder (`~/AppData/Local/copilot/` on Windows,
+  `~/Library/Caches/copilot/` on macOS, `~/.cache/copilot/` on Linux). It runs `git`, the
+  toolchains' version commands, the process listing, `hc file read` and `agy usage --json`.
 - **Writes**: `~/.config/herdr-app/data/session-panel/`, which holds text of your sessions, and the
   clipboard when you press a copy button.
 - **Sends**: nothing itself. Where Antigravity is installed, the status bar starts
@@ -64,16 +71,19 @@ back after a reboot, and names tabs after what their session is doing.
 
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes and read very large
   files; `claude -p` to name a tab, or the command you set instead; and, in the panes it restores,
-  `claude --resume <id>`, `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
+  `claude --resume <id>`, `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>` or
+  `agy --conversation <id>`.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
-  records of a session's subagents, `~/.cache/claude-status/` for each session's model and effort,
-  while a terminal runs one of them, which session it has from the files of Codex (`~/.codex/`),
-  Copilot (`~/.copilot/session-state/`) or Antigravity (`~/.gemini/antigravity-cli/`), the questions
-  agents put on your list (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a
-  session's transcript once each time it finishes, for a question to you, and, only with a naming
-  command of your own, the screens of other agents.
-- **Writes**: `~/.local/state/herdr-sessions/`, the names of tabs, the spaces it restores, and in
-  Herdr's shared state (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
+  records of a session's subagents under `~/.claude/`, `~/.cache/claude-status/` for each session's
+  model and effort, while a terminal runs one of them, which session it has from the files of Codex
+  (`~/.codex/`), Copilot (`~/.copilot/session-state/`) or Antigravity
+  (`~/.gemini/antigravity-cli/`), the questions agents put on your list
+  (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a session's transcript once
+  each time it finishes, for a question to you, and, only with a naming command of your own, the
+  screens of other agents.
+- **Writes**: `~/.local/state/herdr-sessions/`, whether naming is off in its own local storage, the
+  names of tabs, the spaces it restores, and in Herdr's shared state
+  (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
   [forest spirits](#agent-states-as-forest-spirits), and what each running subagent was asked to do
   in a few words and the questions that wait for you, those at the end of a reply included, for the
   [sidebar](#tsukimori-sidebar-1).

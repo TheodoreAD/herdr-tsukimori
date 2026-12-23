@@ -228,7 +228,7 @@ function onlyOne(published, open) {
 
 /** @type {FunctionTable} */
 /** @param {readonly string[]} ids */
-const rowsOf = (ids) => ids.map((id) => ({ space: { id: id.replace("*", "") }, tree: id.endsWith("*") ? "└─" : null }));
+const rowsOf = (ids) => ids.map((id) => ({ space: { id: id.replaceAll("*", "") }, tree: id.endsWith("*") ? "└─" : null }));
 
 export const coreFunctions = {
   // questions.js

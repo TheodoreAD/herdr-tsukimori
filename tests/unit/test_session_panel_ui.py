@@ -323,6 +323,23 @@ def test_a_subagent_opened_from_elsewhere_is_scrolled_to_and_marked_for_a_moment
 
 
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_an_opened_row_still_has_its_details_after_a_look_at_another_tab(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    before, after = panel({"click": "call-row-ag"}, _SHOW, {"away": True}, _SHOW)["outlines"]
+
+    assert "There are **two** callers." in before
+    assert after == before
+
+
+def test_an_opened_file_still_has_its_changes_after_a_look_at_another_tab(panel):
+    before, after = panel({"click": "file-row"}, _SHOW, {"away": True}, _SHOW)["outlines"]
+
+    assert "Reading" not in before
+    assert after == before
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
 def test_a_subagent_opened_by_its_own_row_moves_nothing(panel, tmp_path):
     _with_subagent(tmp_path)
 

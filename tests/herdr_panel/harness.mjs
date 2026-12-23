@@ -104,6 +104,13 @@ for (const step of scenario.steps) {
       view.tick(cx);
       await settle();
     }
+  } else if (step.away) {
+    // The person looks at something that is no terminal, and comes back.
+    for (const away of [true, false, false]) {
+      host.away = away;
+      view.tick(cx);
+      await settle();
+    }
   } else if (step.timers) {
     for (const work of host.timers.splice(0)) work(cx);
   } else if (step.outline) {

@@ -2,7 +2,7 @@
 // terminals, and a festival of all the creatures. What stands where is in core/ (pure), what it asks of
 // Herdr goes through flows/ and host.js, views/ only draw, and the pictures come from tasks/clearing_*.py.
 // The layout holds the mod twice: the scene, hidden until it is asked for, and with `"gate": true` in its
-// props the button that opens it.
+// props the block that hears its commands meanwhile.
 
 import { View } from "gpui-kit";
 import { createHost } from "./host.js";

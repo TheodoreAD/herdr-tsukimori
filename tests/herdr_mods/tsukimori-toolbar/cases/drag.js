@@ -59,10 +59,10 @@ export const cases = [
     expect: 906,
   },
   {
-    name: "three window buttons take three more squares and gaps",
+    name: "three window buttons take their own width and one gap",
     fn: "toolbarSpace",
     args: [1000, { windowControls: 3, inset: 10 }],
-    expect: 810,
+    expect: 774,
   },
   { name: "a bar too narrow for its fixed parts has no room, not a negative one", fn: "toolbarSpace", args: [100, { windowControls: 3, inset: 10 }], expect: 0 },
   { name: "a wider inset takes room", fn: "toolbarSpace", args: [1000, { windowControls: 0, inset: 76 }], expect: 840 },

@@ -288,6 +288,7 @@ export const cases = [
   { name: "overflow opens the menu", fn: "parseCommand", args: ["overflow"], expect: { kind: "overflow" } },
   { name: "next-panel steps forward", fn: "parseCommand", args: ["next-panel"], expect: { kind: "cycle", delta: 1 } },
   { name: "previous-panel steps back", fn: "parseCommand", args: ["previous-panel"], expect: { kind: "cycle", delta: -1 } },
+  { name: "toggle-panel hides or shows", fn: "parseCommand", args: ["toggle-panel"], expect: { kind: "toggle" } },
   { name: "an unknown command is nothing", fn: "parseCommand", args: ["nope"], expect: null },
   { name: "commands are case sensitive", fn: "parseCommand", args: ["Overflow"], expect: null },
   { name: "the empty command is nothing", fn: "parseCommand", args: [""], expect: null },

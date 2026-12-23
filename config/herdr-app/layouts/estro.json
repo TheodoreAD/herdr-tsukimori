@@ -79,6 +79,19 @@
           },
           "children": [
             {
+              "id": "clearing-gate",
+              "type": "block",
+              "size": {
+                "px": 0
+              },
+              "content": {
+                "mod": "tsukimori-clearing",
+                "props": {
+                  "gate": true
+                }
+              }
+            },
+            {
               "id": "tabs",
               "type": "block",
               "content": {
@@ -170,32 +183,6 @@
                 "weight": 1
               },
               "window_drag": true
-            },
-            {
-              "id": "clearing-gate",
-              "type": "block",
-              "size": {
-                "px": 36
-              },
-              "content": {
-                "mod": "tsukimori-clearing",
-                "props": {
-                  "gate": true
-                }
-              }
-            },
-            {
-              "id": "panel-toggle",
-              "type": "block",
-              "size": {
-                "px": 36
-              },
-              "content": {
-                "mod": "tsukimori-sidebar",
-                "props": {
-                  "view": "panel-toggle"
-                }
-              }
             }
           ]
         },

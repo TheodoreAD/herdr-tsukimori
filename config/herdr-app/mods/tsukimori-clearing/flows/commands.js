@@ -1,4 +1,4 @@
-// The mod's commands. The layout holds the mod twice, the button and the scene, and Herdr does not say
+// The mod's commands. The layout holds the mod twice, the gate and the scene, and Herdr does not say
 // which of the shown copies hears a command. So both listen, and whichever hears it does it, once: a
 // module's state is one for all copies.
 

@@ -967,26 +967,6 @@ test("the line over a pane that has closed is empty", async (t) => {
   assert.deepEqual(idsOf(render()), []);
 });
 
-test("the panel toggle hides the panel on a click and on its command, and says which it will do", async (t) => {
-  const { render, fake, world } = await sidebar(t, {
-    view: "panel-toggle",
-    seed: (fake) => {
-      fake.world.layout = { id: "root", children: [{ id: "panel", hidden: false }] };
-      fake.world.props = { view: "panel-toggle", target: "panel" };
-    },
-  });
-  assert.equal(byId(render(), "panel-toggle")?.tooltip, "Hide sidebar");
-  fire(byId(render(), "panel-toggle"), "on_click", {}, world.cx);
-  fake.sendCommand("toggle-panel");
-  await world.settle();
-  assert.deepEqual(fake.ran, [
-    { name: "layout.toggle", args: { id: "panel" } },
-    { name: "layout.toggle", args: { id: "panel" } },
-  ]);
-  fake.world.layout = { id: "root", children: [{ id: "panel", hidden: true }] };
-  assert.equal(byId(render(), "panel-toggle")?.tooltip, "Show sidebar");
-});
-
 test("the spaces view and the agents view draw one list each", async (t) => {
   const spaces = await sidebar(t, { view: "spaces" });
   assert.ok(idsOf(spaces.render()).includes("space-api"));

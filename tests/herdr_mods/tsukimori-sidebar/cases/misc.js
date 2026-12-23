@@ -83,9 +83,6 @@ export const cases = [
   { name: "a short hex colour has no wash", fn: "washOf", args: ["#fff"], expect: null },
   { name: "no fill has no wash", fn: "washOf", args: [null], expect: null },
 
-  { name: "the panel is found in the tree, shown", fn: "findPanel", args: [{ id: "root", children: [{ id: "work", children: [{ id: "panel" }] }] }, "panel"], expect: { id: "panel", hidden: false } },
-  { name: "and hidden when the layout says so", fn: "findPanel", args: [{ id: "root", children: [{ id: "panel", hidden: true }] }, "panel"], expect: { id: "panel", hidden: true } },
-  { name: "a layout without it has none", fn: "findPanel", args: [{ id: "root", children: [] }, "panel"], expect: null },
   { name: "a placed view of a mod", fn: "hasView", args: [{ id: "root", children: [{ id: "a", content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: true },
   { name: "a hidden block places nothing", fn: "hasView", args: [{ id: "root", children: [{ id: "a", hidden: true, content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: false },
   { name: "another view of the mod is not it", fn: "hasView", args: [{ content: { mod: "m", props: { view: "lists" } } }, "m", "top"], expect: false },

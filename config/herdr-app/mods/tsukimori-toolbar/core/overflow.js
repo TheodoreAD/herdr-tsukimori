@@ -12,7 +12,8 @@
  * @property {number} iconPx an icon, and the gap after it
  * @property {number} gapPx between neighbours on the toolbar
  * @property {number} separatorPx a group separator: its line and its margins
- * @property {number} controlPx a square control: the +, the ⋮, a window button
+ * @property {number} controlPx a square control: the +, the ⋮
+ * @property {number} windowPx a window button, which has no gap to its neighbours
  */
 
 /** @type {Readonly<Metrics>} */
@@ -23,6 +24,7 @@ export const METRICS = Object.freeze({
   gapPx: 6,
   separatorPx: 9,
   controlPx: 26,
+  windowPx: 42,
 });
 
 /** The bar's own padding, both sides together. */
@@ -76,9 +78,9 @@ export function fitCount(buttons, available, metrics = METRICS) {
  * @returns {number} never negative
  */
 export function toolbarSpace(barWidth, around, metrics = METRICS) {
-  const controls = 2 + around.windowControls;
-  const fixed = BAR_PADDING_PX + around.inset + controls * metrics.controlPx + controls * metrics.gapPx;
-  return Math.max(0, barWidth - fixed);
+  const own = 2 * (metrics.controlPx + metrics.gapPx);
+  const windows = around.windowControls === 0 ? 0 : metrics.gapPx + around.windowControls * metrics.windowPx;
+  return Math.max(0, barWidth - (BAR_PADDING_PX + around.inset + own + windows));
 }
 
 /**

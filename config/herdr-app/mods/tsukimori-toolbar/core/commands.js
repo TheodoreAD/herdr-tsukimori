@@ -5,6 +5,7 @@
 //   button:<id>   what clicking that button does, for any button the layout defines
 //   overflow      opens the ⋮ menu
 //   next-panel    shows the next panel, in the toolbar's order, and previous-panel the one before
+//   toggle-panel  hides the panel, whichever is on show, or brings back the one that was
 //
 // None of them is bound to a key by this mod: a keys.json is the person's.
 
@@ -12,7 +13,10 @@ import { isPanelShown } from "./layout-tree.js";
 
 /** @import { Button } from "./buttons.js" */
 
-/** @typedef {{ kind: "button", id: string } | { kind: "overflow" } | { kind: "cycle", delta: 1 | -1 }} Command */
+/**
+ * @typedef {{ kind: "button", id: string } | { kind: "overflow" } | { kind: "cycle", delta: 1 | -1 } |
+ *   { kind: "toggle" }} Command
+ */
 
 const BUTTON_PREFIX = "button:";
 
@@ -27,6 +31,7 @@ export function parseCommand(text) {
   if (text === "overflow") return { kind: "overflow" };
   if (text === "next-panel") return { kind: "cycle", delta: 1 };
   if (text === "previous-panel") return { kind: "cycle", delta: -1 };
+  if (text === "toggle-panel") return { kind: "toggle" };
   return undefined;
 }
 

@@ -64,6 +64,10 @@ Not built: answering by a click on a choice. The answer has to reach the session
 
 ## Buttons and panels
 
+- **The close button is the last thing in the top bar**, in the corner, where people look for it and
+  where a pointer thrown there lands. A moon for the clearing and a button that hid the panel stood
+  after it until 2026-12-23. The moon over the forest opens the clearing, and a panel's own button
+  closes the panel.
 - **Plans is a mod of its own**, not a second view of the Session panel: it belongs to the space's
   folder. A mod's view exists only while it is on screen, so the two could share nothing anyway.
 - **The toolbar decides whether the Plans button shows** (`when.file` in the button's definition).

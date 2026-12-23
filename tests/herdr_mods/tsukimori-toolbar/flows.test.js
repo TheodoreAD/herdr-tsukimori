@@ -164,7 +164,7 @@ test("the window's own buttons take room from the bar", () => {
     model.controls.map((control) => control.id),
     ["minimize", "maximize", "close"],
   );
-  assert.deepEqual(ids(model.visible), ["files"]); // 326 less 190 leaves 136: Files takes 70, and Changes would need 24 more
+  assert.deepEqual(ids(model.visible), ["files"]); // 326 less 226 leaves 100: Files takes 70, and Changes would need 60 more
 });
 
 // ---- panel memory

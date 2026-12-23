@@ -71,12 +71,12 @@ export function createCommands(host, settings) {
    * @type {Map<string, ReadState>}
    */
   const reads = new Map();
-  const agentSessions = createAgentSessions(host);
   const others = createOtherAgents(host);
+  const agentSessions = createAgentSessions(host, others);
   const models = createModels(host);
   const subagents = createSubagents(host);
   const questions = createQuestions(host);
-  const closings = createClosings(host);
+  const closings = createClosings(host, others);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings, others),
@@ -102,10 +102,11 @@ export function createCommands(host, settings) {
      */
     agents: async (agents, resting, dismissed) => {
       const sessions = await agentSessions.read(agents);
+      const replies = await closings.read(sessions, resting, agentSessions.others());
       return {
         models: await models.read(sessions),
         subagents: await subagents.read(sessions),
-        questions: joinQuestions(await questions.read(sessions), await closings.read(sessions, resting), dismissed),
+        questions: joinQuestions(await questions.read(sessions), replies, dismissed),
       };
     },
     /** @returns {Promise<string[]>} */

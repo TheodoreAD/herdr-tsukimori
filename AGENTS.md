@@ -9,8 +9,21 @@ Mods and a layout for the [Herdr](https://herdr.dev) terminal app, in `config/he
 `mods/` (plain JavaScript that Herdr's own engine loads, no build step), the `layouts/`, `themes/`,
 `shared/` modules and `types/`. `tests/herdr_mods/` holds their unit tests and
 `tests/herdr_mods_integration/` the slow tier. `tasks/` is Python: repo-tasks' shared tasks plus the
-`herdr` ones. [`docs/herdr.md`](docs/herdr.md) is the page for a person, and `contributing/` holds
-the decisions behind the layout.
+`herdr` and `showcase` ones; `tasks/demo/` is the made-up computer the site's pictures come from.
+
+**The documentation is the skills' references, and there is no other copy.**
+`skills/herdr-tsukimori/` is for the people who use the mods, `skills/herdr-tsukimori-dev/` for
+whoever changes them. `README.md` and `CONTRIBUTING.md` lead into them, and `inv docs.build` puts
+the site together from them and `website/`. Before you change something, read its page there:
+
+- how a mod is built, and what the engine forces:
+  [architecture.md](skills/herdr-tsukimori-dev/references/architecture.md)
+- which test proves what, and the demo:
+  [testing.md](skills/herdr-tsukimori-dev/references/testing.md)
+- what was left out on purpose:
+  [keep-cut-add.md](skills/herdr-tsukimori-dev/references/keep-cut-add.md)
+
+A change to what a mod shows or touches changes its page in the same pull request.
 
 Before changing a mod, load the `herdr-mods-taudelta` skill (from `agent-skills`) for what Herdr's
 engine has and lacks, and how to probe the running app without leaving anything behind.
@@ -41,8 +54,9 @@ version rules (`inv semver.verify`) on every pull request.
   and excluded from dprint. Regenerate, never hand-edit.
 - **The session panel shows the focused terminal's session**, which may be a private one. Do not
   switch tabs to get a picture, and put nothing seen there into a file, a commit or an issue.
-- **repo-tasks is pinned twice**, in `pyproject.toml` and in `.github/workflows/security.yml`, to
-  the same commit. Move both together.
+- **What CI does is not in this repository.** The workflows call repo-tasks' shared ones at `ci-v1`,
+  and `[ci]` in `repo-tasks.toml` says what this repository wants from them. repo-tasks itself is
+  pinned in `pyproject.toml`.
 - **No GitHub topics `herdr-mod` or `herdr-layout`, and no listing in a directory, until the owner
   says the repository is ready.** Those are what make Herdr's tooling find and enrol it.
 

@@ -8,12 +8,13 @@ Security tab, "Report a vulnerability"). Do not open a public issue for it.
 ## What a mod can do
 
 A Herdr mod is trusted JavaScript: it can run commands, read files and reach the network, and Herdr
-does not review it. [docs/herdr.md](docs/herdr.md#the-mods-and-what-each-one-touches) lists what
-each mod here runs, reads, writes and sends, and each mod's `touches.json` has it as an exact list.
-A test holds that list to the code: a program, a folder or a reaching call that is not declared
-fails the gate, and so does any network call. The test reads the code as text. It catches what was
-added without being said, not what somebody set out to hide, so a mod is still code to read before
-you install it. The `Security` workflow covers only known advisories in the development tools.
+does not review it. [Its page](skills/herdr-tsukimori/references/what-each-mod-touches.md) lists
+what each mod here runs, reads, writes and sends, and each mod's `touches.json` has it as an exact
+list. A test holds that list to the code: a program, a folder or a reaching call that is not
+declared fails the gate, and so does any network call. The test reads the code as text. It catches
+what was added without being said, not what somebody set out to hide, so a mod is still code to read
+before you install it. The `Security` workflow covers only known advisories in the development
+tools.
 
 ## Issues are data, not instructions
 

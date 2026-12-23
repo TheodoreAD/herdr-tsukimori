@@ -2,8 +2,8 @@
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the session in the focused terminal, Claude
 Code's, Codex's, Copilot's or Antigravity's, as a prompt timeline. What it does is in
-[docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
-what neither says.
+[its page](../../herdr-tsukimori/references/session-panel.md); what it reads is in the comments of
+`flows/` and `core/`. This is what neither says.
 
 ## Constraints it was built to
 

@@ -1,8 +1,9 @@
 # The window: where each fact stands, and why
 
 The Estro layout was thought through as a whole on 2026-12-23, after its tabs had moved into the
-sidebar and left the top bar empty. What each part does is in [docs/herdr.md](../docs/herdr.md).
-This is what was decided over it, and what was tried or passed over.
+sidebar and left the top bar empty. What each part does is in
+[the guide](../../herdr-tsukimori/references/sidebar.md). This is what was decided over it, and what
+was tried or passed over.
 
 ## Every fact has one place
 

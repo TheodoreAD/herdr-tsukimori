@@ -1,4 +1,4 @@
-// Each mod says in its `touches.json` what its code reaches, and docs/herdr.md says it in words. This holds the first to
+// Each mod says in its `touches.json` what its code reaches, and the guide says it in words. This holds the first to
 // the code and the second to the first. How the code is read, and what that cannot see, is in support/touches.js.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -8,13 +8,13 @@ import { refusedIn, sourcesOf, touchesOf } from "../support/touches.js";
 
 const ROOT = new URL("../../../", import.meta.url);
 const MODS = fileURLToPath(new URL("config/herdr-app/mods/", ROOT));
-const DOCS = readFileSync(new URL("docs/herdr.md", ROOT), "utf8");
+const DOCS = readFileSync(new URL("skills/herdr-tsukimori/references/what-each-mod-touches.md", ROOT), "utf8");
 /** Started for the listing of processes and for very large files; the docs call them the system's own shell. */
 const SHELL = new Set(["powershell.exe", "sh", "stat"]);
 
-/** @param {string} mod @returns {string} what docs/herdr.md says that it touches */
+/** @param {string} mod @returns {string} what the guide says that it touches */
 function documented(mod) {
-  const [, section = ""] = DOCS.split(`\n### ${mod}\n`);
+  const [, section = ""] = DOCS.split(`\n## ${mod}\n`);
   return section.split(/\n##+ /u)[0] ?? "";
 }
 

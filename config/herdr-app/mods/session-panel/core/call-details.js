@@ -2,11 +2,10 @@
 // size a window can hold, and for an edit the changed lines. The output is what the terminal showed,
 // so colour codes are gone and a line redrawn in place is only what was written last.
 
-import { getOr, isRecord } from "../shared/json.js";
+import { getOr, isRecord, parseRecord } from "../shared/json.js";
 import { lengthOf, splitTextLines, stripEnd, stripSpace } from "../shared/text.js";
 import { DIFF_LINES, unifiedDiff } from "./line-diff.js";
 import { asList, asRecord, jsonDumps, or, pyStr, truthy } from "./python.js";
-import { parseRecord } from "./records.js";
 import { reportIn } from "./subagents.js";
 import { commandLayout, kindOf } from "./tool-calls.js";
 

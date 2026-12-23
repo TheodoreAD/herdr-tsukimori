@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { agentPatch, unifiedRows } from "../../../config/herdr-app/mods/session-panel/core/patch.js";
-import { workspaceFields } from "../../../config/herdr-app/mods/session-panel/core/readers/copilot.js";
+import { workspaceFields } from "../../../config/herdr-app/mods/session-panel/shared/copilot-sessions.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { answer, createFakeHost, HOME } from "./support/fake-host.js";
 

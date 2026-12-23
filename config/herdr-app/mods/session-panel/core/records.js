@@ -156,21 +156,6 @@ export function turnStart(record) {
 }
 
 /**
- * One transcript line as a record, or null for a line that is not one.
- * @param {string} line
- * @returns {Json | null}
- */
-export function parseRecord(line) {
-  try {
-    const record = JSON.parse(line);
-    return isRecord(record) ? record : null;
-  } catch (error) {
-    if (error instanceof SyntaxError) return null;
-    throw error;
-  }
-}
-
-/**
  * Remembers a record that names the session. `/rename` writes custom-title and wins.
  * @param {Record<string, string>} titles changed in place
  * @param {Json} record

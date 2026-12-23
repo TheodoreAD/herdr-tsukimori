@@ -150,31 +150,3 @@ export function readCopilot(record) {
   const whose = text(record.agentId);
   return eventsOf(record).map((event) => ({ ...event, at, ...(whose === undefined ? {} : { agent: whose }) }));
 }
-
-/**
- * The fields of its `workspace.yaml` that are one line of text each, which all of those wanted here are.
- * @param {string | null} yaml
- * @returns {Record<string, string>}
- */
-export function workspaceFields(yaml) {
-  /** @type {Record<string, string>} */
-  const fields = {};
-  for (const line of (yaml ?? "").split(/\r?\n/u)) {
-    const [, name, value] = /^(\w+):\s*(.*?)\s*$/u.exec(line) ?? [];
-    if (name === undefined || value === undefined) continue;
-    if (/^'.*'$/u.test(value)) fields[name] = value.slice(1, -1).replaceAll("''", "'");
-    else if (/^".*"$/u.test(value)) fields[name] = fromJson(value);
-    else fields[name] = value;
-  }
-  return fields;
-}
-
-/** @param {string} quoted @returns {string} */
-function fromJson(quoted) {
-  try {
-    return pyStr(JSON.parse(quoted));
-  } catch (error) {
-    if (error instanceof SyntaxError) return quoted.slice(1, -1);
-    throw error;
-  }
-}

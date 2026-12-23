@@ -41,3 +41,18 @@ export function sameJson(a, b) {
 export function getOr(object, key, fallback) {
   return Object.hasOwn(object, key) ? object[key] : fallback;
 }
+
+/**
+ * One line of a file of JSON lines, or null for one that holds no object.
+ * @param {string} line
+ * @returns {Record<string, unknown> | null}
+ */
+export function parseRecord(line) {
+  try {
+    const record = JSON.parse(line);
+    return isRecord(record) ? record : null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}

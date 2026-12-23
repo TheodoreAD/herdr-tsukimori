@@ -62,30 +62,3 @@ export function keepState(store, id, state) {
   store.states.set(id, state);
   for (const old of [...store.states.keys()].slice(0, -KEPT_SESSIONS)) store.states.delete(old);
 }
-
-/**
- * The answer made by `make`, kept for `ttlMs`, and shared by those who ask while it is being made. A call that
- * throws keeps nothing.
- * @template T
- * @param {Store} store
- * @param {number} now epoch milliseconds
- * @param {string} key
- * @param {number} ttlMs
- * @param {() => Promise<T>} make
- * @returns {Promise<T>}
- */
-export async function remembered(store, now, key, ttlMs, make) {
-  const kept = store.memo.get(key);
-  if (kept !== undefined && now - kept.at < ttlMs) return /** @type {Promise<T>} */ (kept.value);
-  // Kept before it is done, so that a second caller waits for it. One that never settles (a script the engine
-  // ended) is replaced when its time is over.
-  const value = make();
-  const mine = { at: now, value };
-  store.memo.set(key, mine);
-  try {
-    return await value;
-  } catch (error) {
-    if (store.memo.get(key) === mine) store.memo.delete(key);
-    throw error;
-  }
-}

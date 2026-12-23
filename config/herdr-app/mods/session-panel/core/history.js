@@ -1,9 +1,9 @@
 // The sessions Claude Code kept for a folder, each described from the two ends of its transcript
 // without reading the middle: a title if one was written, the first prompt, the last.
 
-import { getOr } from "../shared/json.js";
+import { getOr, parseRecord } from "../shared/json.js";
 import { pyStr } from "./python.js";
-import { bestTitle, firstLine, noteTitle, PROMPT_CHARS, parseRecord, promptText } from "./records.js";
+import { bestTitle, firstLine, noteTitle, PROMPT_CHARS, promptText } from "./records.js";
 
 /** Bytes read from each end of a transcript to describe it. */
 export const SAMPLE_BYTES = 64 * 1024;

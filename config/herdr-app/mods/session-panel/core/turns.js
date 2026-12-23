@@ -2,7 +2,7 @@
 // state is plain JSON, the same shape the Python helper cached, so that what one run learned is kept
 // for the next and only what was appended is read again.
 
-import { getOr, isRecord } from "../shared/json.js";
+import { getOr, isRecord, parseRecord } from "../shared/json.js";
 import { stripSpace } from "../shared/text.js";
 import { asList, asRecord, numeric, or, pyStr, truthy } from "./python.js";
 import {
@@ -12,7 +12,6 @@ import {
   noteTitle,
   PROMPT_CHARS,
   PROMPT_EXCERPT_CHARS,
-  parseRecord,
   turnStart,
 } from "./records.js";
 import { kindOf, newCall } from "./tool-calls.js";

@@ -2,10 +2,10 @@
 // Claude Code keeps one beside the session's, under `<session id>/subagents/`, with a `.meta.json`
 // that names the tool call which started it.
 
-import { getOr, isRecord } from "../shared/json.js";
+import { getOr, isRecord, parseRecord } from "../shared/json.js";
 import { stripSpace } from "../shared/text.js";
 import { asList, asRecord, or, pyStr, truthy } from "./python.js";
-import { epochSeconds, parseRecord } from "./records.js";
+import { epochSeconds } from "./records.js";
 import { newCall } from "./tool-calls.js";
 import { atLine, markResults } from "./turns.js";
 import { countUsage, noTokens } from "./usage.js";

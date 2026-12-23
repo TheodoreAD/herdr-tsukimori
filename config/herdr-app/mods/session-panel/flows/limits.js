@@ -12,11 +12,11 @@ import {
   NO_LIMITS,
   programLimits,
 } from "../core/limits.js";
+import { newestCodexFiles } from "../shared/codex-sessions.js";
 import { DataError, HostError } from "../shared/errors.js";
-import { newestCodexFiles } from "./codex-files.js";
+import { lastLines } from "../shared/last-lines.js";
+import { remembered } from "../shared/remembered.js";
 import { newestSaved } from "./facts.js";
-import { lastLines } from "./last-lines.js";
-import { remembered } from "./store.js";
 
 /** @import { Limits, ProgramLimits } from "../core/limits.js" */
 /** @import { Host } from "./host-type.js" */

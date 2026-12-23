@@ -5,10 +5,11 @@
 // A tool call is told as the tool of Claude Code's it is like, with that tool's arguments, because the timeline
 // already knows how to label, colour and lay those out.
 
+import { parseRecord } from "../shared/json.js";
 import { callEntry, endEntry, shownDiff } from "./call-details.js";
 import { rowCounts } from "./patch.js";
 import { pyStr } from "./python.js";
-import { firstLine, PROMPT_CHARS, parseRecord } from "./records.js";
+import { firstLine, PROMPT_CHARS } from "./records.js";
 import { newAgent } from "./subagents.js";
 import { newCall } from "./tool-calls.js";
 import { addReply, atLine, newTurn } from "./turns.js";

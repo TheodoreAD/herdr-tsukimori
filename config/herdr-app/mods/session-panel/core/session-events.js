@@ -8,7 +8,7 @@
 import { callEntry, endEntry, shownDiff } from "./call-details.js";
 import { rowCounts } from "./patch.js";
 import { pyStr } from "./python.js";
-import { parseRecord } from "./records.js";
+import { firstLine, PROMPT_CHARS, parseRecord } from "./records.js";
 import { newAgent } from "./subagents.js";
 import { newCall } from "./tool-calls.js";
 import { addReply, atLine, newTurn } from "./turns.js";
@@ -50,6 +50,9 @@ import { addTokens } from "./usage.js";
  * for what a line can only say together with the ones before it.
  * @typedef {(record: Json, carry: Json) => SessionEvent[]} EventReader
  */
+
+/** Among a state's titles, what a session is called when nothing gave it a name. */
+export const FIRST_PROMPT = "first-prompt";
 
 /**
  * An edit of several files is a call for each, `<id>`, `<id>#2`, `<id>#3`, and one result ends them all.
@@ -132,6 +135,7 @@ export function foldEvent(state, event, at) {
   if (event.kind === "folder") state.cwd = event.path;
   if (event.kind === "title") state.titles["ai-title"] = event.text;
   if (event.kind === "prompt") {
+    state.titles[FIRST_PROMPT] ??= firstLine(event.text, PROMPT_CHARS);
     state.turns.push(newTurn(event.text, event.at, event.id));
     return;
   }

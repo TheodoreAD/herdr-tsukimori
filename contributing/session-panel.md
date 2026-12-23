@@ -1,7 +1,7 @@
 # The Herdr session panel: why it is shaped this way
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the session in the focused terminal, Claude
-Code's, Codex's or Copilot's, as a prompt timeline. What it does is in
+Code's, Codex's, Copilot's or Antigravity's, as a prompt timeline. What it does is in
 [docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
 what neither says.
 
@@ -25,8 +25,8 @@ what neither says.
 
 ## One panel for several programs
 
-Since 2026-12-23 the panel also shows Codex's and Copilot's sessions, and is built so that the next
-program is a file or two:
+Since 2026-12-23 the panel also shows Codex's, Copilot's and Antigravity's sessions, and is built so
+that the next program is a file or two:
 
 - **`flows/programs.js` is the list.** A program says how its session is found under a terminal's
   shell, where its file is, how a line of it is read, and what else is known of it. Everything after

@@ -328,7 +328,7 @@ wheels = [
 
 [[package]]
 name = "herdr-tsukimori"
-version = "0.3.0rc1"
+version = "0.3.0"
 source = { editable = "." }
 default-groups = ["dev", "docs"]
 

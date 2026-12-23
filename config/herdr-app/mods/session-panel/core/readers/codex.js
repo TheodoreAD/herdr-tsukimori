@@ -10,7 +10,7 @@ import { unifiedRows } from "../patch.js";
 import { asList, asRecord, numeric, pyStr } from "../python.js";
 import { epochSeconds } from "../records.js";
 import { partId } from "../session-events.js";
-import { openaiPrice } from "./openai-prices.js";
+import { apiPrice } from "./api-prices.js";
 
 /** @import { Row } from "../patch.js" */
 /** @import { SessionEvent } from "../session-events.js" */
@@ -239,7 +239,7 @@ function used(record, at, carry) {
     key: pyStr(record.response_id),
     model,
     effort: text(carry.effort),
-    tokens: { ...counts, usd: openaiPrice(model, counts) },
+    tokens: { ...counts, usd: apiPrice(model, counts) },
     context,
     ...(typeof carry.window === "number" ? { window: carry.window } : {}),
   };

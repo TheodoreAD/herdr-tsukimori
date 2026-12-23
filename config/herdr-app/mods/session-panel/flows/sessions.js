@@ -2,6 +2,7 @@
 // terminal's shell pid, or by its id, or by its file's path.
 
 import { present, stampOf } from "../core/present.js";
+import { FIRST_PROMPT } from "../core/session-events.js";
 import { TranscriptGone } from "../shared/append-reader.js";
 import { programOf } from "./programs.js";
 import { loadSession } from "./transcripts.js";
@@ -55,11 +56,12 @@ export async function sessionFlow(host, store, request) {
     if (error instanceof TranscriptGone) return { error: "transcript not found" };
     throw error;
   }
+  state.cwd ??= found.folder ?? null; // where the file does not say it
   const session = program.reader.id(transcript);
   const stamp = stampOf(state, session, limit);
   // Outside the stamp: git, the clock and the limits move while the transcript stands still.
   const facts = await program.facts(host, store, state, session);
   const body = request.known === stamp ? { unchanged: true } : present(state, limit, host.home);
-  if ("title" in body) body.title ??= found.title ?? null;
+  if ("title" in body) body.title ??= found.title ?? state.titles[FIRST_PROMPT] ?? null;
   return { session, status: found.status ?? null, stamp, facts, ...body };
 }

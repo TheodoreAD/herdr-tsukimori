@@ -5,6 +5,7 @@
 import { readCalls } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
 import { isRecord } from "../shared/json.js";
+import { antigravity } from "./antigravity.js";
 import { sessionForPid, transcriptOf } from "./claude-sessions.js";
 import { codex } from "./codex.js";
 import { copilot } from "./copilot.js";
@@ -59,7 +60,7 @@ const claude = {
 };
 
 /** @type {Record<string, Program>} by Herdr's own name of the program */
-const PROGRAMS = { claude, codex, copilot };
+const PROGRAMS = { claude, codex, copilot, antigravity };
 
 /**
  * @param {string} [key]

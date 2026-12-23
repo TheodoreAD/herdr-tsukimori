@@ -2,7 +2,7 @@
 // with invented words: a session of someone's does not go into this repository.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openaiPrice } from "../../../config/herdr-app/mods/session-panel/core/readers/openai-prices.js";
+import { apiPrice } from "../../../config/herdr-app/mods/session-panel/core/readers/api-prices.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { answer, createFakeHost, HOME } from "./support/fake-host.js";
 
@@ -281,7 +281,7 @@ test("a folder without a Codex session says so", async () => {
 test("a call over 272,000 tokens costs twice as much, and an unknown model nothing", () => {
   const tokens = { in: 100_000, write: 0, read: 0, out: 10_000 };
 
-  assert.equal(openaiPrice("gpt-6.2-sol", tokens).toFixed(4), "0.3000");
-  assert.equal(openaiPrice("gpt-6.2-sol", { ...tokens, in: 300_000 }).toFixed(4), "1.3500");
-  assert.equal(openaiPrice("gpt-9-moon", tokens), 0);
+  assert.equal(apiPrice("gpt-6.2-sol", tokens).toFixed(4), "0.3000");
+  assert.equal(apiPrice("gpt-6.2-sol", { ...tokens, in: 300_000 }).toFixed(4), "1.3500");
+  assert.equal(apiPrice("gpt-9-moon", tokens), 0);
 });

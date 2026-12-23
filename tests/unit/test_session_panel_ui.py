@@ -364,6 +364,19 @@ def test_a_long_script_inside_a_command_opens_whole_and_folds_again(panel):
     assert again == short
 
 
+_INDENTED = "@'\nif ready:\n    launch(now, then)\n'@ | python -"
+_INDENTS = [_prompt("write it", 1), _record("assistant", 2, _tool("PowerShell", "deep", command=_INDENTED))]
+
+
+@pytest.mark.parametrize("panel", [_INDENTS], indirect=True)
+def test_a_script_keeps_its_indentation(panel):
+    (shown,) = panel({"click": "call-row-deep"}, _SHOW)["outlines"]
+
+    # Herdr drops a plain space at the edge of a text, so the four before `launch` have to be no-break spaces.
+    assert "\u00a0" * 4 in shown
+    assert "\u00a0" * 5 not in shown
+
+
 _BRIEF = "\n".join(f"Point {n:02d}." for n in range(20))
 _DELEGATED = [_prompt("delegate", 1), _record("assistant", 2, _tool("Agent", "ag", description="Go", prompt=_BRIEF))]
 

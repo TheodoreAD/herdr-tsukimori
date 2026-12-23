@@ -101,6 +101,9 @@ function token(t, [role, text]) {
 /** @typedef {import("./types.js").Piece} Piece */
 /** @param {Piece} piece @returns {Piece} */
 const solid = ([role, text]) => [role, text.replaceAll(" ", "\u00a0")];
+// The same for a line of a script, whose other spaces stay plain so that a long line can wrap at them.
+/** @param {Piece} piece @returns {Piece} */
+const edged = ([role, text]) => [role, text.replace(/^ +| +$/g, (run) => "\u00a0".repeat(run.length))];
 /** @param {Piece[]} word */
 const isPattern = (word) => word.some(([role]) => role.startsWith("rx"));
 // A pattern wraps between its pieces, none of which gives way, so a long run of letters is
@@ -234,7 +237,7 @@ function code(t, spans) {
               .flex_wrap()
               .min_w(0)
               // Spaces are kept as they are written: indentation is part of a script.
-              .children(row.map(([role, text]) => token(t, [role, text.replaceAll(" ", " ")])))
+              .children(row.map((piece) => token(t, edged(piece))))
           : div().child(" "),
       ),
     );

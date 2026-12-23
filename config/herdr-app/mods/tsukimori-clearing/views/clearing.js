@@ -67,7 +67,7 @@ function helpers({ paint, look }, { session, x, y }) {
   const { address, more } = session;
   const middle = (session.helpers.length - 1) / 2;
   const drawn = session.helpers.flatMap((helper, i) => {
-    const shows = spirit(`${address}/${helper.id}`, "working", helper.runs);
+    const shows = spirit(helper.id, "working", helper.runs); // by its id alone, as the sidebar has it
     if (shows === null) return [];
     const at = x + (i - middle) * 15 - (more > 0 ? 5 : 0);
     return [

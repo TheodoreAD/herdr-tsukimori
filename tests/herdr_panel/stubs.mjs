@@ -56,7 +56,7 @@ export const fonts = () => s().fonts ?? [];
 export const settings = () => ({ zoom: 1, dark: true, font_family: "mono" });
 export const agents = () => [{ address: "t1", status: s().status, title: "agent", app: "claude" }];
 export const terminals = () => [{ address: "t1", pid: 1 }];
-export const focused = () => ({ terminal: "t1", cwd: s().cwd, agent: "t1" });
+export const focused = () => (host.away ? null : { terminal: "t1", cwd: s().cwd, agent: "t1" });
 export const window = () => ({ visible: true });
 export const spaces = () => [{ id: "s1", folder: s().cwd, machine: s().machine, active: true, tabs: [{ id: "tab1" }] }];
 export const panes = () => [{ tab: "tab1", cwd: s().cwd }];

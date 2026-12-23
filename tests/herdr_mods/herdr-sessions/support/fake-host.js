@@ -92,7 +92,6 @@ export function createFakeHost(overrides = {}) {
     readFrom: unscripted("readFrom"),
     readLines: unscripted("readLines"),
     processTable: unscripted("processTable"),
-    makeDir: unscripted("makeDir"),
     removeFiles: unscripted("removeFiles"),
     ...overrides,
   };

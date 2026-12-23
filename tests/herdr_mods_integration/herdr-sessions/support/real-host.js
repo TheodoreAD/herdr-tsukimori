@@ -2,10 +2,11 @@
 // files under a folder the test made, the real `hc` of herdr-core, and the real system shell for the
 // byte-range reads. Nothing is faked except what only the app's engine provides (`exec`, `hc`, the
 // compare-and-swap `writeTextFile`, `appDo`, `hcSend`): the mod's own `createOsAccess` and
-// `createFileActions` run as shipped.
+// `createOsActions` run as shipped.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { createFileActions } from "../../../../config/herdr-app/mods/herdr-sessions/flows/file-actions.js";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { createOsActions } from "../../../../config/herdr-app/mods/herdr-sessions/flows/os-actions.js";
 import { HostError } from "../../../../config/herdr-app/mods/herdr-sessions/shared/errors.js";
 import { createOsAccess } from "../../../../config/herdr-app/mods/herdr-sessions/shared/os-access.js";
 import { execute } from "../../support/process.js";
@@ -54,17 +55,14 @@ export function createRealHost(root, options = {}) {
       writeText: async (path, text, expected) => {
         const current = existsSync(path) ? readFileSync(path, "utf8") : null;
         if (current !== expected) throw new HostError(`stale write to ${path}`);
+        mkdirSync(dirname(path), { recursive: true }); // as Herdr's own does
         writeFileSync(path, text);
       },
       listDir: async (path) => (existsSync(path) ? readdirSync(path) : []),
       exists,
       ...createOsAccess(run, platform, hc),
+      ...createOsActions(run, platform),
       hcCall: unscripted("hcCall"),
-      ...createFileActions({
-        mkdir: async (path, mkdirOptions) => mkdirSync(path, mkdirOptions),
-        unlink: async (path) => unlinkSync(path),
-        exists,
-      }),
     },
   };
 }

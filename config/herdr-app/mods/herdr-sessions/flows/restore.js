@@ -28,6 +28,10 @@ import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, stateFolder
  */
 export const LAUNCH_GAP_MS = 2000;
 
+/** For somebody who has just installed the mod and tries the command. */
+const NOTHING_SAVED =
+  "Nothing to bring back: no sessions were saved before this computer last started. Those saved now are for the next time.";
+
 /**
  * @param {Host} host
  * @param {Pick<Settings, "stateDir">} settings
@@ -44,7 +48,7 @@ async function pickSnapshot(host, settings, path, bootMs) {
     async (candidate) => takenAt(await readSnapshot(host, `${folder}/${candidate}`)),
     bootMs,
   );
-  if (name === undefined) throw new DataError("no snapshot from before this boot; pass a file from `list`");
+  if (name === undefined) throw new DataError(NOTHING_SAVED);
   return { name, snap: await readSnapshot(host, `${folder}/${name}`) };
 }
 
@@ -210,7 +214,6 @@ export const LAST_RESTORE = "last-restore.txt";
 export async function noteRestore(host, settings, lines) {
   const folder = stateFolder(host, settings);
   const path = `${folder}/${LAST_RESTORE}`;
-  if (!(await host.exists(folder))) await host.makeDir(folder);
   const now = host.now();
   const text = [formatIso(now, host.utcOffsetMinutes(now)), ...lines, ""].join("\n");
   await host.writeText(path, text, await host.readText(path));

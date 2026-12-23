@@ -323,6 +323,23 @@ def test_a_subagent_opened_from_elsewhere_is_scrolled_to_and_marked_for_a_moment
 
 
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_an_opened_row_still_has_its_details_after_a_look_at_another_tab(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    before, after = panel({"click": "call-row-ag"}, _SHOW, {"away": True}, _SHOW)["outlines"]
+
+    assert "There are **two** callers." in before
+    assert after == before
+
+
+def test_an_opened_file_still_has_its_changes_after_a_look_at_another_tab(panel):
+    before, after = panel({"click": "file-row"}, _SHOW, {"away": True}, _SHOW)["outlines"]
+
+    assert "Reading" not in before
+    assert after == before
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
 def test_a_subagent_opened_by_its_own_row_moves_nothing(panel, tmp_path):
     _with_subagent(tmp_path)
 
@@ -362,6 +379,19 @@ def test_a_long_script_inside_a_command_opens_whole_and_folds_again(panel):
     assert all(f"v{n:02d}" in whole for n in range(20))
     assert "⌃ fewer" in whole
     assert again == short
+
+
+_INDENTED = "@'\nif ready:\n    launch(now, then)\n'@ | python -"
+_INDENTS = [_prompt("write it", 1), _record("assistant", 2, _tool("PowerShell", "deep", command=_INDENTED))]
+
+
+@pytest.mark.parametrize("panel", [_INDENTS], indirect=True)
+def test_a_script_keeps_its_indentation(panel):
+    (shown,) = panel({"click": "call-row-deep"}, _SHOW)["outlines"]
+
+    # Herdr drops a plain space at the edge of a text, so the four before `launch` have to be no-break spaces.
+    assert "\u00a0" * 4 in shown
+    assert "\u00a0" * 5 not in shown
 
 
 _BRIEF = "\n".join(f"Point {n:02d}." for n in range(20))

@@ -12,6 +12,7 @@ shadow the package, so invoke would load the file and none of them could be impo
 from invoke import Collection
 from repo_tasks import ns
 
-from . import herdr
+from . import herdr, showcase
 
 ns.add_collection(Collection.from_module(herdr), name="herdr")
+ns.add_collection(Collection.from_module(showcase), name="showcase")

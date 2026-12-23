@@ -1,38 +1,59 @@
 # herdr-tsukimori
 
-Mods and a layout for the [Herdr](https://herdr.dev) terminal app: a session panel that shows what
-an agent has done in the focused terminal, a sidebar and toolbar, a forest of small creatures that
-show agent states, and a moonlit clearing where they all meet.
+Herdr mods that show what each coding agent did, what it cost and who needs you.
 
-> **Status.** The history of this repository up to its first release is replayed from the repository
-> these mods were written in, as pull requests, so dates and sizes of the early ones are
-> reconstructed. Development happens on the `develop` branch; `main` only ever holds a release.
+[![The Estro layout: agents by project on the left, a session in the middle, its timeline on the right](website/assets/pictures/hero.webp)](https://theodoread.github.io/herdr-tsukimori/)
+
+[Herdr](https://herdr.dev) is a desktop app that keeps terminals and coding agents running. These
+seven mods work with Claude Code, Codex, Copilot and Antigravity:
+
+- **Who needs you** — a sidebar that puts the agents that wait first, also when the question is only
+  the last line of a reply.
+- **What it did** — a timeline of each session: prompts, commands, edits, subagents, time and cost.
+- **What is left** — a status bar with the context and the limits of every account.
+- **Back after a reboot** — every space, tab and agent session, each where it was.
+
+**[See it on the site](https://theodoread.github.io/herdr-tsukimori/).** The pictures there and here
+show invented projects.
 
 ## Install
 
 You need Herdr desktop, started once, with `git` and [uv](https://docs.astral.sh/uv/). This puts the
-session panel into Herdr:
+Session panel into Herdr:
 
 ```shell
-git clone --branch v0.2.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
+git clone --branch v0.3.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
 cd herdr-tsukimori
 uv run inv herdr.reload-mod --mod session-panel
 ```
 
-Then run **Session timeline** from Herdr's command palette. The other mods are `plans-panel` (the
-open plans of the repo you are in, for the `plan-conveyor` skill), `herdr-sessions` (spaces and
-agent sessions back after a reboot), `tsukimori-sidebar`, `tsukimori-toolbar`, `tsukimori-forest`
-and `tsukimori-clearing`; all but `plans-panel` need a place in a layout.
-[docs/herdr.md](docs/herdr.md) says what each one runs, reads, writes and sends, how to place it,
-how to install without uv, and how to remove it. Read that part before you install: a mod is code
-that runs as you.
+Then run **Session timeline** from Herdr's command palette. A mod is code that runs as you, so read
+[what each one touches](skills/herdr-tsukimori/references/what-each-mod-touches.md) first.
+`herdr-sessions` sends your latest prompts to the model that names a tab, unless you turn it off.
+
+Or let your agent do it: `npx skills add TheodoreAD/herdr-tsukimori --skill herdr-tsukimori`, then
+ask it to install the mods you want.
+
+## The guide
+
+- [Install, place and remove a mod](skills/herdr-tsukimori/references/install.md)
+- [What each mod runs, reads, writes and sends](skills/herdr-tsukimori/references/what-each-mod-touches.md)
+- [The Session panel](skills/herdr-tsukimori/references/session-panel.md) and
+  [the status bar](skills/herdr-tsukimori/references/status-bar.md)
+- [The sidebar](skills/herdr-tsukimori/references/sidebar.md) and
+  [the toolbar](skills/herdr-tsukimori/references/toolbar.md)
+- [Everything back after a reboot](skills/herdr-tsukimori/references/restore.md)
+- [The Plans panel](skills/herdr-tsukimori/references/plans-panel.md)
+- [The creatures, the forest and the clearing](skills/herdr-tsukimori/references/creatures.md)
+- [Themes](skills/herdr-tsukimori/references/themes.md)
+- [Troubleshooting](skills/herdr-tsukimori/references/troubleshooting.md)
+
+Tried on Windows 11. On Linux and macOS the mods have not been tried with Herdr running.
 
 ## Contributing
 
-Ask for what you want in a GitHub issue. Requests are read, planned and implemented by agents under
-the owner's own planning, and the maintainer does not review code. Pull requests from outside are
-not reviewed as code; they are closed, or used as a specification for the change they describe. Read
-[SECURITY.md](SECURITY.md) before reporting anything that touches what a mod can run or read.
+Ask in an issue; [CONTRIBUTING.md](CONTRIBUTING.md) says how requests are handled and how the mods
+are built.
 
 ## Licence
 

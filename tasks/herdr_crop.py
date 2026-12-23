@@ -21,8 +21,9 @@ REGIONS = {
 def main(source: str, target: str, region: str, width: int) -> None:
     image = Image.open(source)
     left, top, right, bottom = [float(n) for n in region.split(",")] if "," in region else REGIONS[region]
-    box = (left * image.width, top * image.height, right * image.width, bottom * image.height)
-    cut = image.crop(tuple(int(edge) for edge in box))
+    width_, height = image.size
+    box = (int(left * width_), int(top * height), int(right * width_), int(bottom * height))
+    cut = image.crop(box)
     if cut.width > width:
         cut = cut.resize((width, round(cut.height * width / cut.width)), Image.Resampling.LANCZOS)
     cut.save(target)

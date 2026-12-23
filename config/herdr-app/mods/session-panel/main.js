@@ -253,7 +253,7 @@ export default class SessionPanel extends View {
           this.problem = result.message ?? "The session could not be read.";
         }
         this.remember(address);
-        this.read(this.stale(), cx);
+        this.read([...this.stale(), ...this.unread()], cx);
         const who = agent && none ? `${none[1]} session` : "agent";
         this.message = none ? `No ${who} runs in this terminal.` : (result.message ?? this.message);
       }
@@ -414,6 +414,18 @@ export default class SessionPanel extends View {
       .flatMap((turn) => turn.calls)
       .flatMap((call) => [call, ...(call.agent?.calls ?? [])])
       .filter((call) => call.done && this.details.get(call.id)?.data?.done === false);
+  }
+
+  // Calls whose rows are open and of which nothing is here: what was read is let go when another terminal is looked
+  // at, and the rows stay open.
+  unread() {
+    return (this.data?.turns ?? []).flatMap((turn) => {
+      const files = turn.files.filter((file) => this.open.get(`${turn.id}:file:${file.path}`));
+      const shown = new Set(files.flatMap((file) => file.calls));
+      return turn.calls
+        .flatMap((call) => [call, ...(call.agent?.calls ?? [])])
+        .filter((call) => !this.details.has(call.id) && (this.open.get(call.id) || shown.has(call.id)));
+    });
   }
 
   /**

@@ -14,6 +14,10 @@ import { stateFolder } from "./snapshots.js";
 /** A model call that has not answered in this long is given up on. */
 export const MODEL_TIMEOUT_MS = 90_000;
 
+/** The model is started in the state folder, which may not be there yet; writing a file makes it. */
+const FOLDER_NOTE =
+  "herdr-sessions, a mod for Herdr, keeps its saved spaces and sessions here. See https://github.com/TheodoreAD/herdr-tsukimori.\n";
+
 /**
  * @param {Host} host
  * @param {Settings} settings
@@ -24,7 +28,7 @@ export const MODEL_TIMEOUT_MS = 90_000;
  */
 export async function askModel(host, settings, current, session) {
   const folder = stateFolder(host, settings);
-  if (!(await host.exists(folder))) await host.makeDir(folder);
+  if (!(await host.exists(folder))) await host.writeText(`${folder}/README.txt`, FOLDER_NOTE, null);
   const { command, args } = modelCommand(settings, question(current, session));
   const done = await host.run(command, args, { cwd: folder, timeout: MODEL_TIMEOUT_MS });
   if (done.code !== 0) {

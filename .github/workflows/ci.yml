@@ -1,5 +1,7 @@
 name: CI
 
+# What it runs is `[ci]` in repo-tasks.toml, and how is repo-tasks' shared workflow, the same for every repository of the
+# family.
 on:
   push:
     branches: [main, develop]
@@ -15,22 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  shared:
+    uses: TheodoreAD/repo-tasks/.github/workflows/check-reusable.yml@ci-v1
+
+  # The one check that `main` and `develop` require, under the name they know it by. `always`, because a skipped check
+  # counts as passed.
   check:
+    needs: shared
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          # The version rules read every tag and the history behind the branch.
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@v10.0.1
-      - run: uv sync --locked
-      - run: uv run inv javascript.install
-      - run: uv run inv quality.check
-      # Each rule of the version scheme is a failed check here rather than advice: a development line that does
-      # not follow the last release, a release that is not above it, a version the tag and the file disagree on.
-      - run: uv run inv semver.verify --branch "$BRANCH"
+      - run: test "$RESULT" = success
         env:
-          # A pull request is checked out as a detached merge commit, so the branch is named, not found.
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RESULT: ${{ needs.shared.result }}

@@ -83,7 +83,6 @@ function worldHost(world, fs, calls) {
     writeText: fs.writeText,
     listDir: fs.listDir,
     exists: fs.exists,
-    makeDir: async () => {},
   };
 }
 
@@ -153,7 +152,6 @@ export const flowFunctions = {
       writeText: fs.writeText,
       listDir: fs.listDir,
       exists: async () => true,
-      makeDir: async () => {},
       removeFiles: fs.removeFiles,
     });
     const target = await writeSnapshot(host, SNAPSHOTS, s.snap, { keep: s.keep });

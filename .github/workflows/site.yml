@@ -1,0 +1,24 @@
+name: Site
+
+# The site describes the last release, so it goes out from `main`. How it is built and published is repo-tasks' shared
+# workflow; the pages are the folders that repo-tasks.toml names.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancelled half-way: a deployment that is cut off leaves the last site up and says nothing.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    uses: TheodoreAD/repo-tasks/.github/workflows/site-reusable.yml@ci-v1
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

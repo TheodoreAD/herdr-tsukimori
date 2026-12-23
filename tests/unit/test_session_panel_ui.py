@@ -305,6 +305,33 @@ def test_a_subagent_clicked_in_the_sidebar_opens_also_in_a_turn_that_is_not_show
     assert "There are **two** callers." in shown
 
 
+@pytest.mark.parametrize(
+    "step", [_wanted("t1", "ag"), {"command": "subagent"}], ids=["from-the-sidebar", "the-palette-command"]
+)
+@pytest.mark.parametrize("panel", [[*_AGENTS, _prompt("later", 10)]], indirect=True, ids=["2-turns"])
+def test_a_subagent_opened_from_elsewhere_is_scrolled_to_and_marked_for_a_moment(panel, tmp_path, step):
+    _with_subagent(tmp_path)
+
+    screen = panel(step, _SHOW, {"timers": True}, _SHOW)
+    marked, later = (view["call-row-ag"] for view in screen["views"])
+
+    # When it is opened and when its details are there, which make the turn tall enough to scroll up. Twice each: a
+    # turn taller than the panel shows its end after the first request, and its start after the second.
+    assert screen["scrolled"] == [1, 1, 1, 1]
+    assert "bg" in marked
+    assert "bg" not in later
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_a_subagent_opened_by_its_own_row_moves_nothing(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    screen = panel({"click": "call-row-ag"}, _SHOW)
+
+    assert screen["scrolled"] == []
+    assert "bg" not in screen["views"][0]["call-row-ag"]
+
+
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
 def test_a_turns_subagents_come_before_its_commands(panel):
     (shown,) = panel(_SHOW)["outlines"]

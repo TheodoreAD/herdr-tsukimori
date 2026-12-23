@@ -667,8 +667,9 @@ first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
   session by a tree line in every view while they run. A row has the spirit of the model the
   subagent runs on, what it was asked to do, how long it has run and the logo; the model's name is
   in the tooltip. They have no pin, because a subagent is no session. A click shows the session and
-  opens the subagent in the Session panel's timeline: what it was asked, its calls and its report.
-  Every one that runs has its row. They need the herdr-sessions mod, which looks every 5 seconds.
+  opens the subagent in the Session panel's timeline, on the right: what it was asked, its calls and
+  its report. The timeline scrolls to it and marks its row for three seconds. Every one that runs
+  has its row. They need the herdr-sessions mod, which looks every 5 seconds.
 - **A session that asked you something needs you, however it asked**: in a dialog, on your list, or
   in the last words of its reply. Once it is at rest it shows the blocked creature, and in
   **Waiting** it is among those that need you, so in Claude Code **done** and **idle** mean that

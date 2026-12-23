@@ -87,6 +87,7 @@ export function timelineView(panel, t) {
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
+    .track_scroll(panel.scroll)
     .pb(12)
     .children(d.turns.map((turn, i) => turnBlock(panel, t, turn, i, status)));
   if (d.prompts > d.turns.length) {
@@ -489,8 +490,9 @@ function ribbon(panel, t, turn) {
  * @param {Element} spec.main
  * @param {Element[]} [spec.trailing]
  * @param {(cx: Cx) => void} [spec.onClick]
+ * @param {boolean} [spec.marked] Whether to point it out.
  */
-function row(key, t, { open = null, name, color, main, trailing = [], onClick }) {
+function row(key, t, { open = null, name, color, main, trailing = [], onClick, marked = false }) {
   return (
     h_flex()
       .id(key)
@@ -501,6 +503,7 @@ function row(key, t, { open = null, name, color, main, trailing = [], onClick })
       .items_start()
       .min_w(0)
       .rounded(5)
+      .when(marked, (el) => el.bg(t.selected))
       .when(!!onClick, (el) =>
         el
           .cursor_pointer()
@@ -950,6 +953,7 @@ function callNode(panel, t, call) {
         color: failed ? t.ansi1 : kindColor(t, call.kind),
         main,
         trailing,
+        marked: panel.marked === call.id,
         onClick: (cx) => panel.openCalls(call.id, open, [call], cx),
       }),
     );

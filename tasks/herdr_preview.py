@@ -37,6 +37,7 @@ class Screen(TypedDict):
     clipboard: str | None
     overlays: list[dict[str, object]]
     ran: list[str]
+    scrolled: list[int]  # the turn each request to scroll was for
     shared: dict[str, str]
     views: list[dict[str, dict[str, list[object]]]]  # per outline, each element's styles by id
 

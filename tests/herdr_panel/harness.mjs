@@ -118,5 +118,6 @@ result.unknown = [...unknown].sort();
 result.clipboard = host.clipboard;
 result.overlays = host.overlays;
 result.ran = host.ran;
+result.scrolled = host.scrolled;
 result.shared = Object.fromEntries(host.shared);
 process.stdout.write(JSON.stringify(result));

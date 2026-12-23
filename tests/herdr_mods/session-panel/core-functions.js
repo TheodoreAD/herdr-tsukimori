@@ -38,11 +38,11 @@ import {
   excerpt,
   firstLine,
   noteTitle,
-  parseRecord,
   promptText,
   queuedPrompt,
   turnStart,
 } from "../../../config/herdr-app/mods/session-panel/core/records.js";
+import { parseRecord } from "../../../config/herdr-app/mods/session-panel/shared/json.js";
 import {
   callLabel,
   commandLabel,

@@ -1,4 +1,4 @@
-// Herdr sessions: saves every space, tab and split, and the Claude Code session in each pane,
+// Herdr sessions: saves every space, tab and split, and the agent's session in each pane,
 // every 2 minutes, and rebuilds them after a reboot: it offers that by itself once per boot, and
 // Restore sessions in the command palette does it any time.
 // After each save, the tabs whose sessions have moved on to other work are renamed; that is on

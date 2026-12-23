@@ -2,10 +2,10 @@
 // same shape, so the bar draws one like another, and one more program is one more entry in PROGRAMS and a
 // function here. Only the named fields are looked at: some of these files hold an account's name too.
 
-import { isRecord } from "../shared/json.js";
+import { isRecord, parseRecord } from "../shared/json.js";
 import { limitsOf } from "./facts.js";
 import { asList, asRecord, pyRound } from "./python.js";
-import { epochSeconds, parseRecord } from "./records.js";
+import { epochSeconds } from "./records.js";
 
 /** @import { Json } from "./types.js" */
 

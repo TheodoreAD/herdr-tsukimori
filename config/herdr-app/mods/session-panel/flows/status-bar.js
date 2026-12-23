@@ -7,12 +7,12 @@ import { parseSnapshot } from "../core/facts.js";
 import { pyStr } from "../core/python.js";
 import { lastStanding, savedStanding } from "../core/status-bar.js";
 import { emptyState, newTurn } from "../core/turns.js";
+import { lastLines } from "../shared/last-lines.js";
+import { remembered } from "../shared/remembered.js";
 import { sessionForPid } from "./claude-sessions.js";
 import { runtimesAt, savedFolder, vcsAt } from "./facts.js";
-import { lastLines } from "./last-lines.js";
 import { limitsFlow } from "./limits.js";
 import { programOf } from "./programs.js";
-import { remembered } from "./store.js";
 
 /** @import { ProgramLimits } from "../core/limits.js" */
 /** @import { Standing } from "../core/status-bar.js" */

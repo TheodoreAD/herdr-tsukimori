@@ -3,12 +3,14 @@
 
 import { offeredThisBoot } from "../core/restore-plan.js";
 import { pendingWork } from "../core/resume.js";
-import { savedSessionIds } from "../core/snapshot.js";
+import { savedOthers, savedSessionIds } from "../core/snapshot.js";
 import { runningClaudeSessions, sessionsWithTranscript } from "../shared/claude-files.js";
 import { readLayoutAndTerminals } from "./herdr-core.js";
+import { createOtherAgents } from "./other-agents.js";
 import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, stateFolder, takenAt } from "./snapshots.js";
 
 /** @import { Host } from "./host-type.js" */
+/** @import { OtherAgents } from "./other-agents.js" */
 /** @import { Settings } from "../core/settings.js" */
 
 /** The boot the mod last offered a restore for. */
@@ -18,9 +20,10 @@ const OFFERED_FILE = "offered-boot";
  * @param {Host} host
  * @param {Pick<Settings, "stateDir">} settings
  * @param {{ once: boolean }} options
+ * @param {OtherAgents} [agents]
  * @returns {Promise<number>} how many things restore would do; 0 after the first offer of a boot when `once`
  */
-export async function pendingRestore(host, settings, { once }) {
+export async function pendingRestore(host, settings, { once }, agents = createOtherAgents(host)) {
   const table = await host.processTable();
   const marker = `${stateFolder(host, settings)}/${OFFERED_FILE}`;
   const markerText = await host.readText(marker);
@@ -35,15 +38,20 @@ export async function pendingRestore(host, settings, { once }) {
   const snap = await readSnapshot(host, `${folder}/${name}`);
   const { doc, terminals } = await readLayoutAndTerminals(host);
   const { sessions } = await runningClaudeSessions(host, table);
-  const transcripts = await sessionsWithTranscript(host, savedSessionIds(snap));
+  const others = await agents.read(terminals, table.parents);
+  const there = new Set([
+    ...(await sessionsWithTranscript(host, savedSessionIds(snap))),
+    ...(await agents.existing(savedOthers(snap))),
+  ]);
   const n = pendingWork(
     /** @type {Parameters<typeof pendingWork>[0]} */ (/** @type {unknown} */ (snap)),
     doc,
     terminals,
     sessions,
     table.parents,
-    (session) => transcripts.has(session),
+    (session) => there.has(session),
     { platform: host.platform, shell: null },
+    new Set([...others.sessions.values()].map((one) => one.session)),
   );
   if (once && n > 0) {
     if (!(await host.exists(stateFolder(host, settings)))) await host.makeDir(stateFolder(host, settings));

@@ -39,6 +39,7 @@ import { summary } from "./snapshot.js";
  * @property {{ value?: { spaces?: unknown } | null }} doc herdr-core's layout document now
  * @property {readonly LiveTerminal[]} terminals
  * @property {readonly { pid: number | string, sessionId: string }[]} claude the running sessions
+ * @property {ReadonlySet<string>} [others] the ids of the running sessions of other programs
  * @property {ReadonlyMap<number, number>} parents
  * @property {(session: string) => boolean} hasTranscript
  * @property {MachineEnv} env
@@ -57,16 +58,16 @@ function labelOf(space) {
  * @returns {{ header: string, steps: Step[] }}
  */
 export function planRestore(input) {
-  const { snap, doc, terminals, claude, parents, hasTranscript, env } = input;
+  const { snap, doc, terminals, claude, others, parents, hasTranscript, env } = input;
   const existing = spaceIds(doc);
-  const running = new Set(claude.map((s) => s.sessionId));
+  const running = new Set([...claude.map((s) => s.sessionId), ...(others ?? [])]);
   const header = `${input.dryRun ? "would restore" : "restoring"} ${input.sourceName}: ${summary(snap)}`;
   /** @type {Step[]} */
   const steps = [];
   for (const space of snap.spaces) {
     const label = labelOf(space);
     if (existing.has(String(space.id))) {
-      const resumes = resumesInPlace(space, terminals, claude, parents, hasTranscript, env);
+      const resumes = resumesInPlace(space, terminals, claude, parents, hasTranscript, env, others);
       if (resumes.length === 0) {
         steps.push({ lines: [`- ${label}: still open, nothing to resume`] });
         continue;

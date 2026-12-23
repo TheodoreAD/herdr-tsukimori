@@ -1,11 +1,13 @@
 // A snapshot is a copy of Herdr's layout kept outside Herdr: every space, tab and split, and the
-// Claude Code session running in each pane. This builds one from herdr-core's replies, decides
+// agent's session running in each pane. This builds one from herdr-core's replies, decides
 // whether it is worth writing, and says in a line what it holds.
 
 import { getOr, isRecord, sameJson } from "../shared/json.js";
 import { descendsFrom } from "../shared/process-tree.js";
+import { OTHER_PROGRAMS, otherSessionOf } from "./other-programs.js";
 
 /** @import { ClaudeSession } from "../shared/process-tree.js" */
+/** @import { OtherSession } from "./other-programs.js" */
 
 export const KEEP_SNAPSHOTS = 500;
 
@@ -17,7 +19,8 @@ export const KEEP_SNAPSHOTS = 500;
  * @property {string[] | null} [argv]
  * @property {string | null} [cwd]
  * @property {string | null} [title]
- * @property {{ cwd?: string | null } | null} [foreground]
+ * @property {number | null} [created_ms]
+ * @property {{ cwd?: string | null, argv?: string[] | null } | null} [foreground]
  * @property {{ app?: string | null, state?: string | null } | null} [status]
  * @property {number | null} [status_ms]
  * @property {number | string | null} [turn]
@@ -75,9 +78,10 @@ export function paneEntries(node) {
  * @param {readonly ClaudeSession[]} claude
  * @param {ReadonlyMap<number, number>} parents the process table
  * @param {string} taken when, as `formatIso` writes it
+ * @param {ReadonlyMap<string, OtherSession>} [others] the sessions of other programs, by the terminal's address
  * @returns {Snapshot}
  */
-export function buildSnapshot(doc, terminals, claude, parents, taken) {
+export function buildSnapshot(doc, terminals, claude, parents, taken, others = new Map()) {
   const live = new Map(terminals.filter((t) => t.state === "live").map((t) => [t.address, t]));
 
   /**
@@ -99,7 +103,9 @@ export function buildSnapshot(doc, terminals, claude, parents, taken) {
     };
     const mine = claude.filter((s) => t.pid && descendsFrom(Number(s.pid), Number(t.pid), parents));
     const latest = mine.reduce((best, s) => ((s.updatedAt ?? 0) > (best.updatedAt ?? 0) ? s : best), mine[0]);
+    const other = others.get(t.address);
     if (latest) pane.claude = { session: latest.sessionId, cwd: latest.cwd ?? null, name: latest.name ?? null };
+    else if (other) pane.agent = { ...other };
     return pane;
   };
 
@@ -186,12 +192,18 @@ export function snapshotText(snap) {
 
 /**
  * @param {{ spaces: readonly { tabs?: readonly { panes?: readonly Record<string, unknown>[] }[] }[] }} snap
- * @returns {string} for example `2 spaces, 3 tabs, 1 Claude sessions`
+ * @returns {string} for example `2 spaces, 3 tabs, 1 Claude sessions, 1 Codex`
  */
 export function summary(snap) {
   const tabs = snap.spaces.flatMap((space) => space.tabs ?? []);
   const sessions = tabs.flatMap((tab) => tab.panes ?? []).filter((pane) => pane.claude);
-  return `${snap.spaces.length} spaces, ${tabs.length} tabs, ${sessions.length} Claude sessions`;
+  const counts = [`${snap.spaces.length} spaces`, `${tabs.length} tabs`, `${sessions.length} Claude sessions`];
+  const others = savedOthers(snap);
+  for (const [program, { name }] of Object.entries(OTHER_PROGRAMS)) {
+    const count = others.filter((one) => one.program === program).length;
+    if (count > 0) counts.push(`${count} ${name}`);
+  }
+  return counts.join(", ");
 }
 
 /**
@@ -204,4 +216,17 @@ export function savedSessionIds(snap) {
     .flatMap((space) => space.tabs ?? [])
     .flatMap((tab) => tab.panes ?? [])
     .flatMap((pane) => (isRecord(pane.claude) && typeof pane.claude.session === "string" ? [pane.claude.session] : []));
+}
+
+/**
+ * Every session of another program a snapshot holds a pane for.
+ * @param {{ spaces: readonly { tabs?: readonly { panes?: readonly Record<string, unknown>[] }[] }[] }} snap
+ * @returns {OtherSession[]}
+ */
+export function savedOthers(snap) {
+  return snap.spaces
+    .flatMap((space) => space.tabs ?? [])
+    .flatMap((tab) => tab.panes ?? [])
+    .map((pane) => otherSessionOf(pane.agent))
+    .filter((session) => session !== undefined);
 }

@@ -17,7 +17,7 @@ import { pyStr, truthy } from "../core/python.js";
 import { claudeFolders } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
 import { git } from "../shared/git.js";
-import { remembered } from "./store.js";
+import { remembered } from "../shared/remembered.js";
 
 /** @import { Json, SessionState } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */

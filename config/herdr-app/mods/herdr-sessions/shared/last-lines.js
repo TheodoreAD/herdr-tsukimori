@@ -1,14 +1,16 @@
+// Copy of shared/last-lines.js: edit the source, then run `inv herdr.sync-shared`
+
 // The end of a file, for what a program writes down again and again and only the newest of matters.
 
-import { completeLines } from "../shared/hc-file.js";
+import { completeLines } from "./hc-file.js";
 
-/** @import { Host } from "./host-type.js" */
+/** @import { OsHost } from "./os-types.js" */
 
 const TAIL_BYTES = 512 * 1024; // of a file too large to be read by lines
 
 /**
  * The last lines of a file, without reading the rest of it into the mod.
- * @param {Host} host
+ * @param {Pick<OsHost, "readLines" | "readFrom" | "statFile">} host
  * @param {string} path
  * @param {number} count
  * @returns {Promise<string[]>} none when it cannot be read

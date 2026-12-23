@@ -140,7 +140,7 @@ function header(panel, t, d) {
           .min_w(0)
           .truncate()
           .font_semibold()
-          .child(d.title ?? "Claude Code session"),
+          .child(d.title ?? "Session without a name"),
       )
       // The timeline stays where it is while the session is read again; only this mark says so.
       .when(panel.problem !== null, (el) =>

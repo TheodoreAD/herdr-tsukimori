@@ -6,7 +6,7 @@ import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
 import { answer, codeFont, errorText, icon, iconButton, KIND_ICON, kindColor, panel } from "./ui.js";
 
-/** @typedef {{ session: string, call: string, title?: string, overlay: string }} CallProps */
+/** @typedef {{ program?: string, session: string, call: string, title?: string, overlay: string }} CallProps */
 
 /**
  * What the window draws from: filled in once the service has answered.
@@ -40,7 +40,9 @@ export function openCallWindow(given, cx) {
     /** @type {import("./types.js").Answer<{ calls?: import("./types.js").CallDetail[] }>} */
     let result;
     try {
-      result = answer(await panel().call({ id: given.session, call: [given.call], full: true }));
+      result = answer(
+        await panel().call({ program: given.program, id: given.session, call: [given.call], full: true }),
+      );
     } catch (e) {
       result = { message: errorText(e) };
     }

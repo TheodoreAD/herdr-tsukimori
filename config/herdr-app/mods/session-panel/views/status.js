@@ -53,7 +53,7 @@ function spent(row, t, f) {
   if (f.usd > 0) {
     const tip = f.usd_estimated
       ? "Cost: the session at the API's list prices, worked out from the transcript"
-      : "Cost: the session's, as Claude Code reckons it";
+      : "Cost: the session's, as the program itself reckons it";
     box.child(group("st-cost", tip).child(price(t, f.usd)));
   }
   row.child(box);

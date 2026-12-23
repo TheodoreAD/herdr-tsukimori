@@ -98,7 +98,7 @@ export class StatusBar {
       try {
         result = await panel().status({
           pid: terminal?.pid,
-          claude: agent?.program?.key === "claude",
+          program: agent?.program?.key,
           folder,
           running,
           askAntigravity,

@@ -159,7 +159,7 @@ test("the bar reads the session's saved input and git, and never the transcript"
   const fake = machine();
   const service = createPanelService(fake.host);
 
-  const status = await service.status({ pid: 7, claude: true, folder: "/elsewhere" });
+  const status = await service.status({ pid: 7, program: "claude", folder: "/elsewhere" });
 
   assert.deepEqual("standing" in status && status.standing, {
     model: "opus-5-6",
@@ -184,7 +184,7 @@ test("without Claude Code in the terminal no session is looked for, and git answ
     return { parents: new Map(), attached: new Map(), bootMs: 0 };
   };
 
-  const status = await createPanelService(fake.host).status({ pid: 7, claude: false, folder: "/plain" });
+  const status = await createPanelService(fake.host).status({ pid: 7, folder: "/plain" });
 
   assert.equal("standing" in status && status.standing.branch, "on-/plain");
   assert.equal(listed, 0);
@@ -197,8 +197,8 @@ test("the bar reads the project's toolchains once for some minutes, however ofte
   });
   const service = createPanelService(fake.host);
 
-  const first = await service.status({ claude: false, folder: "/work" });
-  const second = await service.status({ claude: false, folder: "/work/" });
+  const first = await service.status({ folder: "/work" });
+  const second = await service.status({ folder: "/work/" });
 
   for (const status of [first, second]) {
     assert.ok("standing" in status);
@@ -218,9 +218,9 @@ test("two who ask at once share one look at the processes and one run of git per
   };
 
   await Promise.all([
-    service.status({ pid: 7, claude: true, folder: null }),
-    service.status({ pid: 7, claude: true, folder: null }),
-    service.status({ claude: false, folder: "/work/" }),
+    service.status({ pid: 7, program: "claude", folder: null }),
+    service.status({ pid: 7, program: "claude", folder: null }),
+    service.status({ folder: "/work/" }),
   ]);
 
   assert.equal(listed, 1);

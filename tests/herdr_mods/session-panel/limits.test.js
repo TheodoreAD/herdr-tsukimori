@@ -162,7 +162,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
  * @param {{ running?: string[], askAntigravity?: boolean }} [request]
  */
 async function shown(service, request = {}) {
-  const status = await service.status({ claude: false, folder: null, ...request });
+  const status = await service.status({ folder: null, ...request });
   assert.ok("limits" in status, JSON.stringify(status));
   return status.limits.map((program) => [program.key, ...program.windows.map((window) => window.used)]);
 }

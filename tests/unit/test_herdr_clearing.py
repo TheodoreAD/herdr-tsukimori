@@ -89,7 +89,7 @@ def test_a_patch_of_flowers_only_grows():
         assert filled[0] < filled[-1] / 3, f"kind {kind}: {filled}"
 
 
-def test_the_layout_has_the_button_and_the_hidden_scene_beside_the_terminals():
+def test_the_layout_has_the_hidden_scene_and_a_gate_that_takes_no_room():
     text = (herdr._REPO_ROOT / "config/herdr-app/layouts/estro.json").read_text(encoding="utf-8")
     layout = cast(dict[str, object], json.loads(text))
     rows: dict[str, list[dict[str, object]]] = {}
@@ -108,3 +108,5 @@ def test_the_layout_has_the_button_and_the_hidden_scene_beside_the_terminals():
     assert body["clearing"]["hidden"] is True
     assert body["clearing"]["content"] == {"mod": "tsukimori-clearing"}
     assert gate["content"] == {"mod": "tsukimori-clearing", "props": {"gate": True}}
+    assert gate["size"] == {"px": 0}
+    assert rows["tabs-row"][-1]["id"] == "tabs"  # it draws the window's buttons, which belong in the corner

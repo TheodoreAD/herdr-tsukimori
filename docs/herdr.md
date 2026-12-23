@@ -171,9 +171,9 @@ installing it, because Herdr loads a font only when it starts.
 
   For the sidebar, the forest, the toolbar and the clearing, `config/herdr-app/layouts/estro.json`
   in the clone has a working block of each to copy, with the toolbar's list of buttons. The clearing
-  has two: `clearing-gate`, its button, and `clearing`, the hidden scene beside `main`. Herdr's own
-  manual, `~/.config/herdr-app/AGENTS.md`, describes the layout file; `herdr-app status` shows any
-  error in it.
+  has two: `clearing-gate`, which hears its commands and takes no room, and `clearing`, the hidden
+  scene beside `main`. Herdr's own manual, `~/.config/herdr-app/AGENTS.md`, describes the layout
+  file; `herdr-app status` shows any error in it.
 
 ### Remove it again
 
@@ -557,7 +557,8 @@ The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori
 replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), the **Go to**
 field and the **Commands** button in the empty middle, the panel buttons (Files, Changes, PRs,
 Issues, Plans, Session), the **⋮**, and the window's own buttons where the layout has to draw them
-(minimise, maximise or restore, close; Windows and Linux with no title bar).
+(minimise, maximise or restore, close; Windows and Linux with no title bar). Those are as tall as
+the bar and end at the window's edge, so a pointer thrown into the corner closes.
 
 - **Go to a space, tab or agent** opens Herdr's picker (`mod.open picker`), as the search button of
   Herdr's own sidebar row does, and shows the keys bound to it (none when none are bound). It is 200
@@ -567,17 +568,19 @@ Issues, Plans, Session), the **⋮**, and the window's own buttons where the lay
 - **Commands**, beside the field, opens Herdr's command palette (`app.palette`), which finds
   commands only, and shows the keys bound to it. It is there while the field beside it has 300 px,
   enough to say all of what it finds.
-- **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
-  move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the
-  order is saved on release. A quicker press is a click. Drop it on the **⋮** to hide it.
+- **Panel buttons** show or hide their panel, and the one on show is selected: click it again to
+  close the panel. **Hold a button and move** (400 ms and 12 px by default) to drag it: a line shows
+  the gap it will land in, and the order is saved on release. A quicker press is a click. Drop it on
+  the **⋮** to hide it.
 - **The ⋮** lists what is hidden and what has no room on the bar. A click on a row does what the
   button does; the **pin** puts the button back, at the front of the bar. The arrow keys, Enter and
   Escape work in the menu. A button that has no room stays reachable from here, never lost.
 - **Every button by keyboard.** The mod answers a command per button,
   `tsukimori-toolbar.button:<id>` (`button:files`, `button:session`, ...), and
   `tsukimori-toolbar.overflow` (opens the ⋮), `tsukimori-toolbar.next-panel` and
-  `tsukimori-toolbar.previous-panel` (cycles the panels in the bar's order). The last three are in
-  the command palette. Bind keys to them in `keys.json`. Nothing here edits that file: once it is
+  `tsukimori-toolbar.previous-panel` (cycles the panels in the bar's order), and
+  `tsukimori-toolbar.toggle-panel` (hides the panel, or brings back the last one). The last four are
+  in the command palette. Bind keys to them in `keys.json`. Nothing here edits that file: once it is
   edited, Herdr treats the whole of it as yours and stops adding new default shortcuts.
 - **Which panel each space had open is remembered**, by space and by folder, so it comes back after
   a reboot, when Restore recreates a space under a new id. A space seen for the first time has its
@@ -613,8 +616,8 @@ button (about 7 px a character plus padding, a guess), the drag, the theme.
 The lists on the left of the Estro layout (`config/herdr-app/mods/tsukimori-sidebar/`), replacing
 Better Sidebar. A layout places one copy per block and its `view` prop says which part: `top` (the
 sidebar's first row), `lists` (the list, in the view chosen), `spaces` or `agents` alone, `footer`,
-`panel-toggle`, and `pane`, the line over each pane. A `spaces` block is in the user's own order, or
-latest activity first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
+and `pane`, the line over each pane. A `spaces` block is in the user's own order, or latest activity
+first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
 
 - **The top row** takes the place of Herdr's brand row: the button that folds the sidebar to a rail
   and back (the widths Herdr's own sidebar mods share), and the list's three views, each a button
@@ -695,9 +698,6 @@ latest activity first while **Recent** is chosen; an `agents` block is always as
   machine whose layout is still loading shows "Loading…", and one whose layout cannot be read shows
   "Unavailable" rather than offering a new space there, which would fail.
 - **Footer** has Settings, with a dot while an update is waiting for a restart, and Add machine.
-  **Panel toggle** hides and shows the right panel (`props.target`, `panel` by default), and so does
-  the command `tsukimori-sidebar.toggle-panel`, which the mod's `keys.json` binds to
-  Cmd/Ctrl+Shift+B as Better Sidebar's did.
 
 Settings are in the mod's `mod.json` under `settings` (schema: `mod.schema.json`; installing the mod
 again puts back the file from the clone, so make the change there):
@@ -775,10 +775,10 @@ the agent states below need its font.
 
 ## Tsukimori clearing
 
-Click the moon in the top bar or the one over the forest, or run **Moonlit clearing: open or close**
-from the palette. The scene takes the place of the sidebar and the terminals; the panel on the right
-stays, for the details. The terminals go on running behind it. **Back to work**, or the moon again,
-brings everything back as it was. A light theme shows the same place at dusk.
+Click the moon over the forest, or run **Moonlit clearing: open or close** from the palette. The
+scene takes the place of the sidebar and the terminals; the panel on the right stays, for the
+details. The terminals go on running behind it. **Back to work** brings everything back as it was. A
+light theme shows the same place at dusk.
 
 **The clearing** shows your agents as they are now:
 

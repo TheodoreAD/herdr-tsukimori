@@ -1,24 +1,6 @@
-// Finding things in the shown layout's tree: a node by its id, and whether a mod's view is placed in it.
+// Finding things in the shown layout's tree: a node's width by its id, and whether a mod's view is placed in it.
 
 import { isRecord } from "./json.js";
-
-/** @typedef {{ id: string, hidden: boolean }} PanelNode what the toggle reads of a layout node */
-
-/**
- * @param {unknown} node a layout node, or the whole tree
- * @param {string} id
- * @returns {PanelNode | undefined} the node with that id, depth first
- */
-export function findPanel(node, id) {
-  if (!isRecord(node)) return undefined;
-  if (node.id === id) return { id, hidden: node.hidden === true };
-  if (!Array.isArray(node.children)) return undefined;
-  for (const child of node.children) {
-    const found = findPanel(child, id);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
 
 /**
  * @param {unknown} root the layout tree

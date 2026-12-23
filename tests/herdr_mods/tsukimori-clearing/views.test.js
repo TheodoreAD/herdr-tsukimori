@@ -1,4 +1,4 @@
-// The scene and its button as the window has them: what is drawn, what a click does, and that nothing runs
+// The scene and its gate as the window has them: what is drawn, what a click does, and that nothing runs
 // while nobody can see it.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -34,19 +34,20 @@ async function open(t, facts = HOUSE) {
   return { ...world, ...fake, draw, ids, click, command };
 }
 
-test("the button swaps the sidebar and the terminals for the scene, and back", async (t) => {
-  const { click, showing } = await open(t, { ...HOUSE, props: { gate: true } });
-  click("clearing-gate");
+test("the gate draws nothing, and its command swaps the sidebar and the terminals for the scene, and back", async (t) => {
+  const { command, ids, showing } = await open(t, { ...HOUSE, props: { gate: true } });
+  assert.deepEqual(ids(), ["clearing-gate"]);
+  await command("toggle");
   assert.deepEqual(showing(), ["clearing"]);
-  click("clearing-gate");
+  await command("toggle");
   assert.deepEqual(showing(), ["sidebar", "main"]);
 });
 
 test("a sidebar that was closed before stays closed", async (t) => {
-  const { click, showing, world } = await open(t, { ...HOUSE, props: { gate: true } });
+  const { command, showing, world } = await open(t, { ...HOUSE, props: { gate: true } });
   world.blocks[0] = { id: "sidebar", hidden: true };
-  click("clearing-gate");
-  click("clearing-gate");
+  await command("toggle");
+  await command("toggle");
   assert.deepEqual(showing(), ["main"]);
 });
 

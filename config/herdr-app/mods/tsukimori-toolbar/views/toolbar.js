@@ -23,7 +23,7 @@ import { createCommandHandler } from "../flows/commands.js";
 import { createPanelMemory } from "../flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { toolbarModel } from "../flows/toolbar-model.js";
-import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT } from "./ui.js";
+import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT, windowButton } from "./ui.js";
 
 /** @import { Context, AsyncContext, Element } from "gpui-kit" */
 /** @import { Button } from "../core/buttons.js" */
@@ -238,7 +238,7 @@ export class ToolbarView {
       .min_w(0)
       .text_size(TEXT.button)
       .pl(model.inset)
-      .pr(10)
+      .pr(model.controls.length === 0 ? 10 : 0)
       .gap(GAP)
       .items_center()
       .bg(t.chrome)
@@ -275,15 +275,24 @@ export class ToolbarView {
       .when(model.search.kind === "field" && model.search.commands, (el) => el.child(this.commands(model, t)))
       .when(model.search.kind !== "none", (el) => el.child(div().flex_1().min_w(0)))
       .child(this.toolbar(model, t, drag))
-      .children(
-        model.controls.map((control) =>
-          squareButton({
-            id: `window-${control.id}`,
-            content: icon(control.icon, 16),
-            label: control.label,
-            theme: t,
-            onClick: () => runCommand(host, control.label, control.command),
-          }),
+      .when(model.controls.length > 0, (el) =>
+        el.child(
+          h_flex()
+            .id("corner")
+            .h_full()
+            .flex_none()
+            .children(
+              model.controls.map((control) =>
+                windowButton({
+                  id: `window-${control.id}`,
+                  content: icon(control.icon, 16),
+                  label: control.label,
+                  theme: t,
+                  closes: control.id === "close",
+                  onClick: () => runCommand(host, control.label, control.command),
+                }),
+              ),
+            ),
         ),
       );
     if (drag) root.child(this.preview(drag, t, zoom));

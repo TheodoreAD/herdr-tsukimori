@@ -153,5 +153,5 @@ def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
     assert "tsukimori-sidebar" in herdr.own_mod_names()
     assert not (herdr._REPO_ROOT / "config" / "herdr-app" / "additions").exists()
     layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
-    assert layout.count('"mod": "tsukimori-sidebar"') == 5
+    assert layout.count('"mod": "tsukimori-sidebar"') == 4
     assert "better-sidebar" not in layout

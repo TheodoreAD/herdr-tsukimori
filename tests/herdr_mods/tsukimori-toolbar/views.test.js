@@ -195,6 +195,7 @@ test("the window's own buttons are drawn when Herdr says to, and run their comma
     idsOf(tree).filter((id) => id.startsWith("window-")),
     ["window-minimize", "window-maximize", "window-close"],
   );
+  assert.equal(idsOf(tree).at(-1), "window-close", "nothing stands between the close button and the corner");
   assert.equal(byId(tree, "window-maximize")?.tooltip, "Maximize");
   fire(byId(tree, "window-maximize"), "on_click", {}, world.cx);
   fire(byId(tree, "window-close"), "on_click", {}, world.cx);
@@ -204,6 +205,13 @@ test("the window's own buttons are drawn when Herdr says to, and run their comma
   );
   fake.world.window = { platform: "windows", titlebar: "none", buttons: true, maximized: true, fullscreen: false };
   assert.equal(byId(render(), "window-maximize")?.tooltip, "Restore");
+});
+
+test("a command hides the panel and brings back the one that was open", async (t) => {
+  const { fake, world } = await toolbar(t);
+  fake.sendCommand("toggle-panel");
+  await world.settle();
+  assert.deepEqual(fake.calls, [{ name: "layout.toggle", args: { id: "panel" } }]);
 });
 
 test("a command arriving by key reaches every button, and the ⋮", async (t) => {

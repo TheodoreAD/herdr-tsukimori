@@ -17,6 +17,11 @@
       "title": "Toolbar: previous panel",
       "command": "tsukimori-toolbar.previous-panel",
       "words": "toolbar panel files changes pull requests issues plans session switch cycle back"
+    },
+    {
+      "title": "Toolbar: hide or show the panel",
+      "command": "tsukimori-toolbar.toggle-panel",
+      "words": "sidebar panel right hide show toggle"
     }
   ]
 }

@@ -4,6 +4,7 @@
 
 import { div, svg } from "gpui-kit";
 import { iconPath } from "../core/buttons.js";
+import { METRICS } from "../core/overflow.js";
 
 /** @import { Element } from "gpui-kit" */
 /** @import { Theme } from "../flows/host-type.js" */
@@ -16,6 +17,9 @@ export const BUTTON_HEIGHT = 26;
 export const ROW_HEIGHT = 32;
 /** The gap between neighbours on the bar. */
 export const GAP = 6;
+/** Windows' own colours for a close button under the pointer, in every theme. */
+const CLOSE_RED = "#c42b1c";
+const CLOSE_TEXT = "#ffffff";
 
 /**
  * @param {string} name a bundled icon's name, or an svg path under the app's folder
@@ -37,7 +41,7 @@ export function icon(name, size = 14) {
  */
 
 /**
- * A square control: the +, the ⋮, a window button, a pin. A press on it does not start a window drag.
+ * A square control: the +, the ⋮, a pin. A press on it does not start a window drag.
  * @param {SquareButton} input
  * @returns {Element}
  */
@@ -61,6 +65,20 @@ export function squareButton({ id, content, label, theme, onClick, size = BUTTON
       onClick(cx);
     })
     .child(content);
+}
+
+/**
+ * One of the window's own buttons: as tall as the bar, so that the close button reaches the very corner, where
+ * a pointer thrown there lands. Under the pointer the close button is red, as Windows has it.
+ * @param {Omit<SquareButton, "size"> & { closes: boolean }} input
+ * @returns {Element}
+ */
+export function windowButton({ closes, ...input }) {
+  return squareButton(input)
+    .w(METRICS.windowPx)
+    .h_full()
+    .rounded(0)
+    .when(closes, (el) => el.hover((s) => s.bg(CLOSE_RED).text_color(CLOSE_TEXT)));
 }
 
 /**

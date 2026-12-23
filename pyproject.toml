@@ -29,6 +29,9 @@ dev = [
   "hadolint-py!=2.15.1.2",
   "act-bin",
 ]
+docs = [
+  "zensical==0.1.7",
+]
 
 # 	asks is a package so that it is editable-installed into .venv: the tests import it, and so does invoke.
 [build-system]
@@ -38,7 +41,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["tasks"]
 
+[tool.uv]
+# Both, so that the gate can build the site after a plain `uv sync`.
+default-groups = ["dev", "docs"]
+
 [tool.uv.sources]
 # Pinned to a commit of repo-tasks, because the release tasks this repository needs are newer than its last
 # release (v0.15.0). Go back to a tag with the next one: `tag = "vX.Y.Z"` here, then `uv lock`.
-repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", rev = "1a968f6aeec68ba87d4eeb99223111140c138bcc" }
+repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", rev = "0558f68e769a6eb09cdb04f6ffddef18effec4fb" }

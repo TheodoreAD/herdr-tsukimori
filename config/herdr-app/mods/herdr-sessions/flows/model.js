@@ -16,7 +16,7 @@ export const MODEL_TIMEOUT_MS = 90_000;
 
 /** The model is started in the state folder, which may not be there yet; writing a file makes it. */
 const FOLDER_NOTE =
-  "herdr-sessions, a mod for Herdr, keeps its saved spaces and sessions here. See herdr-tsukimori's docs/herdr.md.\n";
+  "herdr-sessions, a mod for Herdr, keeps its saved spaces and sessions here. See https://github.com/TheodoreAD/herdr-tsukimori.\n";
 
 /**
  * @param {Host} host

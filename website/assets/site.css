@@ -1,0 +1,110 @@
+/* Neutral on purpose: the colour of the page is Herdr's graphite, and the pictures bring the rest. */
+
+:root {
+  --md-text-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --md-code-font: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --md-accent-fg-color: #2f6fd0;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #131619;
+  --md-accent-fg-color: #8fb4f0;
+  --md-typeset-a-color: #8fb4f0;
+}
+
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: #2458a8;
+}
+
+.hero {
+  max-width: 44rem;
+  margin: 2rem auto 2.5rem;
+  text-align: center;
+}
+
+.md-typeset .hero h1 {
+  margin-bottom: 1rem;
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--md-default-fg-color);
+  text-wrap: balance;
+}
+
+.hero > p {
+  font-size: 0.95rem;
+  text-wrap: pretty;
+}
+
+.md-typeset .actions a {
+  display: inline-block;
+  margin: 0.25rem 0.2rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.4rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color);
+  text-decoration: none;
+}
+
+.md-typeset .actions a:first-child {
+  border-color: var(--md-default-fg-color);
+  color: var(--md-default-bg-color);
+  background: var(--md-default-fg-color);
+}
+
+.md-typeset .actions a:hover,
+.md-typeset .actions a:focus-visible {
+  border-color: var(--md-accent-fg-color);
+  outline: 2px solid var(--md-accent-fg-color);
+}
+
+.md-typeset img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.5rem;
+}
+
+.row,
+.pair {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  margin: 3rem 0;
+}
+
+.pair {
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.row > *,
+.pair > * {
+  min-width: 0;
+}
+
+.md-typeset .row h2 {
+  margin-top: 0;
+}
+
+@media (min-width: 48rem) {
+  .row {
+    grid-template-columns: 2fr 3fr;
+  }
+
+  .row.flip {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .row.flip > :first-child {
+    order: 2;
+  }
+
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}

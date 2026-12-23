@@ -5,7 +5,7 @@ session panel, and the type files taken from the installed app.
 Nothing here installs software on a machine. Putting the layout and the mods into an app home is
 `reload_mod` while working and, on a machine, `power-user-linux-setup`'s `inv herdr.install-mods`, which
 takes the mods from a tagged release of this repository and the upstream mods it also installs from
-reviewed commits. `docs/herdr.md` is the page for a person.
+reviewed commits. `skills/herdr-tsukimori/references/` are the pages for a person.
 """
 
 import json

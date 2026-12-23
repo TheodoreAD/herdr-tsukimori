@@ -4,7 +4,7 @@
 // no read from an offset, no process table and no way to feed a program its standard input. Each
 // builder returns `{ command, args }` for the host's `exec`; each parser reads what it printed. They
 // are pure, so the lines are tested as strings; the Windows ones were measured through a real mod
-// (contributing/mod-api-probe-results.md) and the Linux ones in WSL.
+// (skills/herdr-tsukimori-dev/references/mod-api-probe-results.md) and the Linux ones in WSL.
 //
 // Windows uses the PowerShell 5.1 that every Windows 11 has (`powershell.exe`), not `pwsh` (a user's
 // install, and slower to start) and not Git's `usr/bin` tools (only there when Git's folder is on

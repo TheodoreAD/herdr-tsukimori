@@ -11,6 +11,7 @@ import { isRecord } from "../shared/json.js";
  * @property {string} name
  * @property {string | null} model as Claude Code names it, or an alias; null when it runs on its session's
  * @property {string | null} effort null when nothing says
+ * @property {string | null} call the id of the tool call that started it
  */
 
 export const META = ".meta.json";
@@ -44,6 +45,7 @@ export function subagentOf(id, text) {
       name: typeof name === "string" ? name : "subagent",
       model: typeof said.model === "string" && said.model !== "inherit" ? said.model : null,
       effort: typeof said.effort === "string" ? said.effort : null,
+      call: typeof said.toolUseId === "string" ? said.toolUseId : null,
     },
   };
 }

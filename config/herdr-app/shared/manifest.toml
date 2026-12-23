@@ -26,6 +26,9 @@ mods = ["herdr-sessions", "plans-panel", "session-panel"]
 [modules."json.js"]
 mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
+[modules."open-call.js"]
+mods = ["session-panel", "tsukimori-sidebar", "tsukimori-toolbar"]
+
 [modules."os-access.js"]
 mods = ["herdr-sessions", "session-panel"]
 

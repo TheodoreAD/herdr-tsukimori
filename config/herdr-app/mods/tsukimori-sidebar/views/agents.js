@@ -22,7 +22,7 @@ import { CARD_WIDTH, cardHeight } from "../core/questions.js";
 import { subAgents } from "../core/terminals.js";
 import { AGENT_MODELS_KEY, MOD_ICONS_KEY, PANE_HEADS_KEY, SUBAGENTS_KEY } from "../flows/keys.js";
 import { MOD_NAME } from "../flows/settings-file.js";
-import { showSession } from "../flows/show.js";
+import { showCall, showSession } from "../flows/show.js";
 import { shownStatus } from "../shared/waiting.js";
 import { insideCount, questionPill, questionRow } from "./questions.js";
 import { badge, icon, iconButton, nested, programPicture, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
@@ -329,8 +329,8 @@ export class AgentsPanel {
 
   /**
    * The subagents a session runs now, drawn as sessions are but hung from theirs by a tree line: the spirit
-   * of what each runs on, its task, how long it has run, and the logo. They have no pin, and a click shows the
-   * session they work for, because none of them is a session.
+   * of what each runs on, its task, how long it has run, and the logo. They have no pin, because none of them is a
+   * session, and a click shows the session they work for and opens them in its timeline.
    * @param {AgentFacts} agent
    * @param {Theme} t
    * @param {boolean} followed whether other rows hang from the same session after these
@@ -340,7 +340,7 @@ export class AgentsPanel {
     const models = this.host.shared(AGENT_MODELS_KEY);
     const rows = subagentRows(this.host.shared(SUBAGENTS_KEY), agent.address, models);
     const { icon: file, tint } = agent.program;
-    const line = (/** @type {string} */ id) =>
+    const line = (/** @type {string} */ id, /** @type {string | null} */ call) =>
       h_flex()
         .id(id)
         .h(ROW_HEIGHT)
@@ -353,11 +353,11 @@ export class AgentsPanel {
         .text_color(t.muted)
         .hover((s) => s.bg(t.hover))
         .on_click((_event, cx) => {
-          this.show(agent);
+          showCall(this.host, { space: agent.space, tab: agent.tab, pane: agent.pane }, agent.address, call);
           cx.notify();
         });
-    const lines = rows.map(({ id, name, model, at, runs }) =>
-      line(`subagent-${id}`)
+    const lines = rows.map(({ id, name, model, at, runs, call }) =>
+      line(`subagent-${id}`, call)
         .tooltip([name, model, "a subagent of the session above"].filter(Boolean).join(" · "))
         .child(this.puff.mark(id, "working", t, runs))
         .child(div().flex_1().min_w(0).truncate().child(name))

@@ -21,7 +21,7 @@ function machine() {
     "/home/test/.claude/projects/site/one.jsonl": "",
     [`${FOLDER}/a.meta.json`]: meta("Later one"),
     [`${FOLDER}/a.jsonl`]: began("12"),
-    [`${FOLDER}/b.meta.json`]: meta("Earlier one", { effort: "high" }),
+    [`${FOLDER}/b.meta.json`]: meta("Earlier one", { effort: "high", toolUseId: "toolu_b" }),
     [`${FOLDER}/b.jsonl`]: began("11"),
     [`${FOLDER}/c.meta.json`]: meta("Ended", { finished: true }),
     [`${FOLDER}/c.jsonl`]: began("11"),
@@ -47,8 +47,8 @@ test("the running ones are listed by when they began, without the ended and the 
   const { subagents } = machine();
   assert.deepEqual(await subagents.read(SESSIONS), {
     t1: [
-      { id: "b", name: "Earlier one", model: "sonnet", effort: "high", at: Date.UTC(2026, 11, 22, 11) },
-      { id: "a", name: "Later one", model: "sonnet", effort: null, at: Date.UTC(2026, 11, 22, 12) },
+      { id: "b", name: "Earlier one", model: "sonnet", effort: "high", call: "toolu_b", at: Date.UTC(2026, 11, 22, 11) },
+      { id: "a", name: "Later one", model: "sonnet", effort: null, call: null, at: Date.UTC(2026, 11, 22, 12) },
     ],
   });
 });
@@ -97,8 +97,8 @@ test("a session without a transcript runs none", async () => {
 });
 
 test("what is missing or damaged in the records", () => {
-  assert.deepEqual(subagentOf("a", '{"agentType": "Explore", "model": "inherit"}').subagent, { id: "a", name: "Explore", model: null, effort: null });
-  assert.deepEqual(subagentOf("a", '{"agent').subagent, { id: "a", name: "subagent", model: null, effort: null });
+  assert.deepEqual(subagentOf("a", '{"agentType": "Explore", "model": "inherit"}').subagent, { id: "a", name: "Explore", model: null, effort: null, call: null });
+  assert.deepEqual(subagentOf("a", '{"agent').subagent, { id: "a", name: "subagent", model: null, effort: null, call: null });
   assert.equal(beganAt('{"timestamp": "yesterday"}\n'), undefined);
   assert.equal(beganAt(""), undefined);
   assert.equal(beganAt(`${queued("08")}${queued("09")}{"type":"us`), Date.UTC(2026, 11, 22, 9), "no prompt in what was read: the last time in it");

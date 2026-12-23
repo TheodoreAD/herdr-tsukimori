@@ -1025,6 +1025,33 @@ test("a running subagent hangs under its session with a spirit of its own, and a
   assert.ok(JSON.stringify(fake.ran).includes("t1-pane"));
 });
 
+test("a click on a subagent opens it in the session panel, where the layout has one", async (t) => {
+  const PANEL = { id: "panel", type: "column", hidden: true, children: [{ id: "body", type: "stack", children: [{ id: "session", content: { mod: "session-panel" } }] }] };
+  const BAR = { id: "bar", content: { mod: "session-panel", props: { view: "status" } } };
+  const clicked = async (/** @type {unknown[]} */ children, /** @type {string | null} */ call) => {
+    const { fake, world, render } = await sidebar(t, {
+      seed: (f) => {
+        f.world.agents = [agent("t1")];
+        f.world.layout = { id: "root", type: "row", children };
+        f.world.shared.set("tsukimori.subagents", { t1: [{ id: "a1", name: "Read", model: "sonnet", effort: null, at: 1, call }] });
+      },
+    });
+    fire(byId(render(), "subagent-a1"), "on_click", {}, world.cx);
+    return { ran: fake.ran, note: fake.world.shared.get("tsukimori.open-call"), now: fake.world.now };
+  };
+  const { ran, note, now } = await clicked([BAR, PANEL], "toolu_1");
+  assert.deepEqual(note, { address: "t1", call: "toolu_1", panel: "session", at: now });
+  assert.deepEqual(ran.slice(-3).map(({ name, args }) => [name, args]), [
+    ["pane.focus", { pane: "t1-pane" }],
+    ["layout.select", { stack: "body", child: "session" }],
+    ["layout.show", { id: "panel" }],
+  ]);
+  for (const [children, call] of /** @type {[unknown[], string | null][]} */ ([[[BAR], "toolu_1"], [[PANEL], null]])) {
+    const other = await clicked(children, call);
+    assert.deepEqual([other.note, other.ran.at(-1)?.name], [undefined, "pane.focus"], "the session alone");
+  }
+});
+
 // ---- the questions of a session
 
 /** @param {string} id @param {Record<string, unknown>} [over] */

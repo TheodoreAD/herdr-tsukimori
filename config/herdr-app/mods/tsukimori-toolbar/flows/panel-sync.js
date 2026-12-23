@@ -5,12 +5,15 @@
 import { ToolbarError } from "../core/errors.js";
 import { childIds, findNode } from "../core/layout-tree.js";
 import { newMemory, parsePanels, stepMemory } from "../core/panel-memory.js";
+import { OPEN_CALL_KEY, openCallOf } from "../shared/open-call.js";
 
 /** @import { MemoryTarget } from "../core/panel-memory.js" */
 /** @import { Host } from "./host-type.js" */
 
 /** The key under which the choices are kept on this machine, for this mod. */
 export const PANELS_KEY = "panels";
+/** How long after a click that shows a session and its panel the switch to its space is taken to be that click's. */
+const ASKED_MS = 3_000;
 
 /**
  * @param {Host} host
@@ -39,6 +42,7 @@ export function createPanelMemory(host, target) {
           hidden: container.hidden === true,
           active: stack.active,
           children: childIds(stack),
+          asked: openCallOf(host.shared(OPEN_CALL_KEY), host.now(), ASKED_MS)?.panel,
         },
         host.now(),
       );

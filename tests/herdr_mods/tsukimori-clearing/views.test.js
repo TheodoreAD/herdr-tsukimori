@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { agent, createFakeHost, space } from "./support/fake-host.js";
-import { byId, createClearingCx, fire, idsOf, loadMod, textOf } from "./support/view-world.js";
+import { byId, called, createClearingCx, fire, idsOf, loadMod, textOf } from "./support/view-world.js";
 
 const MODE = "tsukimori-clearing.mode";
 const HOUSE = {
@@ -75,6 +75,14 @@ test("each session is drawn with its name, the one that needs you with a lantern
   assert.match(byId(draw(), "touch-t2")?.tooltip ?? "", /needs you\nIn atlas, started by agent t1/u);
 });
 
+test("a subagent is the same creature here as in the sidebar, which knows it by its id alone", async (t) => {
+  const { draw, world } = await open(t);
+  const one = { id: "agent-moth", name: "Read", model: "claude-sonnet-5-6", effort: null };
+  world.shared.set("tsukimori.subagents", { t1: [one], t2: [one] });
+  const frames = (/** @type {string} */ address) => called(byId(draw(), `helper-${address}-agent-moth-picture`), "frames");
+  assert.equal(frames("t1").length, 2);
+  assert.deepEqual(frames("t1"), frames("t2"));
+});
 test("a click selects the session and keeps the scene, a double click goes to its terminal", async (t) => {
   const { click, command, showing, world } = await open(t);
   await command("clearing");

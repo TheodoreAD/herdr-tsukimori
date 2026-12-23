@@ -30,7 +30,6 @@ dev = [
   "act-bin",
 ]
 docs = [
-  "pillow>=13.0.0",
   "zensical==0.1.7",
 ]
 
@@ -43,7 +42,7 @@ build-backend = "hatchling.build"
 packages = ["tasks"]
 
 [tool.uv]
-# Both, so that the gate can check the demo's pictures and build the site after a plain `uv sync`.
+# Both, so that the gate can build the site after a plain `uv sync`.
 default-groups = ["dev", "docs"]
 
 [tool.uv.sources]

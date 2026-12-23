@@ -78,6 +78,17 @@ def shot(path: Path) -> None:
     _ = app("shot", str(path))
 
 
+def record(folder: Path, seconds: float) -> list[tuple[str, float]]:
+    """Pictures one after the other for so long, each with the time it was taken at."""
+    began = time.monotonic()
+    taken: list[tuple[str, float]] = []
+    while (now := time.monotonic() - began) < seconds:
+        path = folder / f"{len(taken):03}.png"
+        shot(path)
+        taken.append((str(path), now))
+    return taken
+
+
 def errors() -> list[str]:
     return cast(dict[str, list[str]], json.loads(app("status").stdout))["errors"]
 

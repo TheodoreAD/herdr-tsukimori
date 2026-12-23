@@ -1,46 +1,53 @@
-"""The demo's screenshots made into the site's pictures: cut, and saved as WebP."""
+"""The demo's screenshots made into the site's pictures: cut, and saved as WebP. Run by `inv showcase.pictures` through
+`uv run --with pillow`, so the repository needs no imaging dependency.
 
-import time
-from collections.abc import Callable, Sequence
+`python images.py <jobs.json>` takes a list of `{"source": path, "target": path, "box": [l, t, r, b] | null}`. For a
+moving picture, `frames`, a list of `[path, seconds]`, stands in place of `source`.
+"""
+
+# Pillow exists only in that run, so the checkers can't see it.
+# pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
+# pyrefly: ignore-errors[missing-import]
+
+import json
+import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import NotRequired, TypedDict, cast
 
 from PIL import Image
 
-Box = tuple[int, int, int, int]
+
+class Job(TypedDict):
+    target: str
+    box: list[int] | None
+    source: NotRequired[str]
+    frames: NotRequired[list[tuple[str, float]]]
 
 
-def save(source: Path, target: Path, box: Box | None = None) -> None:
+_MOVING_SCALE = 0.75
+
+
+def save(source: Path, target: Path, box: Sequence[int] | None) -> None:
     """Without loss: a window is flat colours and small letters, where that is small too, and stays sharp."""
-    target.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as picture:
         cut = picture.convert("RGB")
         if box is not None:
-            cut = cut.crop(box)
+            cut = cut.crop(tuple(box))
         cut.save(target, "WEBP", lossless=True, quality=100, method=6)
 
 
-def record(shot: Callable[[Path], None], folder: Path, seconds: float) -> list[tuple[Path, float]]:
-    """Pictures one after the other for so long, each with the time it was taken at."""
-    folder.mkdir(parents=True, exist_ok=True)
-    began = time.monotonic()
-    taken: list[tuple[Path, float]] = []
-    while (now := time.monotonic() - began) < seconds:
-        path = folder / f"{len(taken):03}.png"
-        shot(path)
-        taken.append((path, now))
-    return taken
-
-
-def animate(frames: Sequence[tuple[Path, float]], target: Path, box: Box, scale: float = 0.75) -> None:
+def animate(frames: Sequence[tuple[str, float]], target: Path, box: Sequence[int] | None) -> None:
     """One moving picture, with the frames in which nothing changed left out."""
-    kept: list[Image.Image] = []
+    kept = []
     times: list[float] = []
     for path, at in frames:
         with Image.open(path) as picture:
-            cut = picture.convert("RGB").crop(box)
-        small = cut.resize(  # pyright: ignore[reportUnknownMemberType] - Pillow types its numpy sizes only where numpy is
-            (round(cut.width * scale), round(cut.height * scale)), Image.Resampling.LANCZOS
-        )
+            cut = picture.convert("RGB")
+            if box is not None:
+                cut = cut.crop(tuple(box))
+        size = (round(cut.width * _MOVING_SCALE), round(cut.height * _MOVING_SCALE))
+        small = cut.resize(size, Image.Resampling.LANCZOS)
         if kept and kept[-1].tobytes() == small.tobytes():
             continue
         kept.append(small)
@@ -50,3 +57,17 @@ def animate(frames: Sequence[tuple[Path, float]], target: Path, box: Box, scale:
     kept[0].save(
         target, "WEBP", save_all=True, append_images=kept[1:], duration=durations, loop=0, quality=72, method=4
     )
+
+
+def main(jobs: Path) -> None:
+    for job in cast(list[Job], json.loads(jobs.read_text(encoding="utf-8"))):
+        target = Path(job["target"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if "frames" in job:
+            animate(job["frames"], target, job["box"])
+        else:
+            save(Path(job.get("source", "")), target, job["box"])
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

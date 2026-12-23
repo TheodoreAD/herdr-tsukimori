@@ -7,7 +7,7 @@ from typing import TypedDict, cast
 import pytest
 
 from tasks import showcase
-from tasks.demo import images, window, world
+from tasks.demo import window, world
 
 
 class _Message(TypedDict):
@@ -49,20 +49,6 @@ def test_a_transcript_has_the_turns_in_order_and_each_result_with_its_call(
     assert isinstance(result, dict)
     assert call["id"] == result["tool_use_id"]
     assert [row["timestamp"] for row in rows] == sorted(row["timestamp"] for row in rows)
-
-
-def test_a_moving_picture_leaves_out_the_frames_in_which_nothing_moved(tmp_path: Path) -> None:
-    from PIL import Image  # noqa: PLC0415 - only this test needs it
-
-    frames: list[tuple[Path, float]] = []
-    for i, colour in enumerate(["red", "red", "blue"]):
-        path = tmp_path / f"{i}.png"
-        Image.new("RGB", (40, 40), colour).save(path)
-        frames.append((path, i * 0.1))
-    images.animate(frames, tmp_path / "out.webp", box=(0, 0, 40, 40))
-    with Image.open(tmp_path / "out.webp") as made:
-        assert getattr(made, "n_frames", 1) == 2
-        assert made.size == (30, 30)
 
 
 def test_every_picture_a_page_shows_is_one_that_the_demo_makes() -> None:

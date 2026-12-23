@@ -6,6 +6,7 @@ after a change, and somebody who changes a mod sees it as a new user would. Wind
 messages.
 """
 
+import json
 import sys
 import time
 from collections.abc import Callable
@@ -14,7 +15,9 @@ from pathlib import Path
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from .demo import images, window, world
+from .demo import window, world
+
+Json = dict[str, object]
 
 PICTURES = Path(__file__).parent.parent / "website" / "assets" / "pictures"
 _RAW = window.ROOT / "pictures"
@@ -99,6 +102,11 @@ def names() -> list[str]:
     return [*(name for name, _, _ in _SCENES), *(name for name, _, _ in _CUTS), _MOVING]
 
 
+def _job(name: str, box: tuple[int, int, int, int] | None, **source: object) -> Json:
+    """One picture for `tasks/demo/images.py` to make."""
+    return {"target": str(PICTURES / f"{name}.webp"), "box": box, **source}
+
+
 @task
 def start(_c: Context):
     """Open a second Herdr window with invented projects and agents, from an empty home. Yours is not touched."""
@@ -118,15 +126,16 @@ def stop(_c: Context):
     window.stop()
 
 
-@task(help={"only": "the pictures to keep, as in `--only hero,clearing`; every scene still runs"})
-def pictures(_c: Context, only: str = ""):
+@task(help={"only": "the pictures to keep, quoted, as in `--only 'hero,clearing'`; every scene still runs"})
+def pictures(c: Context, only: str = ""):
     """Take the site's pictures from a fresh demo. Look at each before you commit it."""
     _needs_windows()
-    start.body(_c)
+    start.body(c)
     time.sleep(12)  # until herdr-sessions has said which model each agent runs on, and who asks
     if found := window.errors():
         raise Exit("[showcase] Herdr reports errors:\n" + "\n".join(found))
     wanted = {name for name in only.split(",") if name}
+    jobs: list[Json] = []
     for name, steps, settle in _SCENES:
         for step in steps:
             step()
@@ -135,12 +144,12 @@ def pictures(_c: Context, only: str = ""):
         if wanted and name not in wanted:
             continue
         window.shot(_RAW / f"{name}.png")
-        images.save(_RAW / f"{name}.png", PICTURES / f"{name}.webp")
+        jobs.append(_job(name, None, source=str(_RAW / f"{name}.png")))
+        jobs += [_job(cut, box, source=str(_RAW / f"{name}.png")) for cut, source, box in _CUTS if source == name]
         if name == "clearing":
-            frames = images.record(window.shot, _RAW / "frames", seconds=4)
-            images.animate(frames, PICTURES / f"{_MOVING}.webp", box=_SCENE)
-    for name, source, box in _CUTS:
-        if (_RAW / f"{source}.png").is_file() and (not wanted or source in wanted):
-            images.save(_RAW / f"{source}.png", PICTURES / f"{name}.webp", box=box)
+            jobs.append(_job(_MOVING, _SCENE, frames=window.record(_RAW / "frames", seconds=4)))
     window.stop()
+    plan = _RAW / "jobs.json"
+    _ = plan.write_text(json.dumps(jobs), encoding="utf-8")
+    c.run(f'uv run --no-project --with pillow python tasks/demo/images.py "{plan}"')
     print(f"[showcase] pictures in {PICTURES}")

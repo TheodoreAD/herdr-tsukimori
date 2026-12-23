@@ -288,6 +288,23 @@ def test_a_subagent_opens_to_what_it_was_asked_what_it_did_and_its_report(panel,
     assert "There are **two** callers." in shown
 
 
+def _wanted(address: str, call: str) -> herdr_preview.Step:
+    return {"share": "tsukimori.open-call", "value": json.dumps({"address": address, "call": call, "panel": "session"})}
+
+
+@pytest.mark.parametrize(
+    "panel", [[*_AGENTS, *(_prompt(f"later {n}", 10 + n) for n in range(20))]], indirect=True, ids=["21-turns"]
+)
+def test_a_subagent_clicked_in_the_sidebar_opens_also_in_a_turn_that_is_not_shown_yet(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    before, other, shown = panel(_SHOW, _wanted("t2", "ag"), _SHOW, _wanted("t1", "ag"), _SHOW)["outlines"]
+
+    assert "delegate" not in before
+    assert "delegate" not in other  # it is for another terminal's session
+    assert "There are **two** callers." in shown
+
+
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
 def test_a_turns_subagents_come_before_its_commands(panel):
     (shown,) = panel(_SHOW)["outlines"]

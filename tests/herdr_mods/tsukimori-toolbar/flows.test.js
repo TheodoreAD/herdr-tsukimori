@@ -207,6 +207,28 @@ test("switching to another space and back brings each one's panel back", () => {
   assert.equal(fake.node("panel")?.hidden, false);
 });
 
+test("a panel asked for with the switch to a space stays, and is that space's from then on", () => {
+  const { fake, memory } = memoryWorld();
+  memory.tick();
+  fake.world.spaces = [space("b"), { ...space("a"), active: false }];
+  fake.world.now = 300;
+  const note = { address: "t1", call: "c", panel: "files", at: 200 };
+  fake.host.shared = (key) => (key === "tsukimori.open-call" ? note : undefined);
+  memory.tick();
+  assert.deepEqual(fake.calls, [
+    { name: "layout.select", args: { stack: "panel-body", child: "files" } },
+    { name: "layout.show", args: { id: "panel" } },
+  ]);
+  fake.world.now = 600;
+  memory.tick();
+  assert.equal(JSON.parse(fake.world.storage.get(PANELS_KEY) ?? "{}")['["panel","panel-body","b"]'], "files");
+  // An older note has nothing to say about a later switch.
+  fake.world.spaces = [{ ...space("b"), active: false }, space("a")];
+  fake.world.now = 4_000;
+  memory.tick();
+  assert.equal(fake.calls.at(-2)?.args?.child, "changes");
+});
+
 test("a space that comes back after a reboot under a new id finds its panel by its folder", () => {
   const first = memoryWorld();
   first.memory.tick();

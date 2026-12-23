@@ -71,6 +71,7 @@ export const RESTORE_WAIT_MS = 1000;
  * @property {boolean} hidden whether the container is hidden
  * @property {string | undefined} active the stack's selected child
  * @property {readonly string[]} children the stack's children
+ * @property {string} [asked] the child that was asked for just now, which goes before what is remembered
  */
 
 /**
@@ -167,9 +168,10 @@ export function stepMemory(state, sight, now) {
       : place !== undefined && Object.hasOwn(state.panels, place)
         ? place
         : undefined;
+    const asked = sight.asked !== undefined && sight.children.includes(sight.asked) ? sight.asked : undefined;
     // The space the mod started in keeps what is on show when nothing is known of it.
-    if (!(first && known === undefined)) {
-      const stored = known === undefined ? undefined : state.panels[known];
+    if (!(first && known === undefined && asked === undefined)) {
+      const stored = asked ?? (known === undefined ? undefined : state.panels[known]);
       const want = stored !== undefined && stored !== null && sight.children.includes(stored) ? stored : null;
       if (want !== showing) {
         /** @type {Step[]} */

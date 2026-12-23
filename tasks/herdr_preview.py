@@ -24,7 +24,7 @@ TYPE_FILE = Path.home() / ".config" / "herdr-app" / "gpui-kit.d.ts"
 # A builder method as the type file declares it: `    name(` or `    name<Self extends Element>(`.
 _METHOD = re.compile(r"^ {4}(\w+)(?:<Self extends \w+>)?\(", re.MULTILINE)
 
-# `{"click": id}`, `{"command": name}`, `{"timers": True}` or `{"outline": True}`.
+# `{"click": id}`, `{"command": name}`, `{"share": key, "value": json}`, `{"timers": True}` or `{"outline": True}`.
 Step = dict[str, str | bool]
 
 

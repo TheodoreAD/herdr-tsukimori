@@ -19,15 +19,28 @@
 
 import { v_flex } from "gpui-base";
 import { View } from "gpui-kit";
-import { agents, checking, focused, layout, nextCommand, openOverlay, props, terminals, theme, window } from "herdr";
+import {
+  agents,
+  checking,
+  focused,
+  layout,
+  nextCommand,
+  openOverlay,
+  props,
+  shared,
+  terminals,
+  theme,
+  window,
+} from "herdr";
 import { hasView } from "./core/layout-tree.js";
+import { OPEN_CALL_KEY, openCallOf } from "./shared/open-call.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { StatusBar } from "./views/status-bar.js";
 import { timelineView } from "./views/timeline.js";
 import { answer, errorText, panel } from "./views/ui.js";
 
-const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
+const CHECK_MS = 500; // how often to look for a changed focus or a call to open, which is cheap
 const SLOW_READ_MS = 400; // a read slower than this shows the reading mark in the header
 const SEEN_TERMINALS = 6; // how many terminals' last timelines are kept for coming back to
 const NO_SESSION = /^no running (.+) session/u; // the service's words for it
@@ -72,6 +85,8 @@ export default class SessionPanel extends View {
     this.problem = null; // why the last read failed, while the screen still shows the one before
     /** @type {Map<string, import("./views/types.js").SessionData>} */
     this.seen = new Map(); // terminal -> the last timeline read for it, shown again while it is read anew
+    /** @type {number} */
+    this.openedAt = 0; // which note of a call to open was carried out last
     this.last = 0;
     this.every = POLL_MIN_MS; // the wait before the next read of the transcript, which grows while nothing changes
     if (checking()) return;
@@ -147,6 +162,7 @@ export default class SessionPanel extends View {
       cx.notify();
     }
     if (Date.now() - this.last >= this.every) this.refresh(cx);
+    this.openWanted(cx);
   }
 
   /**
@@ -284,17 +300,49 @@ export default class SessionPanel extends View {
     if (!open) this.read(calls, cx);
   }
 
-  // The newest subagent, opened, with the rest of its turn's tree closed around it.
+  // The newest subagent, opened.
   /** @param {Cx} cx */
   open_subagent(cx) {
     for (const turn of this.data?.turns ?? []) {
       const call =
         turn.calls.findLast((c) => c.kind === "agent" && c.done) ?? turn.calls.findLast((c) => c.kind === "agent");
       if (!call) continue;
-      for (const section of ["shell", "files", "look", "other"]) this.open.set(`${turn.id}:${section}`, false);
-      this.reveal(turn, "agent", call, cx);
+      this.openAgent(turn, call, cx);
       return;
     }
+  }
+
+  // Open the subagent whose row was clicked in the sidebar, once the timeline has it.
+  /** @param {Cx} cx */
+  openWanted(cx) {
+    const wanted = openCallOf(shared(OPEN_CALL_KEY), Date.now());
+    if (!wanted || wanted.address !== this.terminal || wanted.at === this.openedAt || !this.data) return;
+    for (const turn of this.data.turns) {
+      // One that a subagent started is a call of that subagent's.
+      const inside = (/** @type {Call} */ call) => call.agent?.calls.find((one) => one.id === wanted.call);
+      const call = turn.calls.find((one) => one.id === wanted.call || inside(one));
+      if (!call) continue;
+      this.openedAt = wanted.at;
+      this.openAgent(turn, call, cx);
+      const nested = inside(call);
+      if (nested) this.openCalls(nested.id, false, [nested], cx);
+      return;
+    }
+    if (this.busy) return;
+    // What is shown may be from before it started; then it may be in a turn further back.
+    if (this.last < wanted.at) this.refresh(cx);
+    else if (this.data.turns.length < this.data.prompts) this.older(cx);
+  }
+
+  // A subagent opened, with the rest of its turn's tree closed around it.
+  /**
+   * @param {Turn} turn
+   * @param {Call} call
+   * @param {Cx} cx
+   */
+  openAgent(turn, call, cx) {
+    for (const section of ["shell", "files", "look", "other"]) this.open.set(`${turn.id}:${section}`, false);
+    this.reveal(turn, "agent", call, cx);
   }
 
   // Open the tree down to one call, from its segment in the strip.

@@ -363,6 +363,7 @@ function familyName(model) {
  * @property {string} model in words; empty when nothing says
  * @property {number | null} at when it began, epoch ms
  * @property {{ model: string | null, effort: string | null }} runs what its spirit is chosen by
+ * @property {string | null} call the id of the tool call that started it
  */
 
 /**
@@ -385,6 +386,7 @@ export function subagentRows(published, address, models) {
       model: runs.model === null ? "" : familyName(runs.model),
       at: typeof one.at === "number" ? one.at : null,
       runs,
+      call: textOrNull(one.call),
     };
   });
 }

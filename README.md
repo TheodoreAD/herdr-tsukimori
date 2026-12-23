@@ -22,7 +22,7 @@ You need Herdr desktop, started once, with `git` and [uv](https://docs.astral.sh
 Session panel into Herdr:
 
 ```shell
-git clone --branch v0.2.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
+git clone --branch v0.3.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
 cd herdr-tsukimori
 uv run inv herdr.reload-mod --mod session-panel
 ```

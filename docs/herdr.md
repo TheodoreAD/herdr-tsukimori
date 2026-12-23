@@ -830,7 +830,12 @@ steps, larger as it costs more:
 - **Hedgehog, frog, bird, moth, hare, squirrel** — Sonnet.
 - **Fox, fawn, badger, boar** — Opus, and Sonnet on `xhigh`.
 - **Owl, lynx, bear** — Opus on `xhigh`, and Fable.
-- **Snail** — not known: an agent that is not Claude Code, or whose session was not found yet.
+- **Snail** — not known: a model without a price here, or a session that was not found yet.
+
+A Codex, Copilot or Antigravity agent goes by the list price of its model, to the step whose Claude
+costs about as much, and `xhigh` raises it by one step too. The session panel's status bar finds its
+model, when the agent did something and otherwise every two minutes, so a layout without the bar
+keeps the snail for them.
 
 Within a step an agent gets one from its address and the seed spirit's last shake, so it is the same
 one everywhere it shows, and a shake deals new ones within each step. The tooltip on an agent's name

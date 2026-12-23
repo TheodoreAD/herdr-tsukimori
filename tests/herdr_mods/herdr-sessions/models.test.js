@@ -2,7 +2,7 @@
 // read from the status line's file each time.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { modelOf } from "../../../config/herdr-app/mods/herdr-sessions/core/models.js";
+import { modelOf, withOthers } from "../../../config/herdr-app/mods/herdr-sessions/core/models.js";
 import { createAgentSessions, MATCH_MS, TRIES } from "../../../config/herdr-app/mods/herdr-sessions/flows/agent-sessions.js";
 import { createModels } from "../../../config/herdr-app/mods/herdr-sessions/flows/models.js";
 import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
@@ -76,4 +76,11 @@ test("a status line input without a model or an effort", () => {
   assert.equal(modelOf('{"effort": {"level": "high"}}'), undefined);
   assert.equal(modelOf("[]"), undefined);
   assert.deepEqual(modelOf('\ufeff{"model": {"id": "claude-haiku-5-5"}}'), { model: "claude-haiku-5-5", effort: null });
+});
+
+test("the other programs' models are added for the agents there are, and Claude Code's own word goes first", () => {
+  const mine = { t1: { model: "claude-opus-5-6", effort: "high" } };
+  const luna = { model: "gpt-6-luna", effort: "medium", step: "small" };
+  assert.deepEqual(withOthers(mine, { t1: luna, t2: luna, gone: luna }, ["t1", "t2", "t3"]), { ...mine, t2: luna });
+  assert.deepEqual(withOthers(mine, null, ["t1"]), mine);
 });

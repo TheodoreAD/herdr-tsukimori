@@ -40,19 +40,19 @@ const EFFORT_MS = 60_000;
 const EFFORT_LINES = 800;
 
 /**
- * How another program's session stands, from the newest call to its model.
+ * The newest call to its model in another program's session.
  * @param {Host} host
  * @param {Store} store
  * @param {string} key
  * @param {import("./programs.js").Terminal} terminal
- * @returns {Promise<{ standing: Standing, folder?: string }>}
+ * @returns {Promise<{ last: import("../core/types.js").LastCall | null, folder?: string }>}
  */
-async function runningStanding(host, store, key, terminal) {
+export async function newestCall(host, store, key, terminal) {
   const program = programOf(key);
   const found = await program?.find(host, store, terminal);
-  if (program === undefined || found === undefined) return { standing: {} };
+  if (program === undefined || found === undefined) return { last: null };
   const { transcript } = found;
-  if (transcript === undefined) return { standing: {}, folder: found.folder };
+  if (transcript === undefined) return { last: null, folder: found.folder };
   /** @param {number} count */
   const newest = async (count) => {
     const state = emptyState();
@@ -61,10 +61,10 @@ async function runningStanding(host, store, key, terminal) {
     return state.last;
   };
   const last = await newest(STANDING_LINES);
-  if (last?.effort) return { standing: lastStanding(last), folder: found.folder };
+  if (last?.effort) return { last, folder: found.folder };
   const more = await remembered(store, host.now(), `effort:${transcript}`, EFFORT_MS, () => newest(EFFORT_LINES));
   const whole = last && more ? { ...last, effort: more.effort } : (last ?? more);
-  return { standing: lastStanding(whole), folder: found.folder };
+  return { last: whole, folder: found.folder };
 }
 
 /**
@@ -90,9 +90,9 @@ export async function statusFlow(host, store, request) {
   if (request.program && request.program !== "claude" && request.pid) {
     const { pid, program, title, folder: shellFolder } = request;
     const running = await remembered(store, host.now(), `standing:${program}:${pid}`, STANDING_MS, () =>
-      runningStanding(host, store, program, { pid, title, folder: shellFolder }),
+      newestCall(host, store, program, { pid, title, folder: shellFolder }),
     );
-    standing = running.standing;
+    standing = lastStanding(running.last);
     folder = running.folder ?? folder;
   }
   const [vcs, runtimes] = folder

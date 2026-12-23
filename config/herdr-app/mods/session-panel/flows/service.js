@@ -2,6 +2,7 @@
 // what the Python helper printed for the same command, or `{ error }` with the reason. A method never
 // rejects, because the one thing the view can do with a failure is say what it was.
 
+import { modelsFlow } from "./agent-models.js";
 import { callFlow } from "./calls.js";
 import { logRead, SLOW_LOG_MS, watchRead } from "./read-watch.js";
 import { sessionFlow } from "./sessions.js";
@@ -10,6 +11,7 @@ import { createStore } from "./store.js";
 import { abandonLoads } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
+/** @import { OtherAgent, RunsOn } from "./agent-models.js" */
 /** @import { Host } from "./host-type.js" */
 /** @import { SessionRequest } from "./sessions.js" */
 /** @import { Status, StatusRequest } from "./status-bar.js" */
@@ -78,6 +80,13 @@ export function createPanelService(host, options = {}) {
         return { error: error instanceof Error ? error.message : String(error) };
       }
     },
+
+    /**
+     * What the agents of the other programs run on.
+     * @param {readonly OtherAgent[]} agents
+     * @returns {Promise<Record<string, RunsOn>>} by address
+     */
+    models: (agents) => modelsFlow(host, store, agents),
 
     /**
      * Tool calls in full.

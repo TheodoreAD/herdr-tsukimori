@@ -15,6 +15,7 @@ export const checking = () => false;
 export const settings = () => ({ zoom: 1, dark: true });
 export const fonts = () => [];
 export const theme = () => new Proxy({}, { get: (_, name) => `#${String(name)}` });
+export const setShared = (/** @type {string} */ key, /** @type {unknown} */ value) => void fake().world.shared.set(key, value);
 export const shared = (/** @type {string} */ key) => fake().world.shared.get(key) ?? null;
 export const run = (/** @type {string} */ name, /** @type {unknown} */ args) => {
   fake().ran.push(args === undefined ? [name] : [name, args]);

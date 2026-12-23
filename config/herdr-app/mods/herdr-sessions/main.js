@@ -31,6 +31,7 @@ import {
   theme,
 } from "herdr";
 import { restingAgents } from "./core/closing.js";
+import { withOthers } from "./core/models.js";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
 
@@ -38,6 +39,7 @@ const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
 const AGENTS_EVERY_MS = 5_000;
 const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
+const OTHER_MODELS_KEY = "tsukimori.other-models"; // written by session-panel
 const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
 const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar, session-panel and tsukimori-clearing
 const DISMISSED_KEY = "tsukimori.dismissed-questions"; // written by tsukimori-sidebar
@@ -164,13 +166,14 @@ export default class HerdrSessions extends View {
       try {
         const here = agents();
         const dismissed = shared(DISMISSED_KEY);
+        const addresses = here.map((agent) => agent.address);
         const told = await (await this.commands).agents(
-          here.map((agent) => agent.address),
+          addresses,
           restingAgents(here, terminals()),
           Array.isArray(dismissed) ? dismissed : [],
         );
         for (const [key, value] of /** @type {const} */ ([
-          [MODELS_KEY, told.models],
+          [MODELS_KEY, withOthers(told.models, shared(OTHER_MODELS_KEY), addresses)],
           [SUBAGENTS_KEY, told.subagents],
           [QUESTIONS_KEY, told.questions],
         ]))

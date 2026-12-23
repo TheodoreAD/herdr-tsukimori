@@ -25,6 +25,20 @@ const PRICES = {
   "gemini-helium": [1.5, 0.075, 7.5],
   "gemini-3.5-flash-lite": [0.3, 0.03, 2.5],
 };
+/** What a model costs, in the four steps of the creatures (shared/creature.js). */
+/** @typedef {"small" | "medium" | "high" | "toughest"} Step */
+
+/** @type {readonly (readonly [Step, number])[]} the most USD per million tokens of output in each step. Between what
+ *   Haiku, Sonnet, Opus and Fable cost, which are the four */
+const STEPS = [
+  ["small", 7],
+  ["medium", 17],
+  ["high", 32],
+  ["toughest", Number.POSITIVE_INFINITY],
+];
+/** A model without a price here whose name says that it is the cheap one of its family. */
+const CHEAP = /(?:^|-)(?:flash|mini|nano|lite)(?:-|$)/u;
+
 const WRITE = 1.25; // times the input price, to write to OpenAI's cache; Antigravity says nothing of writing to Google's
 const LONG_CONTEXT = 272_000; // input tokens past which OpenAI takes twice as much, and half as much again for output
 
@@ -40,4 +54,14 @@ export function apiPrice(model, tokens) {
   const long = model.startsWith("gpt-") && tokens.in + tokens.write + tokens.read > LONG_CONTEXT;
   const read = (tokens.in + tokens.write * WRITE) * fresh + tokens.read * cached;
   return (read * (long ? 2 : 1) + tokens.out * out * (long ? 1.5 : 1)) / 1_000_000;
+}
+
+/**
+ * @param {string} model
+ * @returns {Step | null} null when nothing says what it costs
+ */
+export function priceStep(model) {
+  const out = Object.hasOwn(PRICES, model) ? PRICES[model]?.[2] : undefined;
+  if (out === undefined) return CHEAP.test(model) ? "small" : null;
+  return STEPS.find(([, most]) => out <= most)?.[0] ?? null;
 }

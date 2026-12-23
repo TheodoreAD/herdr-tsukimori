@@ -21,3 +21,15 @@ export function modelOf(text) {
   const effort = isRecord(saved.effort) ? saved.effort.level : undefined;
   return { model: saved.model.id, effort: typeof effort === "string" ? effort : null };
 }
+
+/**
+ * @param {Readonly<Record<string, AgentModel>>} mine what Claude Code's sessions run on, by address
+ * @param {unknown} others the same of the other programs' agents, as the session panel published it
+ * @param {readonly string[]} agents the addresses of the agents there are: what is published outlives them
+ * @returns {Record<string, unknown>}
+ */
+export function withOthers(mine, others, agents) {
+  const known = isRecord(others) ? others : {};
+  const theirs = agents.flatMap((address) => (Object.hasOwn(known, address) ? [[address, known[address]]] : []));
+  return { ...Object.fromEntries(theirs), ...mine };
+}

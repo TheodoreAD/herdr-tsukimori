@@ -291,7 +291,7 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         }
         return [...seen].sort();
       };
-      const on = (model, effort) => dealt({ t1: { model, effort } });
+      const on = (model, effort, step) => dealt({ t1: { model, effort, step } });
       const subagent = (runs) => {
         store.set("tsukimori.agent-models", { t1: { model: "claude-opus-5-6", effort: "xhigh" } });
         const first = Math.min(...creature("a1", "idle", runs).calls.frames[0].map((c) => c.codePointAt(0)));
@@ -306,7 +306,11 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         "opus high": on("claude-opus-5-6", "high"),
         "opus xhigh": on("claude-opus-5-6", "xhigh"),
         "fable low": on("claude-fable-5-2", "low"),
-        "another": on("gpt-6-sol", "medium"),
+        "another": on("gpt-9-nova", "medium", null),
+        "another with a price": on("gpt-6-sol", "medium", "medium"),
+        "another with a price, xhigh": on("gpt-6-sol", "xhigh", "medium"),
+        "a cheap one, xhigh": on("gpt-6-luna", "xhigh", "small"),
+        "a step there is not": on("gpt-6-sol", "medium", "toString"),
         "a haiku subagent": subagent({ model: "haiku", effort: null }),
         "not known": dealt({}),
         "no herdr-sessions": dealt(undefined),
@@ -336,6 +340,10 @@ def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
         "opus xhigh": toughest,
         "fable low": toughest,
         "another": {"snail"},
+        "another with a price": medium,
+        "another with a price, xhigh": high,
+        "a cheap one, xhigh": small,
+        "a step there is not": {"snail"},
         "not known": {"snail"},
         "no herdr-sessions": set(names),
     }

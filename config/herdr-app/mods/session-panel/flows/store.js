@@ -5,6 +5,7 @@
 
 /** @import { Limits } from "../core/limits.js" */
 /** @import { SessionState } from "../core/types.js" */
+/** @import { Looked } from "./agent-models.js" */
 
 /** How long a changed parse waits before it is written out again. */
 export const PERSIST_MS = 15_000;
@@ -22,6 +23,7 @@ const KEPT_SESSIONS = 8;
  * @property {Map<number, { recordPid: number | string, sessionId: string, at: number }>} pids which session
  *   runs under a terminal's shell, and when that was worked out
  * @property {Map<string, { at: number, value: unknown }>} memo answers that stay good for a while
+ * @property {Map<string, Looked>} runsOn what each agent of another program runs on, by its terminal's address
  * @property {Limits | null} antigravity what Antigravity last said of its limits, null before the first look
  * @property {number} persistEveryMs
  * @property {number} loadBytes
@@ -41,6 +43,7 @@ export function createStore(options = {}) {
     transcripts: new Map(),
     pids: new Map(),
     memo: new Map(),
+    runsOn: new Map(),
     antigravity: null,
     persistEveryMs: options.persistEveryMs ?? PERSIST_MS,
     loadBytes: options.loadBytes ?? LOAD_BYTES,

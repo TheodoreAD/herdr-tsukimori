@@ -46,10 +46,9 @@ function machine() {
 
 /**
  * @param {import("node:test").TestContext} t
- * @param {Record<string, unknown>} [seed] over the world's own
+ * @param {Record<string, unknown> & { machine?: ReturnType<typeof machine> }} [seed] over the world's own
  */
-async function bar(t, seed = {}) {
-  const files = machine();
+async function bar(t, { machine: files = machine(), ...seed } = {}) {
   const fake = {
     machine: files,
     /** @type {unknown[][]} */
@@ -187,4 +186,31 @@ test("a terminal on another machine shows its machine and Herdr's branch, and gi
   assert.match(textOf(byId(tree, "st-git") ?? ""), /remote-branch/u);
   assert.equal(byId(tree, "st-model"), undefined);
   assert.deepEqual(fake.machine.runs, []);
+});
+
+test("the bar tells what the agents of the other programs here run on, and only of a change", async (t) => {
+  const folder = `${HOME}/.copilot/session-state/11111111-2222-3333-4444-555555555555`;
+  const files = machine();
+  files.files.set(`${folder}/inuse.60.lock`, "60");
+  files.files.set(`${folder}/workspace.yaml`, "cwd: /work\n");
+  files.files.set(
+    `${folder}/events.jsonl`,
+    `${JSON.stringify({ type: "session.usage_record", id: "a", data: { usage: { model: "gpt-6-luna", reasoningEffort: "medium" } } })}\n`,
+  );
+  const agent = { status: "working", title: "", seq: 1, space: "s", tab: "a", pane: "p" };
+  const { fake, tick } = await bar(t, {
+    agents: [
+      { ...agent, address: "t1", program: { key: "claude" } },
+      { ...agent, address: "t2", program: { key: "copilot" } },
+      { ...agent, address: "box/t3", program: { key: "copilot" } },
+    ],
+    terminals: [{ address: "t1", pid: 7 }, { address: "t2", pid: 60 }, { address: "box/t3", pid: 60 }],
+    machine: files,
+  });
+  const told = { t2: { model: "gpt-6-luna", effort: "medium", step: "small" } };
+  assert.deepEqual(fake.world.shared.get("tsukimori.other-models"), told);
+  const first = fake.world.shared.get("tsukimori.other-models");
+  await tick(5_000);
+  assert.equal(fake.world.shared.get("tsukimori.other-models"), first);
+  assert.deepEqual(fake.warnings, []);
 });

@@ -53,21 +53,26 @@ function mix(n) {
   return (n ^ (n >>> 16)) >>> 0;
 }
 
+/** @type {Record<string, keyof typeof CASTS>} the step above, for a model that is told to try hard */
+const HARDER = { medium: "high", high: "toughest" };
+
 /**
  * The step a model and effort belong to: haiku, sonnet, opus and opus on xhigh are the four, and any other
- * choice goes to the one nearest in price.
- * @param {unknown} said what herdr-sessions published for a terminal: `{ model, effort }`
+ * choice goes to the one nearest in price. For a model that is not Claude the step is published with it.
+ * @param {unknown} said what herdr-sessions published for a terminal: `{ model, effort, step }`
  * @returns {keyof typeof CASTS}
  */
 function stepOf(said) {
-  const { model, effort } = /** @type {{ model?: unknown, effort?: unknown }} */ (said ?? {});
+  const { model, effort, step } = /** @type {{ model?: unknown, effort?: unknown, step?: unknown }} */ (said ?? {});
   const name = String(model ?? "");
   const hard = effort === "xhigh" || effort === "max";
   if (name.includes("haiku")) return "small";
   if (name.includes("sonnet")) return hard ? "high" : "medium";
   if (name.includes("opus")) return hard ? "toughest" : "high";
   if (name.includes("fable")) return "toughest";
-  return "unknown";
+  if (typeof step !== "string" || !Object.hasOwn(CASTS, step)) return "unknown";
+  const known = /** @type {keyof typeof CASTS} */ (step);
+  return (hard ? HARDER[known] : undefined) ?? known;
 }
 
 // The spirit for `who` (an agent's address, so it keeps the same one everywhere it shows) in

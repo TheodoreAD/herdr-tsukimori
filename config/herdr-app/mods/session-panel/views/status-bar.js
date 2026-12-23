@@ -11,6 +11,7 @@ import {
   panes,
   props,
   run,
+  setShared,
   settings,
   shared,
   spaces,
@@ -31,10 +32,12 @@ import { errorText, panel, whole } from "./ui.js";
 /** @typedef {import("../core/limits.js").ProgramLimits} ProgramLimits */
 
 const CHECK_MS = 500; // how often to look for a changed focus, which is cheap
+const MODELS_MS = 5_000; // how often to ask what the other programs' agents run on; most times nothing is read
 const SEEN_TERMINALS = 16; // how many terminals' last facts are kept for coming back to
 const FULL_WIDTH = 1200; // what the bar is taken to be until it has told its size
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 const MODELS_KEY = "tsukimori.agent-models"; // written by herdr-sessions
+const OTHER_MODELS_KEY = "tsukimori.other-models"; // written here, read by herdr-sessions, which adds them to its own
 const QUESTIONS_KEY = "tsukimori.questions"; // written by herdr-sessions
 const ORDER_KEY = "tsukimori-sidebar.agent-order"; // written by tsukimori-sidebar
 
@@ -52,6 +55,8 @@ export class StatusBar {
     this.every = POLL_MIN_MS;
     this.busySince = 0; // when the read in flight began, 0 when none is
     this.readId = 0;
+    this.modelsAt = 0; // when the other programs' models were last asked for
+    this.modelsSince = 0; // when the asking in flight began, 0 when none is
     /** @type {string | null} where the last press on "need you" went */
     this.visited = null;
     /** @type {string | null} why the last read failed */
@@ -78,6 +83,35 @@ export class StatusBar {
       this.readId += 1;
     }
     if (this.busySince === 0 && Date.now() - this.last >= this.every) this.refresh(cx);
+    if (isLostRead(this.modelsSince, Date.now())) this.modelsSince = 0;
+    if (this.modelsSince === 0 && Date.now() - this.modelsAt >= MODELS_MS) this.publishModels(cx);
+  }
+
+  /**
+   * Tells herdr-sessions what the agents of the other programs on this computer run on. Setting a shared value
+   * draws every mod again, so only a change is told.
+   * @param {Cx} cx
+   */
+  publishModels(cx) {
+    const pids = new Map(terminals().map((one) => [one.address, one]));
+    const others = agents().flatMap(({ address, program, title, seq }) => {
+      const terminal = pids.get(address);
+      if (!terminal?.pid || !program || program.key === "claude" || !LOCAL_TERMINAL.test(address)) return [];
+      return [{ address, program: program.key, pid: terminal.pid, folder: terminal.cwd ?? null, title, seq }];
+    });
+    const asked = Date.now();
+    this.modelsAt = asked;
+    this.modelsSince = asked;
+    cx.spawn(async () => {
+      try {
+        const models = await panel().models(others);
+        if (JSON.stringify(models) !== JSON.stringify(shared(OTHER_MODELS_KEY) ?? {}))
+          setShared(OTHER_MODELS_KEY, models);
+      } catch (error) {
+        console.warn(`session-panel: models: ${errorText(error)}`);
+      }
+      if (this.modelsSince === asked) this.modelsSince = 0;
+    });
   }
 
   /** @param {Cx} cx */

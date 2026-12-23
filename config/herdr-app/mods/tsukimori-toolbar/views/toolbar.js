@@ -1,6 +1,6 @@
-// The bar: the + for a new tab, then (to the right) the panel buttons, the ⋮, and the window's own buttons
-// where the layout has to draw them. Every decision it makes is in core/ and flows/; this draws the result
-// and turns the pointer's events into the calls those need.
+// The bar: the + for a new tab, the "Go to" field and the command palette in the middle, then (to the right) the panel buttons,
+// the ⋮, and the window's own buttons where the layout has to draw them. Every decision it makes is in
+// core/ and flows/; this draws the result and turns the pointer's events into the calls those need.
 //
 // Dragging a button follows core/drag.js: a press only becomes a drag after it has lasted and moved, the
 // button keeps its place while a copy follows the pointer, a line shows the gap it would land in, and
@@ -9,19 +9,21 @@
 
 import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { parseButtons } from "../core/buttons.js";
+import { parseButtons, withLabels } from "../core/buttons.js";
 import { aim, CLICK_GUARD_MS, dropOf, moveDrag, pressButton, previewLeft, previewWidth, slotAt } from "../core/drag.js";
 import { isPanelShown } from "../core/layout-tree.js";
 import { menuAnchor, menuHeight } from "../core/overflow.js";
 import { parseRememberPanels } from "../core/panel-memory.js";
+import { COMMANDS_ACTION, COMMANDS_LABEL, commandsWidth, SEARCH_LABEL, searchText } from "../core/search.js";
 import { DEFAULT_SETTINGS } from "../core/settings.js";
 import { runButton, runCommand } from "../flows/actions.js";
 import { hideButton, placeButton } from "../flows/arrange.js";
+import { FILES_EVERY_MS, lookForFiles, readTitles } from "../flows/button-facts.js";
 import { createCommandHandler } from "../flows/commands.js";
 import { createPanelMemory } from "../flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { toolbarModel } from "../flows/toolbar-model.js";
-import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT } from "./ui.js";
+import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT, windowButton } from "./ui.js";
 
 /** @import { Context, AsyncContext, Element } from "gpui-kit" */
 /** @import { Button } from "../core/buttons.js" */
@@ -43,6 +45,10 @@ export class ToolbarView {
     /** @type {Button[]} */
     this.buttons = parsed.buttons;
     this.problems = parsed.problems;
+    /** @type {Record<string, string>} */
+    this.titles = {}; // the names of the buttons the layout gives none, from their panels' mods
+    /** @type {Set<string>} */
+    this.files = new Set(); // the files a button's `when` names that are there
     this.settings = DEFAULT_SETTINGS;
     this.width = FIRST_WIDTH; // the bar's width in the px a mod writes, until it reports its size
     /** @type {Drag | undefined} */
@@ -68,6 +74,12 @@ export class ToolbarView {
       this.settings = await readSettings(host);
       cx.notify();
     });
+    cx.spawn(async (cx) => {
+      this.titles = await readTitles(host, this.buttons);
+      this.buttons = withLabels(this.buttons, this.titles);
+      cx.notify();
+      await this.lookForFiles(cx);
+    });
     const memory = parseRememberPanels(host.props().rememberPanels);
     if (memory.problem !== undefined) host.warn(memory.problem);
     if (memory.target !== undefined) {
@@ -75,7 +87,12 @@ export class ToolbarView {
       panels.tick();
       cx.timer.every(MEMORY_EVERY_MS, () => panels.tick());
     }
-    const handle = createCommandHandler({ host, buttons: () => this.buttons, openMenu: () => this.openMenu() });
+    const handle = createCommandHandler({
+      host,
+      buttons: () => this.buttons,
+      files: () => this.files,
+      openMenu: () => this.openMenu(),
+    });
     cx.spawn(async () => {
       for (;;) {
         const command = await host.nextCommand();
@@ -92,13 +109,24 @@ export class ToolbarView {
       }
     });
   }
+
+  /**
+   * Shows the buttons whose file is there, and looks again later for those whose file is not.
+   * @param {AsyncContext} cx
+   */
+  async lookForFiles(cx) {
+    const { changed, missing } = await lookForFiles(this.host, this.buttons, this.files);
+    if (changed) cx.notify();
+    if (missing) cx.timer.after(FILES_EVERY_MS, (cx) => void cx.spawn((cx) => this.lookForFiles(cx)));
+  }
+
   // ---- the ⋮ menu
 
   /** Opens the ⋮ menu: a popup that is another copy of this mod, handed what it needs as props. */
   openMenu() {
     const { host } = this;
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.width);
+    const model = toolbarModel(host, this.buttons, this.files, this.width);
     const at = menuAnchor(this.moreBounds, this.barBounds, this.settings.menuWidth * zoom);
     // A bar's place is only measured when the pointer crosses it, so a menu opened first from the keyboard
     // has no anchor, and a popup with none opens at the pointer, which can be anywhere. Centered, it is at
@@ -113,6 +141,7 @@ export class ToolbarView {
         menu: true,
         width: this.settings.menuWidth,
         buttons: host.props().buttons,
+        labels: this.titles,
         overflow: model.overflow.map((button) => button.id),
       },
     });
@@ -199,7 +228,7 @@ export class ToolbarView {
     const { host } = this;
     const t = host.theme();
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.width);
+    const model = toolbarModel(host, this.buttons, this.files, this.width);
     this.visibleIds = model.visible.map((button) => button.id);
     const drag = this.drag?.active ? this.drag : undefined;
     const root = h_flex()
@@ -209,7 +238,7 @@ export class ToolbarView {
       .min_w(0)
       .text_size(TEXT.button)
       .pl(model.inset)
-      .pr(10)
+      .pr(model.controls.length === 0 ? 10 : 0)
       .gap(GAP)
       .items_center()
       .bg(t.chrome)
@@ -242,20 +271,115 @@ export class ToolbarView {
         }),
       )
       .child(div().flex_1().min_w(0))
+      .when(model.search.kind !== "none", (el) => el.child(this.search(model, t)))
+      .when(model.search.kind === "field" && model.search.commands, (el) => el.child(this.commands(model, t)))
+      .when(model.search.kind !== "none", (el) => el.child(div().flex_1().min_w(0)))
       .child(this.toolbar(model, t, drag))
-      .children(
-        model.controls.map((control) =>
-          squareButton({
-            id: `window-${control.id}`,
-            content: icon(control.icon, 16),
-            label: control.label,
-            theme: t,
-            onClick: () => runCommand(host, control.label, control.command),
-          }),
+      .when(model.controls.length > 0, (el) =>
+        el.child(
+          h_flex()
+            .id("corner")
+            .h_full()
+            .flex_none()
+            .children(
+              model.controls.map((control) =>
+                windowButton({
+                  id: `window-${control.id}`,
+                  content: icon(control.icon, 16),
+                  label: control.label,
+                  theme: t,
+                  closes: control.id === "close",
+                  onClick: () => runCommand(host, control.label, control.command),
+                }),
+              ),
+            ),
         ),
       );
     if (drag) root.child(this.preview(drag, t, zoom));
     return root;
+  }
+
+  /**
+   * The field in the middle, or where there is no room for it, its icon. It opens the picker.
+   * @param {import("../flows/toolbar-model.js").ToolbarModel} model
+   * @param {import("../flows/host-type.js").Theme} t
+   * @returns {Element}
+   */
+  search(model, t) {
+    const label = model.shortcut === null ? SEARCH_LABEL : `${SEARCH_LABEL} (${model.shortcut})`;
+    const open = () => {
+      if (!this.clickIsStale()) runCommand(this.host, "Go to", "mod.open", { name: "picker" });
+    };
+    if (model.search.kind !== "field") {
+      return squareButton({ id: "search", content: icon("search", 14), label, theme: t, onClick: open });
+    }
+    return h_flex()
+      .id("search")
+      .w(model.search.width)
+      .h(BUTTON_HEIGHT)
+      .min_w(0)
+      .px(9)
+      .gap(8)
+      .items_center()
+      .rounded(7)
+      .bg(t.hover)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .accessibility_label(label)
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+      .on_click((_event, cx) => {
+        cx.stop_propagation();
+        open();
+      })
+      .child(icon("search", 13))
+      .child(div().flex_1().min_w(0).truncate().child(searchText(model.search.width)))
+      .when(model.shortcut !== null, (el) =>
+        el.child(
+          div()
+            .id("search-shortcut")
+            .flex_none()
+            .text_size(11)
+            .child(model.shortcut ?? ""),
+        ),
+      );
+  }
+
+  /**
+   * The button beside the field, which opens Herdr's command palette.
+   * @param {import("../flows/toolbar-model.js").ToolbarModel} model
+   * @param {import("../flows/host-type.js").Theme} t
+   * @returns {Element}
+   */
+  commands({ commandsShortcut }, t) {
+    return h_flex()
+      .id("commands")
+      .w(commandsWidth(commandsShortcut))
+      .h(BUTTON_HEIGHT)
+      .flex_none()
+      .px(9)
+      .items_center()
+      .justify_between()
+      .rounded(7)
+      .bg(t.hover)
+      .text_size(11)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .tooltip("Run a command")
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+      .on_click((_event, cx) => {
+        cx.stop_propagation();
+        if (!this.clickIsStale()) runCommand(this.host, COMMANDS_LABEL, COMMANDS_ACTION);
+      })
+      .child(COMMANDS_LABEL)
+      .when(commandsShortcut !== null, (el) =>
+        el.child(
+          div()
+            .id("commands-shortcut")
+            .child(commandsShortcut ?? ""),
+        ),
+      );
   }
 
   /**

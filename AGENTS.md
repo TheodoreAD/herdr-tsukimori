@@ -55,8 +55,10 @@ version rules (`inv semver.verify`) on every pull request.
 - **Never push to `main` or `develop`**; the rulesets refuse it. The `guard` check fails any pull
   request into `main` that is not `release/*` or `hotfix/*`.
 - Releases are `inv gitflow.release-start`, `release-push`, `release-finish`, `release-finalize`;
-  hotfixes the `hotfix-*` ones. `inv protect.status` says whether the rulesets are still as
-  intended.
+  hotfixes the `hotfix-*` ones.
+  `inv protect.status --main-checks "check,guard" --develop-checks "check"` says whether the
+  rulesets are still as intended; without the check names it reports the required checks as a
+  difference.
 - The version lives in `pyproject.toml`; repo-tasks writes it to `config/herdr-app/package.json`
   too. `develop` holds `X.Y.0.dev0`. Never edit either by hand.
 - The pull request description, the squash commit and the release notes have different readers and

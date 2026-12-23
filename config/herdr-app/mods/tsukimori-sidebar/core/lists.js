@@ -1,6 +1,6 @@
-// The Spaces tab of the `lists` view: each space with its tabs beneath it as a tree. A tab that has an
-// agent shows as that agent (with its sub-agents), any other tab as itself, a tab put away shows
-// nothing. A main space's worktrees come after its own tabs, so its line carries on to them. Pinned
+// The spaces list of the `lists` view: each space with its tabs beneath it as a tree. A tab that has an
+// agent shows as that agent, also when another agent started it, any other tab as itself, a tab put away
+// shows nothing. Only sub-agents that have no tab show beneath the agent that started them. A main space's worktrees come after its own tabs, so its line carries on to them. Pinned
 // agents sit in a group above every space. The order the rows are drawn in is the order next-agent follows.
 
 import { isRecord, textOrNull } from "./json.js";
@@ -18,7 +18,7 @@ import { isRecord, textOrNull } from "./json.js";
  */
 
 /**
- * @param {Pick<AgentsView, "groups" | "model">} view
+ * @param {Pick<AgentsView, "groups" | "all">} view
  * @returns {TabsPlan}
  */
 export function planSpacesTab(view) {
@@ -29,21 +29,22 @@ export function planSpacesTab(view) {
   const agentsByTab = new Map();
   /** @type {Set<string>} */
   const focusedSpaces = new Set();
-  for (const agent of view.model) {
+  for (const agent of view.all) {
     if (agent.focused) focusedSpaces.add(agent.space);
     if (pins.has(agent.address)) continue;
     agentsByTab.set(agent.tab, [...(agentsByTab.get(agent.tab) ?? []), agent]);
   }
-  return { pinned, pinList, agentsByTab, hasAgentTab: new Set(view.model.map((agent) => agent.tab)), focusedSpaces };
+  return { pinned, pinList, agentsByTab, hasAgentTab: new Set(view.all.map((agent) => agent.tab)), focusedSpaces };
 }
 
 /**
  * @typedef {object} TreeLine one row beneath a space
  * @property {AgentFacts | null} agent set for a tab that has an agent: the row is the agent's
  * @property {TabFacts | null} tab set for any other tab
- * @property {("├" | "└" | "│" | "")[]} lines the columns in front of it, outermost first: the line that joins a
- * worktree to the next one while that goes on, then a blank column to indent it under its space
- * @property {("├" | "└" | "│" | "")[]} subLines the columns in front of this agent's sub-agent rows, the same
+ * @property {("├" | "└" | "│" | "")[]} lines the columns in front of it: under a worktree, the line that
+ * joins it to the next one while that goes on
+ * @property {("├" | "└" | "│" | "")[]} subLines the columns in front of this agent's sub-agent rows: the
+ * same and a blank one, so that an indent means a sub-agent
  */
 
 /**
@@ -51,9 +52,9 @@ export function planSpacesTab(view) {
  * @param {{ tree: "├─" | "└─" | null, kids: number }} row
  * @param {TabsPlan} plan
  * @returns {TreeLine[]} the rows beneath a space, in tab order, so rows do not move as their state changes.
- * A session carries no connector of its own: the space's colour wash and one indent say whose it is, and each
- * connector spent 14 px of a 268 px column. The one line that stays is the worktree's, so a session under a
- * worktree that is not the last still draws it passing by.
+ * A session carries no connector and no indent: its spirit reads as the bullet of a list under the space's name,
+ * and each column spent 14 px of a 268 px sidebar. The one line that stays is the worktree's, so a session under
+ * a worktree that is not the last still draws it passing by.
  */
 export function treeLines(space, row, plan) {
   /** @type {{ agent: AgentFacts | null, tab: TabFacts | null }[]} */
@@ -65,7 +66,7 @@ export function treeLines(space, row, plan) {
   }
   /** @type {("├" | "└" | "│" | "")[]} */
   const before = row.tree === null ? [] : [row.tree.startsWith("└") ? "" : "│"];
-  return items.map((item) => ({ ...item, lines: [...before, ""], subLines: [...before, ""] }));
+  return items.map((item) => ({ ...item, lines: before, subLines: [...before, ""] }));
 }
 
 /**

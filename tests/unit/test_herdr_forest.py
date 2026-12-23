@@ -91,7 +91,10 @@ def test_the_layout_gives_the_forest_exactly_its_height(module):
     assert block["size"] == {"px": cast(int, _evaluate(module, "m.ROWS")) * pixel}
 
 
-_NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl"]
+_SETTLED = ["bird", "snail", "frog", "owl", "moth"]  # those with a place of their own
+_TAKING_TURNS = ["fox", "fawn", "hedgehog", "mushroom", "sprout", "hare", "squirrel", "badger", "boar", "lynx", "bear"]
+_NAMES = [*_SETTLED, *_TAKING_TURNS]
+_SALTS = ["", "mjhx1c0a", "mjhx1c0b"]  # none, as before the first shake, and two after one
 
 
 type Homes = dict[str, dict[str, float]]
@@ -101,16 +104,17 @@ type Places = dict[str, list[dict[str, int]]]
 type Spots = list[dict[str, float]]
 
 
-def _forest(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places, Spots]:
+def _forest(tmp_path: Path, cols: int, limit: int, salt: str = "") -> tuple[Homes, Places, Spots]:
     """Where the animals stand in a forest `cols` wide, its pools, trees and stones, and its kodama."""
     for name in ("scene.js", "habitats.js"):
         shutil.copy(_MOD / name, tmp_path / name)
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
     script = f"""
       import {{ places }} from {json.dumps((tmp_path / "scene.js").as_uri())};
-      import {{ homes, kodamaSpots }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
+      import {{ homes, kodamaSpots, turns }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
       const kodama = kodamaSpots({cols}, 3, {limit});
-      console.log(JSON.stringify([homes({json.dumps(_NAMES)}, {cols}, 3, {limit}, kodama), places({cols}), kodama]));
+      const order = turns({json.dumps(_NAMES)}, {json.dumps(salt)});
+      console.log(JSON.stringify([homes(order, {cols}, 3, {limit}, kodama), places({cols}), kodama]));
     """
     out = subprocess.run(
         ["node", "--input-type=module", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
@@ -118,16 +122,32 @@ def _forest(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places, Spots
     return cast(tuple[Homes, Places, Spots], tuple(cast(list[object], json.loads(out))))
 
 
-def _homes(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places]:
-    homes, found, _ = _forest(tmp_path, cols, limit)
+def _homes(tmp_path: Path, cols: int, limit: int, salt: str = "") -> tuple[Homes, Places]:
+    homes, found, _ = _forest(tmp_path, cols, limit, salt)
     return homes, found
 
 
-def test_every_animal_has_a_place_in_the_sidebar_at_its_usual_width(tmp_path):
-    homes, _ = _homes(tmp_path, 90, 233)
+def test_every_animal_gets_its_turn_in_the_sidebar_at_its_usual_width(tmp_path):
+    for name in ("scene.js", "habitats.js"):
+        shutil.copy(_MOD / name, tmp_path / name)
+    (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    # Every salt in one node: a shake's is the time in base 36.
+    script = f"""
+      import {{ homes, kodamaSpots, turns }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
+      const out = Array.from({{ length: 60 }}, (_, n) => (1797767000000 + n * 997).toString(36));
+      const names = {json.dumps(_NAMES)};
+      console.log(JSON.stringify(out.map((salt) => homes(turns(names, salt), 90, 3, 233, kodamaSpots(90, 3, 233)))));
+    """
+    run = subprocess.run(
+        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
+    shown = cast(list[Homes], json.loads(run.stdout))
 
-    assert sorted(homes) == sorted(_NAMES)
-    assert all(14 <= home["x"] <= 233 - 14 for home in homes.values())
+    assert {name for homes in shown for name in homes} == set(_NAMES)
+    for homes in shown:
+        assert set(_SETTLED) <= set(homes)
+        assert len(homes) >= 9
+        assert all(14 <= home["x"] <= 233 - 14 for home in homes.values())
 
 
 def test_each_animal_lives_where_it_would(tmp_path):
@@ -138,12 +158,13 @@ def test_each_animal_lives_where_it_would(tmp_path):
     in_a_tree = [name for name, home in homes.items() if home["feet"] < 60]
 
     assert in_a_pool == ["frog"]  # and nobody else stands in the water
-    assert sorted(in_a_tree) == ["bird", "owl"]
+    assert sorted(in_a_tree) == ["bird", "moth", "owl"]
     assert homes["snail"]["feet"] < homes["fox"]["feet"]  # on a stone, above the floor
 
 
-def test_animals_keep_clear_of_each_other(tmp_path):
-    homes, _ = _homes(tmp_path, 90, 233)
+@pytest.mark.parametrize("salt", _SALTS)
+def test_animals_keep_clear_of_each_other(tmp_path, salt):
+    homes, _ = _homes(tmp_path, 90, 233, salt)
 
     for one, other in itertools.combinations(homes, 2):
         depth = abs(homes[one]["feet"] - homes[other]["feet"])
@@ -151,8 +172,22 @@ def test_animals_keep_clear_of_each_other(tmp_path):
         assert abs(homes[one]["x"] - homes[other]["x"]) >= needed, f"{one} and {other}"
 
 
-def test_a_kodama_sits_among_the_leaves_of_each_tree_clear_of_every_animal(tmp_path):
-    homes, _, spots = _forest(tmp_path, 90, 233)
+@pytest.mark.parametrize("salt", _SALTS)
+def test_nobody_sits_in_front_of_the_moon_which_takes_a_click(tmp_path, module, salt):
+    homes, _, spots = _forest(tmp_path, 90, 233, salt)
+    moon = cast(dict[str, int], _evaluate(module, "m.MOON"))
+    x, y, reach = moon["x"] * 3, moon["y"] * 3, moon["radius"] * 3
+
+    for name, home in homes.items():
+        # An animal's box is 24 px wide and reaches 30 px up from its feet.
+        clear = abs(home["x"] - x) >= 12 + reach or home["feet"] <= y - reach or home["feet"] - 30 >= y + reach
+        assert clear, f"the {name} covers the moon"
+    assert all(abs(spot["x"] - x) >= 5 + reach or abs(spot["y"] - y) >= 6 + reach for spot in spots)
+
+
+@pytest.mark.parametrize("salt", _SALTS)
+def test_a_kodama_sits_among_the_leaves_of_each_tree_clear_of_every_animal(tmp_path, salt):
+    homes, _, spots = _forest(tmp_path, 90, 233, salt)
 
     assert spots
     for spot in spots:

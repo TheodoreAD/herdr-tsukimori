@@ -53,7 +53,7 @@ def test_each_letter_states_the_left_bearing_its_outline_starts_at():
 
 
 def _filled(canvas):
-    return {(x, y) for y, row in enumerate(canvas) for x, char in enumerate(row) if char not in ".D"}
+    return {(x, y) for y, row in enumerate(canvas) for x, char in enumerate(row) if char != "."}
 
 
 def test_every_state_of_every_creature_moves_in_its_own_way():
@@ -64,6 +64,94 @@ def test_every_state_of_every_creature_moves_in_its_own_way():
             drawn = creature_font.frames(poses, creature, state)
             assert len(drawn) == creature_font.FRAMES
             assert len({tuple(frame) for frame in drawn}) > 1, f"{creature} {state} does not move"
+
+
+def _width(canvas):
+    columns = [x for x, _y in _filled(canvas)]
+    return max(columns) - min(columns) + 1
+
+
+def test_the_moth_beats_its_wings_while_it_works_and_while_it_waits_for_you():
+    """Seen from above it is its own mirror image, so turning about shows nothing and the wings must."""
+    poses = creature_font.parse(_MAPS)
+
+    wide, half, folded, back = (_width(frame) for frame in creature_font.frames(poses, "moth", "working"))
+    assert wide > half == back > folded
+
+    wide, half, *_ = (_width(frame) for frame in creature_font.frames(poses, "moth", "blocked"))
+    assert wide > half
+
+
+def test_the_frog_leaps_at_the_top_of_its_circle_and_lands_at_the_foot():
+    frames = creature_font.frames(creature_font.parse(_MAPS), "frog", "working")
+
+    top = [min(y for _x, y in _filled(frame)) for frame in frames]
+    foot = [max(y for _x, y in _filled(frame)) for frame in frames]
+    assert top[0] < top[1] == top[3] < top[2]
+    assert foot[0] < foot[1] == foot[3] < foot[2]
+    # Clear of the canvas's first row, which reaches into the row above it in the sidebar.
+    assert top[0] > 0
+
+
+def test_four_maps_are_played_in_turn():
+    """The owl's eyes go all the way round, where there and back would swing them to one side only."""
+    frames = creature_font.frames(creature_font.parse(_MAPS), "owl", "working")
+
+    light = [next((row.index("W"), y) for y, row in enumerate(frame) if "W" in row) for frame in frames]
+    # Within the face, so without the circle the whole moves in.
+    up, right, down, left = (
+        (x - dx, y - dy) for (x, y), (dx, dy, _) in zip(light, creature_font._MOTION["working"], strict=True)
+    )
+    assert left[0] < up[0] == down[0] < right[0]
+    assert up[1] < right[1] == left[1] < down[1]
+
+
+def test_a_sleeper_breathes_once_while_its_z_rises():
+    """Each of its two maps is held for two frames: at a frame each it would pant."""
+    poses = creature_font.parse(_MAPS)
+
+    for creature in creature_font.creatures(poses):
+        # Without the z's, which rise at the right of the first seven rows.
+        out, out_still, breathed, breathed_still = (
+            [row[:9] if y < 7 else row for y, row in enumerate(frame)]
+            for frame in creature_font.frames(poses, creature, "idle")
+        )
+        assert out == out_still, creature
+        assert breathed == breathed_still != out, creature
+
+
+def test_every_creature_that_is_awake_has_eyes_with_a_light_in_them():
+    poses = creature_font.parse(_MAPS)
+
+    for creature in creature_font.creatures(poses):
+        pixels = "".join(poses[f"{creature} blocked"])
+        assert "D" in pixels, creature
+        assert "W" in pixels, creature
+
+
+def test_a_blocked_creature_that_cannot_show_it_turns_about_is_refused():
+    poses = creature_font.parse(_MAPS)
+    del poses["moth blocked 2"]
+    poses["moth blocked"] = [row.replace("H", "B") for row in poses["moth blocked"]]
+
+    with pytest.raises(ValueError, match="turning about would not show"):
+        _ = creature_font.frames(poses, "moth", "blocked")
+
+
+def test_a_font_has_one_number_wherever_it_is_named():
+    """An old number would show missing letters, or the last font until Herdr restarts."""
+    animals = (herdr._REPO_ROOT / "config/herdr-app/mods/tsukimori-forest/animals.js").read_text(encoding="utf-8")
+
+    assert _FONT.stem == creature_font.FAMILY.lower().replace(" ", "-")
+    assert f'.font_family("{creature_font.FAMILY}")' in animals
+
+
+def test_more_creatures_than_there_are_letters_for_are_refused():
+    """A seventeenth would be drawn with the letters of the first in the next appearance."""
+    one_more = _MAPS + "".join(f"\n== newt {state}\n" + "BBBBBBB......\n" * 13 for state in creature_font.STATES)
+
+    with pytest.raises(ValueError, match="more creatures"):
+        _ = creature_font.build(one_more)
 
 
 def test_no_two_creatures_have_nearly_the_same_outline():
@@ -177,22 +265,97 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
     casts = cast(list[list[int]], json.loads(out))
 
     assert len({tuple(each) for each in casts}) == len(casts)
-    assert {creature for each in casts for creature in each} == set(range(9))
+    assert {creature for each in casts for creature in each} == set(range(16))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_what_an_agent_runs_on_decides_which_creatures_it_can_be(tmp_path):
+    source = (herdr._REPO_ROOT / herdr._CREATURE_JS).read_text(encoding="utf-8")
+    for module in ('"gpui-kit"', '"herdr"'):
+        source = source.replace(f"from {module};", 'from "./stubs.mjs";')
+    (tmp_path / "creature.mjs").write_text(source, encoding="utf-8")
+    (tmp_path / "stubs.mjs").write_text(_STUBS, encoding="utf-8")
+    script = """
+      import { creature } from "./creature.mjs";
+      import { store } from "./stubs.mjs";
+      const picked = () => {
+        const first = Math.min(...creature("t1", "idle").calls.frames[0].map((c) => c.codePointAt(0)));
+        return Math.floor((first - 0xe000) / 16);
+      };
+      const dealt = (models) => {
+        store.set("tsukimori.agent-models", models);
+        const seen = new Set();
+        for (let n = 0; n < 200; n++) {
+          store.set("tsukimori.spirit-salt", n.toString(36));
+          seen.add(picked());
+        }
+        return [...seen].sort();
+      };
+      const on = (model, effort, step) => dealt({ t1: { model, effort, step } });
+      const subagent = (runs) => {
+        store.set("tsukimori.agent-models", { t1: { model: "claude-opus-5-6", effort: "xhigh" } });
+        const first = Math.min(...creature("a1", "idle", runs).calls.frames[0].map((c) => c.codePointAt(0)));
+        return [Math.floor((first - 0xe000) / 16)];
+      };
+      console.log(JSON.stringify({
+        "haiku medium": on("claude-haiku-5-5", "medium"),
+        "sonnet medium": on("claude-sonnet-5-6", "medium"),
+        "sonnet high": on("claude-sonnet-5-5", "high"),
+        "sonnet xhigh": on("claude-sonnet-5-6", "xhigh"),
+        "opus medium": on("claude-opus-5-6", "medium"),
+        "opus high": on("claude-opus-5-6", "high"),
+        "opus xhigh": on("claude-opus-5-6", "xhigh"),
+        "fable low": on("claude-fable-5-2", "low"),
+        "another": on("gpt-9-nova", "medium", null),
+        "another with a price": on("gpt-6-sol", "medium", "medium"),
+        "another with a price, xhigh": on("gpt-6-sol", "xhigh", "medium"),
+        "a cheap one, xhigh": on("gpt-6-luna", "xhigh", "small"),
+        "a step there is not": on("gpt-6-sol", "medium", "toString"),
+        "a haiku subagent": subagent({ model: "haiku", effort: null }),
+        "not known": dealt({}),
+        "no herdr-sessions": dealt(undefined),
+      }));
+    """
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    names = creature_font.creatures(creature_font.parse(_MAPS))
+    dealt = {what: {names[n] for n in numbers} for what, numbers in cast(dict[str, list[int]], json.loads(out)).items()}
+
+    assert dealt.pop("a haiku subagent") < {"sprout", "mushroom"}
+    small, medium = {"sprout", "mushroom"}, {"hedgehog", "frog", "bird", "moth", "hare", "squirrel"}
+    high, toughest = {"fox", "fawn", "badger", "boar"}, {"owl", "lynx", "bear"}
+    assert dealt == {
+        "haiku medium": small,
+        "sonnet medium": medium,
+        "sonnet high": medium,
+        "sonnet xhigh": high,
+        "opus medium": high,
+        "opus high": high,
+        "opus xhigh": toughest,
+        "fable low": toughest,
+        "another": {"snail"},
+        "another with a price": medium,
+        "another with a price, xhigh": high,
+        "a cheap one, xhigh": small,
+        "a step there is not": {"snail"},
+        "not known": {"snail"},
+        "no herdr-sessions": set(names),
+    }
 
 
 def test_every_mod_that_imports_the_spirits_gets_the_module():
-    """A patched upstream mod imports it by its patch, one of this repo's own mods as written."""
-    patched = {
-        mod
-        for mod, patch in herdr._ADDED_PATCHES
-        if 'from "./creature.js"' in (herdr._REPO_ROOT / patch).read_text(encoding="utf-8")
-    }
-    own = {
+    importing = {
         mod.name
         for mod in herdr._OWN_MODS_DIR.iterdir()
         if any('from "./creature.js"' in view.read_text(encoding="utf-8") for view in (mod / "views").glob("*.js"))
     }
     deployed = {m.path.parent.parent.name for m in herdr.managed_files() if m.path.name == "creature.js"}
 
-    assert patched | own == set(herdr._CREATURE_MODS)
-    assert deployed == patched | own
+    assert importing == set(herdr._CREATURE_MODS)
+    assert deployed == importing

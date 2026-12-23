@@ -1,0 +1,21 @@
+{
+  "place": "none",
+  "title": "Tsukimori clearing",
+  "palette": [
+    {
+      "title": "Moonlit clearing: open or close",
+      "command": "tsukimori-clearing.toggle",
+      "words": "forest spirits scene agents sessions meadow moon"
+    },
+    {
+      "title": "Moonlit clearing: the festival",
+      "command": "tsukimori-clearing.festival",
+      "words": "forest spirits scene creatures moon show"
+    },
+    {
+      "title": "Moonlit clearing: call the stag",
+      "command": "tsukimori-clearing.stag",
+      "words": "forest spirit deer flowers"
+    }
+  ]
+}

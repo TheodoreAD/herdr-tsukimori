@@ -1,4 +1,4 @@
-// Herdr sessions: saves every space, tab and split, and the Claude Code session in each pane,
+// Herdr sessions: saves every space, tab and split, and the agent's session in each pane,
 // every 2 minutes, and rebuilds them after a reboot: it offers that by itself once per boot, and
 // Restore sessions in the command palette does it any time.
 // After each save, the tabs whose sessions have moved on to other work are renamed; that is on
@@ -7,17 +7,42 @@
 // host.js builds; this file only schedules it and shows the result. Settings (the model, a namer
 // command, the state folder) are read from herdr-sessions.json in the app's folder.
 //
+// It also tells the other mods, under the shared keys below, which model and effort the session in each
+// terminal runs on, which the forest spirits show, which subagents run in it, and what agents asked the user.
+//
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
 // commands, and the dialog it opens, with props { dialog: true, text, title, restorable }.
 
 import { h_flex, v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
-import { appHome, checking, closeOverlay, nextCommand, notify, openOverlay, props, run, theme } from "herdr";
+import {
+  agents,
+  appHome,
+  checking,
+  closeOverlay,
+  nextCommand,
+  notify,
+  openOverlay,
+  props,
+  run,
+  setShared,
+  shared,
+  terminals,
+  theme,
+} from "herdr";
+import { restingAgents } from "./core/closing.js";
+import { withOthers } from "./core/models.js";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
+const AGENTS_EVERY_MS = 5_000;
+const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and tsukimori-sidebar
+const OTHER_MODELS_KEY = "tsukimori.other-models"; // written by session-panel
+const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
+const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar, session-panel and tsukimori-clearing
+const DISMISSED_KEY = "tsukimori.dismissed-questions"; // written by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
@@ -65,6 +90,7 @@ export default class HerdrSessions extends View {
     this.busy = "";
     this.asked = { restore: false, save: false }; // from the palette while something ran
     this.naming = false;
+    this.reading = false;
     if (checking()) return;
     // The host and the settings are made once, here; a command waits for them, so a bad settings file
     // is reported by whichever command runs first instead of stopping the mod.
@@ -77,6 +103,8 @@ export default class HerdrSessions extends View {
     });
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
+    cx.timer.every(AGENTS_EVERY_MS, (cx) => this.publishAgents(cx));
+    this.publishAgents(cx);
     this.offerOnce(cx);
     cx.spawn(async (cx) => {
       for (;;) {
@@ -123,6 +151,37 @@ export default class HerdrSessions extends View {
       cx.notify();
       this.name(cx, false);
       this.runAsked(cx);
+    });
+  }
+
+  /**
+   * Tells the other mods what each agent runs on, its subagents, and what waits for the user. Setting a shared
+   * value draws every mod again, so only a change is told.
+   * @param {Cx} cx
+   */
+  publishAgents(cx) {
+    if (this.reading) return;
+    this.reading = true;
+    cx.spawn(async () => {
+      try {
+        const here = agents();
+        const dismissed = shared(DISMISSED_KEY);
+        const addresses = here.map((agent) => agent.address);
+        const told = await (await this.commands).agents(
+          addresses,
+          restingAgents(here, terminals()),
+          Array.isArray(dismissed) ? dismissed : [],
+        );
+        for (const [key, value] of /** @type {const} */ ([
+          [MODELS_KEY, withOthers(told.models, shared(OTHER_MODELS_KEY), addresses)],
+          [SUBAGENTS_KEY, told.subagents],
+          [QUESTIONS_KEY, told.questions],
+        ]))
+          if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
+      } catch (error) {
+        console.warn(`herdr-sessions: agents: ${oneLine(error)}`);
+      }
+      this.reading = false;
     });
   }
 

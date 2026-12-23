@@ -5,7 +5,7 @@
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
 import { arranged, hide, normalisePreferences, partition, pin, place, preferencesOf, withPreferences } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/arrangement.js";
-import { iconPath, parseButtons, shownButtons } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js";
+import { iconPath, parseButtons, shownButtons, unnamedPanels, withLabels } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js";
 import { panelAfter, parseCommand } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/commands.js";
 import { aim, dragReady, dropOf, moveDrag, pressButton, previewLeft, previewWidth, slotAt } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/drag.js";
 import { ActionError, ConfigurationError } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/errors.js";
@@ -16,6 +16,7 @@ import { buttonWidth, fitCount, menuAnchor, menuHeight, toolbarSpace } from "../
 import { newMemory, parsePanels, parseRememberPanels, placeKeyOf, spaceKeyOf, stepMemory } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/panel-memory.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/settings.js";
 import { leftInset, windowControls } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/window-controls.js";
+import { commandsWidth, searchFit, searchText, shortcutOf } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/search.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { Button } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/buttons.js" */
@@ -117,7 +118,10 @@ export const coreFunctions = {
 
   // buttons.js
   parseButtons,
-  shownButtonIds: (/** @type {Button[]} */ buttons, /** @type {unknown} */ root) => ids(shownButtons(buttons, root)),
+  shownButtonIds: (/** @type {Button[]} */ buttons, /** @type {unknown} */ root, /** @type {string[]} */ files = []) =>
+    ids(shownButtons(buttons, root, new Set(files))),
+  unnamedPanels,
+  labelsOf: (/** @type {Button[]} */ buttons, /** @type {unknown} */ labels) => withLabels(buttons, labels).map((button) => button.label),
   iconPath,
 
   // arrangement.js
@@ -135,6 +139,11 @@ export const coreFunctions = {
   fitCount,
   toolbarSpace,
   menuHeight,
+  commandsWidth,
+  searchFit,
+  searchText,
+  shortcutOf: (/** @type {string} */ keys, /** @type {boolean} */ mac) =>
+    shortcutOf([{ section: "global", keys, action: "app.palette" }], mac, "app.palette"),
   // JSON has no undefined, so a null stands for "not known".
   menuAnchor: (
     /** @type {import("../../../config/herdr-app/mods/tsukimori-toolbar/core/overflow.js").Bounds | null} */ more,

@@ -2,10 +2,10 @@
 // Claude Code keeps one beside the session's, under `<session id>/subagents/`, with a `.meta.json`
 // that names the tool call which started it.
 
-import { getOr, isRecord } from "../shared/json.js";
+import { getOr, isRecord, parseRecord } from "../shared/json.js";
 import { stripSpace } from "../shared/text.js";
 import { asList, asRecord, or, pyStr, truthy } from "./python.js";
-import { epochSeconds, parseRecord } from "./records.js";
+import { epochSeconds } from "./records.js";
 import { newCall } from "./tool-calls.js";
 import { atLine, markResults } from "./turns.js";
 import { countUsage, noTokens } from "./usage.js";
@@ -36,6 +36,13 @@ export function newAgent() {
   };
 }
 
+/** @param {Json} record @returns {boolean} whether it says that the agent was stopped */
+function isInterruption(record) {
+  const { content } = asRecord(record.message);
+  const said = typeof content === "string" ? [content] : asList(content).map((block) => asRecord(block).text);
+  return said.some((text) => typeof text === "string" && text.startsWith("[Request interrupted"));
+}
+
 /**
  * One record of a subagent's own transcript: its tokens, its calls and whether it has ended.
  * @param {{ counted: Record<string, number> }} state
@@ -47,6 +54,8 @@ export function addAgentRecord(state, seen, record, at = null) {
   if (record.type === "user") {
     // The same result marking as for a turn: the subagent is one turn of its own.
     markResults({ tool_index: seen.tool_index, turns: [seen] }, record);
+    // One that was stopped is not marked as finished in its .meta.json: this is all that says so.
+    if (isInterruption(record)) seen.ended = true;
   }
   if (record.type !== "assistant") return;
   countUsage(state.counted, seen.tokens, record);

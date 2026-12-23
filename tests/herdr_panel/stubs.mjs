@@ -3,7 +3,7 @@
 // comes from `globalThis.scenario` (harness.mjs).
 
 export const unknown = new Set(); // builder methods Herdr's type file doesn't declare
-export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [] };
+export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [], ran: [], scrolled: [] };
 
 const known = () => globalThis.scenario.methods; // null when there's no type file to check against
 
@@ -35,6 +35,7 @@ export function element(tag, text) {
 // gpui-kit
 export const div = () => element("div");
 export const svg = (path) => element("svg", `[${path.split("/").pop().replace(".svg", "")}]`);
+export const image = (path) => element("image", `[${path.split("/").pop().replace(".svg", "")}]`);
 export class View {}
 
 // gpui-base
@@ -43,6 +44,9 @@ export const v_flex = () => element("v_flex");
 export const TextView = { markdown: (_id, text) => element("markdown", text) };
 export const EditorState = { new: (options) => ({ ...options, set_soft_wrap() {} }) };
 export const Editor = { new: (state) => element("editor", state.value) };
+
+// Which item each request was for, in order.
+export const ScrollHandle = { new: () => ({ scroll_to_item: (index) => host.scrolled.push(index) }) };
 
 // herdr
 const s = () => globalThis.scenario;
@@ -54,21 +58,20 @@ export const agents = () => [{ address: "t1", status: s().status, title: "agent"
 export const terminals = () => [{ address: "t1", pid: 1 }];
 export const focused = () => ({ terminal: "t1", cwd: s().cwd, agent: "t1" });
 export const window = () => ({ visible: true });
+export const spaces = () => [{ id: "s1", folder: s().cwd, machine: s().machine, active: true, tabs: [{ id: "tab1" }] }];
+export const panes = () => [{ tab: "tab1", cwd: s().cwd }];
 export const checking = () => false;
 export const props = () => s().props;
 export const appHome = () => s().home;
 export const notify = (notice) => host.notices.push(notice);
 export const openOverlay = (spec) => String(host.overlays.push(spec));
 export const closeOverlay = () => null;
+export const layout = () => s().layout ?? null;
+export const keys = () => [];
+export const run = (name) => host.ran.push(name);
 export const shared = (key) => host.shared.get(key);
 export const setShared = (key, value) => {
   host.shared.set(key, value);
 };
 // A mod waits here for its next command; the harness's `command` step answers.
 export const nextCommand = () => new Promise((resolve) => host.commands.push(resolve));
-
-// The panel starts one program of its own sake, `hc send`, and nothing here runs it. What it reads of the
-// machine comes through its host.js, which the harness swaps (tests/herdr_panel/session-host.mjs).
-export async function exec() {
-  return { code: 0, stdout: "", stderr: "" };
-}

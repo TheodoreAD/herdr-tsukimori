@@ -1,8 +1,8 @@
 // What a test of a mod's views needs, written once for every mod that has views: the mod loaded under
 // Node with stand-ins for Herdr's three modules, a stand-in for the context every Herdr callback gets,
 // and a few readers of the tree an element built. A mod's own `support/view-world.js` says which mod,
-// which global its stand-in for `herdr` reads the fake world from, and what `inv herdr.install-mods`
-// adds to the mod's folder.
+// which global its stand-in for `herdr` reads the fake world from, and what installing the
+// mod adds to its folder.
 //
 // The mod is copied into a temporary folder whose node_modules holds the stand-ins, so that
 // `import ... from "gpui-kit"` resolves to them and the mod's own files are the ones on disk,
@@ -94,6 +94,8 @@ export function createCx() {
   const tasks = [];
   /** @type {{ ms: number, body: (cx: Cx) => void }[]} */
   const timers = [];
+  /** @type {{ ms: number, body: (cx: Cx) => void }[]} what `timer.after` was asked for, not run */
+  const later = [];
   /** @type {Cx} */
   const cx = {
     notify: () => {
@@ -107,13 +109,16 @@ export function createCx() {
       every: (ms, body) => {
         timers.push({ ms, body });
       },
-      after: () => {},
+      after: (ms, body) => {
+        later.push({ ms, body });
+      },
     },
     focus_handle: () => ({ focus: () => {} }),
   };
   return {
     cx,
     timers,
+    later,
     notified: () => notified,
     /** Lets what the spawned bodies are waiting on run. */
     settle: () => new Promise((resolve) => setImmediate(resolve)),

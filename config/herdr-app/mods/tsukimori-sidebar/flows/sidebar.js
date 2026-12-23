@@ -1,10 +1,10 @@
 // The sidebar's state and what it shows: one object per window, asked by the views. `tick` is the only
 // thing that reads the world and starts work (git, PRs, machines); `build` turns what is known into the
 // model the views draw, with no side effects, so a view can call it on every draw. Everything that changes
-// something (a sort, a fold, a project) goes through a method here, so the views hold no state of their own
+// something (a fold, a project) goes through a method here, so the views hold no state of their own
 // that another view would need.
 
-import { agentSortOf, buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
+import { buildAgentsView, RANK, stampAgentChanges, topMemberStatus } from "../core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, spaceFolder } from "../core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../core/colours.js";
 import { parseJson } from "../core/json.js";
@@ -22,33 +22,35 @@ import {
   toggleProject,
   unfoldProject,
 } from "../core/projects.js";
-import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../core/sorting.js";
-import { liveChildren, parseTerminals } from "../core/terminals.js";
-import { nestRows, planMoves, readParents, spaceParents } from "../core/worktrees.js";
+import { readChanges, sinceOf, sortRows, stampChanges } from "../core/sorting.js";
+import { nestRows, planMoves } from "../core/worktrees.js";
 import { createForges } from "./forge.js";
 import { createGitReader } from "./git.js";
 import {
   AGENT_CHANGES_KEY,
-  AGENTS_SORT_KEY,
+  AGENT_ORDER_KEY,
   CHANGES_KEY,
   COLOURS_KEY,
   FOLDED_MACHINES_KEY,
-  PARENTS_KEY,
+  OLD_AGENT_CHANGES_KEY,
   PROJECTS_KEY,
-  SPACES_SORT_KEY,
   UPSTREAM_PROJECTS_KEY,
 } from "./keys.js";
 import { createMachines } from "./machines.js";
 import { createPrRefresher } from "./pr-refresh.js";
+import { readSessions } from "./sessions.js";
+import { currentView } from "./view.js";
 
 /** @import { AgentsView } from "../core/agents.js" */
 /** @import { CheckoutInfo } from "../core/checkouts.js" */
 /** @import { MachineGroup } from "../core/machines.js" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
+/** @import { PlacedQuestions } from "../core/questions.js" */
 /** @import { ProjectGroup, ProjectState } from "../core/projects.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { TabsPlan } from "../core/lists.js" */
 /** @import { Changes } from "../core/sorting.js" */
+/** @import { View } from "../core/view.js" */
 /** @import { Host, HostSpace, Runner } from "./host-type.js" */
 
 /**
@@ -76,10 +78,11 @@ import { createPrRefresher } from "./pr-refresh.js";
  *   this computer's rows cut into projects, null with only Main
  * @property {ReturnType<typeof describeNotice>} notice what to do about PR status, once for the list
  * @property {AgentsView} agents
+ * @property {PlacedQuestions} questions
  * @property {TabsPlan} plan
  * @property {string[]} order the agents' addresses in next-agent's order
- * @property {"manual" | "recent"} spacesSort
- * @property {string} agentsSort
+ * @property {View} view the view on show
+ * @property {"manual" | "recent"} spacesSort the spaces' order: by activity only while "recent" is on show
  * @property {ProjectState} projectState
  * @property {string | null} shownTab the tab the focused terminal is in
  * @property {(space: HostSpace) => boolean} quiet
@@ -98,7 +101,7 @@ export function createSidebar(host, initial) {
   /** @type {Changes} */
   let changes = readChanges(parseJson(host.recall(CHANGES_KEY) ?? ""));
   /** @type {Changes} */
-  let agentChanges = readChanges(parseJson(host.recall(AGENT_CHANGES_KEY) ?? ""));
+  let agentChanges = readChanges(host.shared(AGENT_CHANGES_KEY) ?? parseJson(host.recall(OLD_AGENT_CHANGES_KEY) ?? ""));
   /** @type {Set<string>} */
   let foldedMachines = new Set(readNames(host.recall(FOLDED_MACHINES_KEY)));
   let projects = readProjects(host.shared(PROJECTS_KEY) ?? host.shared(UPSTREAM_PROJECTS_KEY));
@@ -106,11 +109,6 @@ export function createSidebar(host, initial) {
   /** @type {string[] | null} */
   let frozen = null;
   let shortcut = "Ctrl";
-
-  /** @returns {"manual" | "recent"} */
-  const spacesSortId = () => spaceSortOf(host.shared(SPACES_SORT_KEY), settings.spacesSort).id;
-  /** @returns {string} */
-  const agentsSortId = () => agentSortOf(host.shared(AGENTS_SORT_KEY), settings.agentsSort).id;
 
   /** @param {string | null} text @returns {string[]} */
   function readNames(text) {
@@ -206,17 +204,13 @@ export function createSidebar(host, initial) {
       }
       const agents = host.agents();
       const agentStamped = stampAgentChanges(agentChanges, agents, now);
-      if (agentStamped.dirty) {
+      if (agentStamped.dirty || (host.shared(AGENT_CHANGES_KEY) ?? null) === null) {
         agentChanges = agentStamped.changes;
-        host.keep(AGENT_CHANGES_KEY, JSON.stringify(agentChanges));
+        host.setShared(AGENT_CHANGES_KEY, agentChanges);
       }
       const dealt = dealColours(readColours(host.shared(COLOURS_KEY)), spaces);
       if (dealt.changed) host.setShared(COLOURS_KEY, dealt.colours);
 
-      const rows = describe(spaces);
-      const parents = spaceParents(rows.map((row) => ({ id: row.space.id, name: row.name, git: row.git })));
-      if (JSON.stringify(parents) !== JSON.stringify(readParents(host.shared(PARENTS_KEY))))
-        host.setShared(PARENTS_KEY, parents);
       setProjects(
         reconcileProjects(
           projects,
@@ -231,7 +225,8 @@ export function createSidebar(host, initial) {
     build() {
       const spaces = host.spaces();
       const panes = host.panes();
-      const mode = spacesSortId();
+      const view = currentView(host, settings.view);
+      const mode = view === "recent" ? "recent" : "manual";
       const described = describe(spaces);
       const sorted = sortRows(described, { mode, changes, pressed, frozen });
       frozen = sorted.frozen;
@@ -248,16 +243,14 @@ export function createSidebar(host, initial) {
       });
       const local = groups.find((group) => group.machine === null)?.rows ?? [];
       const cut = groupByProject(local, projects);
-      const parents = readParents(host.shared(PARENTS_KEY));
+      const { listed, children, questions, asking } = readSessions(host);
       const agents = buildAgentsView({
-        agents: host.agents(),
-        children: liveChildren(parseTerminals(host.terminals())),
+        agents: listed,
+        children,
+        asking,
         spaces,
         panes,
-        sort: agentsSortId(),
         changes: agentChanges,
-        parents,
-        projects,
       });
       const plan = planSpacesTab(agents);
       // The order the rows are drawn in, which is the order next-agent follows: projects, when there are some.
@@ -271,10 +264,11 @@ export function createSidebar(host, initial) {
         projects: cut,
         notice: describeNotice(Object.values(prs.entries())),
         agents,
+        questions,
         plan,
         order: agentOrder(drawn, plan),
+        view,
         spacesSort: mode,
-        agentsSort: agents.byPriority ? "priority" : agentsSortId(),
         projectState: projects,
         shownTab: focus?.tab ?? null,
         quiet: (space) => isQuiet(space, plan, focus?.tab),
@@ -284,14 +278,6 @@ export function createSidebar(host, initial) {
 
     // ---- what a person changes
 
-    /** @param {string} id @returns {void} */
-    setSpacesSort(id) {
-      host.setShared(SPACES_SORT_KEY, spaceSortOf(id, settings.spacesSort).id);
-    },
-    /** @param {string} id @returns {void} */
-    setAgentsSort(id) {
-      host.setShared(AGENTS_SORT_KEY, agentSortOf(id, settings.agentsSort).id);
-    },
     /** @param {boolean} value whether a row is held down: the order then stands still */
     press(value) {
       pressed = value;
@@ -347,10 +333,13 @@ export function createSidebar(host, initial) {
     },
     /**
      * @param {readonly string[]} addresses
-     * @returns {void} gives next-agent the order the lists draw
+     * @returns {void} gives next-agent, and the status bar's "need you", the order the lists draw
      */
     publishOrder(addresses) {
       host.setAgentOrder([...addresses]);
+      // Setting a shared value draws every mod again, so only a change is told.
+      if (JSON.stringify(addresses) !== JSON.stringify(host.shared(AGENT_ORDER_KEY)))
+        host.setShared(AGENT_ORDER_KEY, [...addresses]);
     },
     /** @param {string} address @returns {number | undefined} when the agent last changed state, epoch ms */
     agentSince: (address) => agentChanges[address]?.at,

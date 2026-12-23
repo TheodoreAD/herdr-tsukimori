@@ -97,6 +97,13 @@ for (const step of scenario.steps) {
     host.commands.shift()?.(step.command);
     await new Promise((r) => setImmediate(r));
     await settle();
+  } else if (step.share) {
+    // A shared value another mod wrote, with the time it was written, and the look the panel's timer takes at it.
+    host.shared.set(step.share, { ...JSON.parse(step.value), at: Date.now() });
+    for (let looks = 0; looks < 3; looks++) {
+      view.tick(cx);
+      await settle();
+    }
   } else if (step.timers) {
     for (const work of host.timers.splice(0)) work(cx);
   } else if (step.outline) {
@@ -110,5 +117,7 @@ result.ids = [...walk(last)].filter((n) => n.handlers.on_click && n.id).map((n) 
 result.unknown = [...unknown].sort();
 result.clipboard = host.clipboard;
 result.overlays = host.overlays;
+result.ran = host.ran;
+result.scrolled = host.scrolled;
 result.shared = Object.fromEntries(host.shared);
 process.stdout.write(JSON.stringify(result));

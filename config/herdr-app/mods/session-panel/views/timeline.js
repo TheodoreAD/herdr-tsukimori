@@ -1,4 +1,4 @@
-// The Timeline tab: one card per prompt, newest first, and inside an open card a tree of what the
+// The timeline: one card per prompt, newest first, and inside an open card a tree of what the
 // agent did, in which every row opens. `panel` is the mod's view, which holds what is open and the
 // details already read.
 
@@ -17,6 +17,7 @@ import {
   duration,
   exactly,
   figure,
+  fresh,
   icon,
   iconButton,
   input,
@@ -86,6 +87,7 @@ export function timelineView(panel, t) {
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
+    .track_scroll(panel.scroll)
     .pb(12)
     .children(d.turns.map((turn, i) => turnBlock(panel, t, turn, i, status)));
   if (d.prompts > d.turns.length) {
@@ -115,7 +117,7 @@ export function timelineView(panel, t) {
     .flex_1()
     .min_h(0)
     .child(header(panel, t, d))
-    .child(headerRows(t, d))
+    .child(headerRows(t, d, { standingShown: panel.standingShown() }))
     .child(list);
 }
 
@@ -139,7 +141,7 @@ function header(panel, t, d) {
           .min_w(0)
           .truncate()
           .font_semibold()
-          .child(d.title ?? "Claude Code session"),
+          .child(d.title ?? "Session without a name"),
       )
       // The timeline stays where it is while the session is read again; only this mark says so.
       .when(panel.problem !== null, (el) =>
@@ -170,7 +172,8 @@ function header(panel, t, d) {
 function spentCreature(turn) {
   const k = turn.tokens;
   const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
-  const tip = `${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(input(k))} tokens read, ${cached}% of them from the cache, ${compact(k.out)} written`;
+  const cost = turn.usd > 0 || !input(k) ? money(turn.usd) : "What it cost is not known";
+  const tip = `${cost}: ${creatureFor(turn.usd).name}. ${compact(fresh(k))} tokens in and ${compact(k.out)} written; ${cached}% of all it read came from the cache`;
   return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
 }
 
@@ -425,7 +428,7 @@ function turnStats(t, turn, running) {
         .items_center()
         .tooltip(tip + by)
         .child(glyph("up", t.dim, 10))
-        .child(figure(whole(input(k)), value))
+        .child(figure(whole(fresh(k)), value))
         .child(div().w(4))
         .child(glyph("down", t.dim, 10))
         .child(figure(whole(k.out), value)),
@@ -487,8 +490,9 @@ function ribbon(panel, t, turn) {
  * @param {Element} spec.main
  * @param {Element[]} [spec.trailing]
  * @param {(cx: Cx) => void} [spec.onClick]
+ * @param {boolean} [spec.marked] Whether to point it out.
  */
-function row(key, t, { open = null, name, color, main, trailing = [], onClick }) {
+function row(key, t, { open = null, name, color, main, trailing = [], onClick, marked = false }) {
   return (
     h_flex()
       .id(key)
@@ -499,6 +503,7 @@ function row(key, t, { open = null, name, color, main, trailing = [], onClick })
       .items_start()
       .min_w(0)
       .rounded(5)
+      .when(marked, (el) => el.bg(t.selected))
       .when(!!onClick, (el) =>
         el
           .cursor_pointer()
@@ -948,6 +953,7 @@ function callNode(panel, t, call) {
         color: failed ? t.ansi1 : kindColor(t, call.kind),
         main,
         trailing,
+        marked: panel.marked === call.id,
         onClick: (cx) => panel.openCalls(call.id, open, [call], cx),
       }),
     );
@@ -1101,7 +1107,16 @@ function subagent(panel, t, call) {
     stat(`a-calls-${call.id}`, "terminal", String(a.calls.length + a.earlier), "Calls it made", t.muted, t.dim),
   );
   if (total(a.tokens) > 0) {
-    facts.child(stat(`a-in-${call.id}`, "up", compact(input(a.tokens)), "Tokens read", t.muted, t.dim));
+    facts.child(
+      stat(
+        `a-in-${call.id}`,
+        "up",
+        compact(fresh(a.tokens)),
+        "Tokens in, without those read back from the cache",
+        t.muted,
+        t.dim,
+      ),
+    );
     facts.child(stat(`a-out-${call.id}`, "down", compact(a.tokens.out), "Tokens written", t.muted, t.dim));
   }
   box.child(facts);

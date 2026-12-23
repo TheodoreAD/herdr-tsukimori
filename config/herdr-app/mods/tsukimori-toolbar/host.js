@@ -7,6 +7,8 @@ import {
   appHome,
   checking,
   closeOverlay,
+  home,
+  keys,
   layout,
   nextCommand,
   notify,
@@ -55,6 +57,7 @@ export function createHost() {
     now: () => Date.now(),
     window: () => window(),
     zoom: () => settings().zoom || 1,
+    keys: () => keys(),
     theme: () => theme(),
     // props() is typed `any` by Herdr; it is an object, or nothing.
     props: () => {
@@ -62,6 +65,7 @@ export function createHost() {
       return isRecord(given) ? given : {};
     },
     appHome: () => appHome(),
+    home: () => home(),
     readText: async (path) => {
       try {
         return await readTextFile(path);

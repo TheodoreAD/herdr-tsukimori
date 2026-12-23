@@ -1,7 +1,7 @@
 # The Herdr session panel: why it is shaped this way
 
-The panel (`config/herdr-app/mods/session-panel/`) shows the focused terminal's Claude Code session
-as a prompt timeline, and the plans of its repo. What it does is in
+The panel (`config/herdr-app/mods/session-panel/`) shows the session in the focused terminal, Claude
+Code's, Codex's, Copilot's or Antigravity's, as a prompt timeline. What it does is in
 [docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
 what neither says.
 
@@ -12,12 +12,45 @@ what neither says.
   left to the status line: context, cache, cost, limits, model, branch and dirty count stay in
   Claude Code's status line, which follows the user to every terminal and IDE. A per-session numbers
   card was offered and dropped for that reason.
+- **Every fact has one place, since 2026-12-23.** The user wanted the statuses on the bottom bar,
+  "traditionally the status bar", for one place to look at: how the focused session stands and how
+  much is left are the status bar's, what the session did is the panel's. The bar replaced
+  `workspace-status`. It is a view of this mod, so that the pills, the readers and git's answer
+  exist once, and it reads no transcript, because it is on screen all the time.
 - **It is cross-platform**: one JavaScript data layer, with the per-OS commands (stat, a ranged
   read, a listing, the process table) in `shared/os-commands.js` and an answer to each of them for
   Linux, macOS and Windows, and nothing Windows-only without an equivalent.
 - **It needs no hook, no Python, no `uv` and nothing installed in Claude Code.** The mod reads
-  Claude Code's files itself; Claude Code does not know the panel exists. Only the Plans tab runs
-  another program, plan-conveyor's `plans.py`, and is absent without it and a Python.
+  Claude Code's files itself; Claude Code does not know the panel exists.
+
+## One panel for several programs
+
+Since 2026-12-23 the panel also shows Codex's, Copilot's and Antigravity's sessions, and is built so
+that the next program is a file or two:
+
+- **`flows/programs.js` is the list.** A program says how its session is found under a terminal's
+  shell, where its file is, how a line of it is read, and what else is known of it. Everything after
+  that, the reading in pieces, the cache, the token sums and the views, asks for a program and never
+  which one it is.
+- **A new program's reader makes events, not state.** `core/readers/` has a pure function for each
+  that turns one record into events (a prompt, a call, its result, tokens used), and
+  `core/session-events.js` folds them into the state Claude Code's transcripts make. The same events
+  fill a row that is opened. A reader that wrote the state itself would have to repeat the rules for
+  turns, subagents and counting once.
+- **Claude Code's own reader was left as it is.** It came first, its golden files hold it to the
+  byte, and its records do not map one to one: a message arrives in several records, and subagents
+  have files of their own.
+- **A tool is told as the tool of Claude Code's it is like**, with that tool's arguments, since the
+  labels, colours and layouts are written for those. A tool that is like none shows under its own
+  name.
+- **Codex's session is found by folder, because nothing better can be read.** Its files name no
+  process: one background program writes them for all terminals, its lock files outlive the
+  sessions, and the SQLite log that has process ids cannot be read from a mod. Herdr learns a
+  shell's folder at the prompt, so after `cd there; codex` on one line the folder is the old one,
+  and the folder's name in Codex's terminal title settles it.
+- **The records are read tolerantly.** None of these files is a documented interface, so a record or
+  tool the reader does not know is passed over or shown plainly, never an error.
+- **No session of anybody's is in the tests.** Their records are written by hand after real ones.
 
 ## Built here rather than adopting herdr-over9k
 
@@ -51,7 +84,7 @@ shape and no code was copied.
   load parses at most 64 MiB (a huge first load is spread over polls) and a line too long to read is
   counted and stepped over. The parse is kept in memory and written to the app's data folder at most
   every 15 s, so a restart continues from the last offset.
-- **Polling is paced** (`core/polling.js`): no sooner than every 5 s, doubling to 30 s while the
+- **Polling is paced** (`shared/polling.js`): no sooner than every 5 s, doubling to 30 s while the
   answer is unchanged, and not at all while the panel is hidden. Git's facts are cached 10 s,
   toolchain versions 5 min, the newest status-line snapshot 30 s and the terminal-to-session mapping
   60 s.
@@ -64,7 +97,7 @@ shape and no code was copied.
 
 - **A slow or lost read leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`**
   (`flows/read-watch.js`). Herdr's engine ends a script that runs too long and says nothing, so a
-  read can stop without an answer. `core/polling.js` gives up on it after a minute, and the line
+  read can stop without an answer. `shared/polling.js` gives up on it after a minute, and the line
   says what it was doing. With `waiting` set it hung on that program or file; with `waiting` null it
   was ended in our own code, after the call in `last`. It holds call names, times and sizes, never a
   path or any text of a session.
@@ -120,8 +153,9 @@ What the user settled over the looks of 2026-12-20. A new element follows these 
   activity ribbon in a band across the card.
 - **Creatures are original art, read at a glance** as a silhouette, in profile where it can be.
   Their cost ladder (`views/sprigs.js`) is fixed dollar steps, $0, 0.25, 0.75, 2, 5, 12 and 30, each
-  creature about half as common as the one below. Checked on 2026-12-20 against 1,875 turns over 135
-  days: half cost under $0.39, nine in ten under $4.63, 99 in 100 under $34, the most $140.
+  about half as common as the one below, and four of them are split between creatures: at $1.25, at
+  $2.75 and 3.75, at $8 and at $18. Checked on 2026-12-20 against 1,875 turns over 135 days: half
+  cost under $0.39, nine in ten under $4.63, 99 in 100 under $34, the most $140.
 
 Judge a change on a picture of the running app (`inv herdr.shot`), not on the headless outline.
 
@@ -140,6 +174,10 @@ spirit passed there while the sidebar's creatures never changed.
   and moves in whole percents.
 - A long reply is cut short in place. A box of its own with a scrollbar was passed over: a scroller
   inside the panel's scroller.
-- Only the focused terminal's repo, repo and store plans, unscoped ideas left out.
-- No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
+- **No tabs, since 2026-12-22.** The timeline is the session view. The plans were a second tab and
+  are a panel of their own (`mods/plans-panel/`), because they belong to the space's folder and not
+  to a session. It lists the plans of that repo and of the store, and leaves unscoped ideas out.
+- **The panel is called Session.** That word is the `title` in its `mod.json`, and the toolbar's
+  button takes it from there, so another name is one edit.
+- No inbox of blocked and done agents: the sidebar's Waiting view already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.

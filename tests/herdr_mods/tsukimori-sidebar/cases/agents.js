@@ -1,4 +1,4 @@
-// Cases for the agents list: titles, ranks, sub-agents, pins, and the four ways of gathering agents.
+// Cases for the agents list: titles, ranks, sub-agents and pins.
 // Several restate the upstream mod's own tests. No Node imports: QuickJS loads this file.
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
@@ -21,16 +21,12 @@ const agent = (/** @type {string} */ address, /** @type {object} */ over = {}) =
 });
 const tabOf = (/** @type {string} */ id, /** @type {string} */ name, named = true) => ({ id, name, named, settled: false });
 const space = (/** @type {string} */ id, /** @type {{ id: string, name: string, named: boolean, settled: boolean }[]} */ tabs) => ({ id, name: `Space ${id.slice(1)}`, tabs });
-const NO_PROJECTS = { projects: [], assigned: [], folded: [] };
 const base = (/** @type {object[]} */ agents, /** @type {object} */ over = {}) => ({
   agents,
   terminals: [],
   spaces: [],
   panes: [],
-  sort: "priority",
   changes: {},
-  parents: {},
-  projects: NO_PROJECTS,
   ...over,
 });
 const live = (/** @type {string} */ address, /** @type {string | null} */ parent, /** @type {string} */ status) => ({ address, parent, state: "live", status });
@@ -69,8 +65,40 @@ export const cases = [
   { name: "the listed status wins, still with done as idle", fn: "kidStatus", args: [{ address: "t2", status: "working" }, [["t2", "done"]]], expect: "idle" },
   { name: "the most urgent sub-agent state", fn: "topSubStatus", args: [["working", "blocked", "idle"]], expect: "blocked" },
   { name: "no sub-agents, no state", fn: "topSubStatus", args: [[]], expect: null },
+  {
+    name: "every subagent of a session has a row, however many there are",
+    fn: "subagentRows",
+    args: [{ t1: [{ id: "a", name: "Look", model: "sonnet" }, { id: "b", name: "Read", model: "claude-haiku-5-5" }, { id: "c", name: "Try", model: null }, { id: "d", name: "Fix", model: "opus" }] }, "t1"],
+    expect: [
+      { id: "a", name: "Look", model: "Sonnet", at: null, runs: { model: "sonnet", effort: null }, call: null },
+      { id: "b", name: "Read", model: "Haiku 5.5", at: null, runs: { model: "claude-haiku-5-5", effort: null }, call: null },
+      { id: "c", name: "Try", model: "", at: null, runs: { model: null, effort: null }, call: null },
+      { id: "d", name: "Fix", model: "Opus", at: null, runs: { model: "opus", effort: null }, call: null },
+    ],
+  },
+  {
+    name: "a subagent that names no model runs on its session's, and one that does keeps its own effort",
+    fn: "subagentRows",
+    args: [
+      { t1: [{ id: "a", name: "Look", model: null, effort: null, at: 5 }, { id: "b", name: "Read", model: "sonnet", effort: "high", at: 6, call: "toolu_1" }] },
+      "t1",
+      { t1: { model: "claude-opus-5-6", effort: "xhigh" } },
+    ],
+    expect: [
+      { id: "a", name: "Look", model: "Opus 5.6", at: 5, runs: { model: "claude-opus-5-6", effort: "xhigh" }, call: null },
+      { id: "b", name: "Read", model: "Sonnet", at: 6, runs: { model: "sonnet", effort: "high" }, call: "toolu_1" },
+    ],
+  },
+  { name: "a session that runs no subagent has no rows", fn: "subagentRows", args: [{ t2: [] }, "t1"], expect: [] },
+  { name: "a model is named by its family, version and effort", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6", effort: "high" } }, "t1"], expect: "Opus 5.6 on high" },
+  { name: "a model's date is not its version", fn: "modelName", args: [{ t1: { model: "claude-sonnet-5-20261001", effort: null } }, "t1"], expect: "Sonnet 5" },
+  { name: "a model of another shape is named as it is", fn: "modelName", args: [{ t1: { model: "gpt-6-sol", effort: "medium" } }, "t1"], expect: "gpt-6-sol on medium" },
+  { name: "an agent nothing is known of has no model name", fn: "modelName", args: [{ t1: { model: "claude-opus-5-6" } }, "t2"], expect: null },
+  { name: "without herdr-sessions no agent has a model name", fn: "modelName", args: [undefined, "t1"], expect: null },
   { name: "a folded header says its most urgent member", fn: "topMemberStatus", args: [["idle", "done", "working"]], expect: "done" },
-  { name: "the four ways of gathering", fn: "agentSorts", args: [], expect: ["priority", "space", "main-space", "project"] },
+  { name: "an idle session ranks as idle", fn: "urgencyOf", args: ["idle", [], false], expect: 1 },
+  { name: "a question that holds up work ranks it as a blocked one", fn: "urgencyOf", args: ["idle", ["working"], true], expect: 4 },
+  { name: "without one the most urgent sub-agent ranks it", fn: "urgencyOf", args: ["idle", ["working"], false], expect: 2 },
 
   {
     name: "terminals are checked into the few facts that are used",
@@ -123,35 +151,6 @@ export const cases = [
     fn: "agentsSummary",
     args: [base([agent("a1", { status: "working" }), agent("a2", { status: "working" }), agent("a3", { status: "working", pinned: true })], { terminals: [live("a2", "a1", "working"), live("a3", "a1", "working")] })],
     expect: { count: 2, list: ["a3", "a1"], groups: [{ id: "pinned", label: "Pinned", status: null, members: ["a3"] }, group(SECTIONS.working, ["a1"])], labels: { a1: "Claude Code", a3: "Claude Code" } },
-  },
-  {
-    name: "by space: agents of one space are together, in the order the spaces first appear",
-    fn: "agentsSummary",
-    args: [base([agent("a1", { space: "s1", space_name: "One" }), agent("a2", { space: "s2", space_name: "Two" }), agent("a3", { space: "s1", space_name: "One" })], { sort: "space" })],
-    expect: { count: 3, list: ["a1", "a3", "a2"], groups: [{ id: "sp-s1", label: "One", status: null, members: ["a1", "a3"] }, { id: "sp-s2", label: "Two", status: null, members: ["a2"] }], labels: { a1: "Claude Code", a2: "Claude Code", a3: "Claude Code" } },
-  },
-  {
-    name: "by main space: a worktree's agents go with its main checkout's, a space with no parent is its own group",
-    fn: "agentsSummary",
-    args: [base([agent("a1", { space: "s1", space_name: "repo" }), agent("a2", { space: "s3", space_name: "solo" }), agent("a3", { space: "s2", space_name: "feature" })], { sort: "main-space", parents: { s1: { key: "R", label: "repo" }, s2: { key: "R", label: "repo" } } })],
-    expect: { count: 3, list: ["a1", "a3", "a2"], groups: [{ id: "repo-R", label: "repo", status: null, members: ["a1", "a3"] }, { id: "sp-s3", label: "solo", status: null, members: ["a2"] }], labels: { a1: "Claude Code", a2: "Claude Code", a3: "Claude Code" } },
-  },
-  {
-    name: "without parents published, main space grouping falls back to each space",
-    fn: "agentsSummary",
-    args: [base([agent("a1", { space: "s1", space_name: "One" }), agent("a2", { space: "s2", space_name: "Two" })], { sort: "main-space" })],
-    expect: { count: 2, list: ["a1", "a2"], groups: [{ id: "sp-s1", label: "One", status: null, members: ["a1"] }, { id: "sp-s2", label: "Two", status: null, members: ["a2"] }], labels: { a1: "Claude Code", a2: "Claude Code" } },
-  },
-  {
-    name: "by project: Main first, then the projects in their order, whatever order the agents are in",
-    fn: "agentsSummary",
-    args: [
-      base([agent("a2", { space: "s2", space_name: "Two" }), agent("a1", { space: "s1", space_name: "One" })], {
-        sort: "project",
-        projects: { projects: [{ id: "p1", name: "Work" }], assigned: [{ space: "s2", machine: null, folder: "/x", project: "p1" }], folded: [] },
-      }),
-    ],
-    expect: { count: 2, list: ["a1", "a2"], groups: [{ id: "project-main", label: "Main", status: null, members: ["a1"] }, { id: "project-p1", label: "Work", status: null, members: ["a2"] }], labels: { a1: "Claude Code", a2: "Claude Code" } },
   },
   {
     name: "two agents in one tab are called by their own titles",

@@ -11,13 +11,16 @@
       "type": "column",
       "children": [
         {
-          "id": "brand",
+          "id": "sidebar-top",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome"
+            "mod": "tsukimori-sidebar",
+            "props": {
+              "view": "top"
+            }
           },
           "size": {
-            "px": 46
+            "px": 42
           },
           "window_drag": true
         },
@@ -75,6 +78,19 @@
             "px": 42
           },
           "children": [
+            {
+              "id": "clearing-gate",
+              "type": "block",
+              "size": {
+                "px": 0
+              },
+              "content": {
+                "mod": "tsukimori-clearing",
+                "props": {
+                  "gate": true
+                }
+              }
+            },
             {
               "id": "tabs",
               "type": "block",
@@ -135,8 +151,22 @@
                       }
                     },
                     {
+                      "id": "plans",
+                      "icon": "mods/plans-panel/plans.svg",
+                      "group": "panels",
+                      "when": {
+                        "file": "~/.agents/skills/plan-conveyor/scripts/plans.py",
+                        "hint": "It lists plan-conveyor's plans. Install that skill, with `npx skills` or apm, to have it."
+                      },
+                      "action": {
+                        "type": "panel",
+                        "container": "panel",
+                        "stack": "panel-body",
+                        "target": "plans"
+                      }
+                    },
+                    {
                       "id": "session",
-                      "label": "Session",
                       "icon": "mods/session-panel/session.svg",
                       "group": "panels",
                       "action": {
@@ -153,19 +183,6 @@
                 "weight": 1
               },
               "window_drag": true
-            },
-            {
-              "id": "panel-toggle",
-              "type": "block",
-              "size": {
-                "px": 36
-              },
-              "content": {
-                "mod": "tsukimori-sidebar",
-                "props": {
-                  "view": "panel-toggle"
-                }
-              }
             }
           ]
         },
@@ -181,7 +198,10 @@
                 "pane": {
                   "header": {
                     "content": {
-                      "mod": "better-changes"
+                      "mod": "tsukimori-sidebar",
+                      "props": {
+                        "view": "pane"
+                      }
                     },
                     "reveal": "always",
                     "height": 30,
@@ -200,6 +220,14 @@
                   "gap": 8,
                   "lone": true
                 }
+              }
+            },
+            {
+              "id": "clearing",
+              "type": "block",
+              "hidden": true,
+              "content": {
+                "mod": "tsukimori-clearing"
               }
             },
             {
@@ -239,6 +267,13 @@
                       }
                     },
                     {
+                      "id": "plans",
+                      "type": "block",
+                      "content": {
+                        "mod": "plans-panel"
+                      }
+                    },
+                    {
                       "id": "session",
                       "type": "block",
                       "content": {
@@ -267,7 +302,10 @@
               "id": "status",
               "type": "block",
               "content": {
-                "mod": "workspace-status"
+                "mod": "session-panel",
+                "props": {
+                  "view": "status"
+                }
               },
               "size": {
                 "weight": 1

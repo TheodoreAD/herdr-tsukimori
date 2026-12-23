@@ -9,7 +9,6 @@
  * @property {string} platform "windows", "win32", "macos", "darwin" or "linux"
  * @property {string} home the user's home directory, with `/` separators
  * @property {() => number} now epoch milliseconds
- * @property {(instant: number) => number} utcOffsetMinutes minutes east of UTC at that instant
  * @property {() => Promise<void>} pause starts a new slice of script time: Herdr's engine stops a script
  *   that runs for about half a second without a host call or timer in between, and a promise that is
  *   already settled does not count, so long work calls this every few tens of milliseconds

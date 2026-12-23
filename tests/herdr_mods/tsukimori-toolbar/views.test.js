@@ -175,7 +175,7 @@ test("a narrow bar sends what has no room to the ⋮, and the menu is handed tho
       width: 240,
       height: 76,
       at: { x: 786, y: 42 },
-      props: { menu: true, width: 240, buttons: ESTRO_BUTTON_PROPS, overflow: ["issues", "session"] },
+      props: { menu: true, width: 240, buttons: ESTRO_BUTTON_PROPS, labels: {}, overflow: ["issues", "session"] },
     },
   ]);
 });
@@ -195,6 +195,7 @@ test("the window's own buttons are drawn when Herdr says to, and run their comma
     idsOf(tree).filter((id) => id.startsWith("window-")),
     ["window-minimize", "window-maximize", "window-close"],
   );
+  assert.equal(idsOf(tree).at(-1), "window-close", "nothing stands between the close button and the corner");
   assert.equal(byId(tree, "window-maximize")?.tooltip, "Maximize");
   fire(byId(tree, "window-maximize"), "on_click", {}, world.cx);
   fire(byId(tree, "window-close"), "on_click", {}, world.cx);
@@ -204,6 +205,13 @@ test("the window's own buttons are drawn when Herdr says to, and run their comma
   );
   fake.world.window = { platform: "windows", titlebar: "none", buttons: true, maximized: true, fullscreen: false };
   assert.equal(byId(render(), "window-maximize")?.tooltip, "Restore");
+});
+
+test("a command hides the panel and brings back the one that was open", async (t) => {
+  const { fake, world } = await toolbar(t);
+  fake.sendCommand("toggle-panel");
+  await world.settle();
+  assert.deepEqual(fake.calls, [{ name: "layout.toggle", args: { id: "panel" } }]);
 });
 
 test("a command arriving by key reaches every button, and the ⋮", async (t) => {
@@ -299,6 +307,32 @@ test("a button definition that cannot be used is left out and logged once", asyn
   assert.deepEqual(fake.warnings, ['button "bad": has no action']);
 });
 
+test("a button with no label and a file to wait for appears, by its panel's title, once the file is there", async (t) => {
+  const fake = createFakeHost();
+  fake.world.layout = { id: "root", children: [{ id: "plans", content: { mod: "plans-panel" } }] };
+  const action = { type: "panel", container: "panel", stack: "panel-body", target: "plans" };
+  fake.world.props = { buttons: [{ id: "plans", when: { file: "~/plans.py" }, action }], rememberPanels: false };
+  fake.world.files.set("/home/test/.config/herdr-app/mods/plans-panel/mod.json", '{ "title": "Plans" }');
+  const View = await loadMod(t, fake);
+  const world = createCx();
+  const view = new View();
+  view.init(undefined, world.cx);
+  await world.settle();
+  assert.deepEqual(buttonIds(view.render(world.cx).node), []);
+
+  fake.world.files.set("/home/test/plans.py", "");
+  assert.deepEqual(
+    world.later.map((timer) => timer.ms),
+    [60_000],
+    "a missing file is looked for again",
+  );
+  world.later[0]?.body(world.cx);
+  await world.settle();
+  const tree = view.render(world.cx).node;
+  assert.equal(textOf(byId(tree, "button-plans") ?? ""), "Plans");
+  assert.equal(world.later.length, 1, "and not after it was found");
+});
+
 // ---- the ⋮ menu
 
 /** @param {string[]} overflow */
@@ -323,6 +357,17 @@ test("the menu lists the buttons it was handed, with a pin each, at the width an
   assert.deepEqual(called(tree, "w"), [240]);
   assert.deepEqual(called(tree, "h"), [76]);
   assert.equal(textOf(byId(tree, "menu-issues") ?? ""), "Issues");
+});
+
+test("a row for a button the layout does not name is called what the bar calls it", async (t) => {
+  const fake = createFakeHost();
+  const buttons = [{ id: "session", action: { type: "command", name: "x.y" } }];
+  fake.world.props = { menu: true, width: 240, buttons, labels: { session: "Session" }, overflow: ["session"], overlay: "overlay-7" };
+  const View = await loadMod(t, fake);
+  const world = createCx();
+  const view = new View();
+  view.init(undefined, world.cx);
+  assert.equal(textOf(byId(view.render(world.cx).node, "menu-session") ?? ""), "Session");
 });
 
 test("a click on a row closes the menu and does what the button does", async (t) => {
@@ -382,3 +427,56 @@ test("a menu row for a button the layout no longer has is not drawn", async (t) 
     ["menu-session"],
   );
 });
+
+// ---- the search field
+
+/** @param {import("./support/view-world.js").Node | undefined} node */
+const width = (node) => called(node, "w")[0];
+
+test("the field stands in the middle, as wide as the room allows, and opens the picker", async (t) => {
+  const { fake, render, resize, world } = await toolbar(t);
+  fake.world.keys = [{ section: "global", keys: "ctrl-shift-k", action: "mod.open:picker" }];
+  const wide = idsOf(render());
+  assert.ok(wide.indexOf("new-tab") < wide.indexOf("search") && wide.indexOf("search") < wide.indexOf("button-files"));
+  assert.equal(width(byId(render(), "search")), 420);
+  assert.equal(textOf(byId(render(), "search-shortcut") ?? ""), "Ctrl ⇧ K");
+  fire(byId(render(), "search"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.calls, [{ name: "mod.open", args: { name: "picker" } }]);
+  assert.ok(resize(800).kids.length > 0);
+  const narrower = Number(width(byId(render(), "search")));
+  assert.ok(narrower >= 200 && narrower < 420, String(narrower));
+});
+
+test("with little room the field is an icon, then nothing, and no panel button leaves the bar for it", async (t) => {
+  const { resize } = await toolbar(t);
+  const seen = new Set();
+  for (let barWidth = 1200; barWidth >= 400; barWidth -= 5) {
+    const tree = resize(barWidth);
+    const search = byId(tree, "search");
+    const kind = search === undefined ? "none" : width(search) === undefined ? "icon" : "field";
+    seen.add(kind);
+    if (buttonIds(tree).length < BUTTONS.length) assert.notEqual(kind, "field", String(barWidth));
+    if (kind === "field") assert.deepEqual(buttonIds(tree), BUTTONS);
+  }
+  assert.deepEqual([...seen], ["field", "icon", "none"]);
+});
+
+test("beside the field a button opens the command palette, and goes before the field is cut short", async (t) => {
+  const { fake, render, resize, world } = await toolbar(t);
+  fake.world.keys = [{ section: "global", keys: "ctrl-shift-p", action: "app.palette" }];
+  const ids = idsOf(render());
+  assert.equal(ids[ids.indexOf("commands") - 1], "search");
+  assert.equal(textOf(byId(render(), "commands-shortcut") ?? ""), "Ctrl ⇧ P");
+  fire(byId(render(), "commands"), "on_click", {}, world.cx);
+  assert.deepEqual(fake.calls, [{ name: "app.palette", args: {} }]);
+  for (let barWidth = 1200; barWidth >= 400; barWidth -= 5) {
+    const tree = resize(barWidth);
+    if (byId(tree, "commands") !== undefined) assert.ok(Number(width(byId(tree, "search"))) >= 300, String(barWidth));
+  }
+});
+
+test("with no key bound the field names none", async (t) => {
+  const { render } = await toolbar(t);
+  assert.equal(byId(render(), "search-shortcut"), undefined);
+});
+

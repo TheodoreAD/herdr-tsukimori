@@ -1,6 +1,6 @@
 // Where each animal of the forest lives, from where the scene (scene.js) has its trees, pools, stones
-// and mushrooms: the owl on a branch, the bird on a treetop, the frog in a pool, the snail on a stone,
-// and the rest on the floor, each near something and none standing in the water or on another.
+// and mushrooms: the owl on a branch, the bird on a treetop, the moth among its leaves, the frog in a pool, the
+// snail on a stone, and the rest on the floor, each near something and none standing in the water or on another.
 // No Herdr imports, so tests/unit/test_herdr_forest.py runs it under node.
 import { GROUND, places, ROWS } from "./scene.js";
 
@@ -14,6 +14,27 @@ const REACH = 26; // px a standing animal reaches up, so those this near in dept
 const PARTLY = 16; // px apart that animals at different depths keep, so one does not cover another
 const BACK = 9; // px a second row stands behind the first, up in the undergrowth
 const EDGE = 14; // px from either end that an animal's middle keeps to
+
+// Those with a place of their own, who are always at home. The floor has room for about five of the
+// others, so they take turns: `turns` puts `names` in the order they are given a place in, those first and
+// the rest as `salt` draws them. Without one, as they are.
+const SETTLED = ["owl", "bird", "moth", "frog", "snail"];
+/**
+ * @param {readonly string[]} names
+ * @param {string} salt changed by every shake of the seed spirit
+ */
+export function turns(names, salt) {
+  /** @param {string} name */
+  const drawn = (name) => {
+    let n = 2166136261;
+    for (const c of `${salt}:${name}`) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+    n = Math.imul(n ^ (n >>> 16), 0x85ebca6b); // or salts that differ at the end draw much the same
+    return (n ^ (n >>> 13)) >>> 0;
+  };
+  const rest = names.filter((name) => !SETTLED.includes(name));
+  if (salt) rest.sort((a, b) => drawn(a) - drawn(b));
+  return [...names.filter((name) => SETTLED.includes(name)), ...rest];
+}
 
 // Where the kodama sit, one among the leaves of each tree (the middle of each, in px from the forest's
 // top left), inside `limit`. In the first tree, on the side away from its owl's branch; in the others,
@@ -73,6 +94,8 @@ export function homes(names, cols, pixel, limit, kodama = []) {
     const aside = tree === trees[0] ? 9 : 0;
     spots.bird = { x: tree.x * pixel + aside, feet: Math.max(29, (tree.cy - tree.radius + 2) * pixel) };
   }
+  // Among the leaves of the bird's tree, away from its kodama. High enough to take no room on the floor.
+  if (trees[1]) spots.moth = { x: trees[1].x * pixel - trees[1].side * PARTLY, feet: (trees[1].cy + 2) * pixel };
   if (pools[0]) spots.frog = { x: (pools[0].x + pools[0].length / 2) * pixel, feet: (ROWS - 2) * pixel };
   if (stones[0]) spots.snail = { x: (stones[0].x + stones[0].width / 2) * pixel, feet: (GROUND - 1) * pixel + 2 };
 
@@ -109,6 +132,13 @@ export function homes(names, cols, pixel, limit, kodama = []) {
     bird: 100,
     frog: 150,
     snail: 170,
+    moth: 120,
+    hare: limit - 70, // in the open as well
+    squirrel: tx(trees[1], 24) ?? 130,
+    badger: tx(trees[0], -24) ?? 30,
+    boar: patches[0] ? (patches[0].at - 4) * pixel : 140, // after the mushrooms
+    lynx: stones[0] ? (stones[0].x + 8) * pixel : 180,
+    bear: tx(trees[0], 44) ?? 60,
   };
   // Each of the rest takes the free place nearest where it would like to be, the front row before the
   // back one.

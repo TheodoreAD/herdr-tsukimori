@@ -41,7 +41,6 @@ export function createRealHost(root, options = {}) {
       platform,
       home: root,
       now: () => Date.now(),
-      utcOffsetMinutes: (instant) => -new Date(instant).getTimezoneOffset(),
       pause: async () => {},
       run,
       readText: async (path) => (existsSync(path) ? readFileSync(path, "utf8") : null),

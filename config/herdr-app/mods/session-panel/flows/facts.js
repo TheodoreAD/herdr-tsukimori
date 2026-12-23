@@ -16,7 +16,8 @@ import {
 import { pyStr, truthy } from "../core/python.js";
 import { claudeFolders } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
-import { remembered } from "./store.js";
+import { git } from "../shared/git.js";
+import { remembered } from "../shared/remembered.js";
 
 /** @import { Json, SessionState } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */
@@ -25,27 +26,7 @@ import { remembered } from "./store.js";
 export const GIT_MS = 10_000;
 export const TOOLCHAIN_MS = 5 * 60_000;
 export const SNAPSHOT_MS = 30_000;
-const GIT_TIMEOUT_MS = 30_000;
 const VERSION_TIMEOUT_MS = 5000;
-
-/**
- * Git's answer about a folder, or nothing when it is in no repo, git is missing or it takes too long.
- * @param {Host} host
- * @param {string} folder
- * @param {...string} args
- * @returns {Promise<string>}
- */
-export async function git(host, folder, ...args) {
-  try {
-    const done = await host.run("git", ["-c", "core.quotepath=false", "-C", folder, ...args], {
-      timeout: GIT_TIMEOUT_MS,
-    });
-    return done.code === 0 ? done.stdout : "";
-  } catch (error) {
-    if (error instanceof HostError) return "";
-    throw error;
-  }
-}
 
 /**
  * @param {Host} host
@@ -125,6 +106,41 @@ async function newestSnapshot(host, folder) {
   return newestWithLimits(snapshots);
 }
 
+/** @param {Host} host @returns {string} where a status line script saves what Claude Code told it */
+export const savedFolder = (host) => `${host.home}/.cache/claude-status`;
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @returns {Promise<Json | null>} the newest saved input of any session, looked for every half minute
+ */
+export function newestSaved(host, store) {
+  return remembered(store, host.now(), "snapshot", SNAPSHOT_MS, () => newestSnapshot(host, savedFolder(host)));
+}
+
+/** @param {string} folder @returns {string} the same for every way its path is written */
+const plainFolder = (folder) => folder.replaceAll("\\", "/").replace(/(?<=.)\/$/u, "");
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @param {string} folder
+ * @returns {Promise<Json>} git's answer for the folder, kept for a few seconds however the path is written
+ */
+export function vcsAt(host, store, folder) {
+  return remembered(store, host.now(), `git:${plainFolder(folder)}`, GIT_MS, () => vcsOf(host, folder));
+}
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @param {string} folder
+ * @returns {Promise<Json>} the versions of the toolchains the folder's project uses, looked for every few minutes
+ */
+export function runtimesAt(host, store, folder) {
+  return remembered(store, host.now(), `runtimes:${plainFolder(folder)}`, TOOLCHAIN_MS, () => runtimesOf(host, folder));
+}
+
 /**
  * What the status line shows of a session, less its folder, which the sidebar names.
  * @param {Host} host
@@ -134,17 +150,12 @@ async function newestSnapshot(host, folder) {
  * @returns {Promise<Json>}
  */
 export async function readFacts(host, store, state, session) {
-  const saved = `${host.home}/.cache/claude-status`;
-  const said = parseSnapshot((await host.readText(`${saved}/${session}.json`)) ?? "");
+  const said = parseSnapshot((await host.readText(`${savedFolder(host)}/${session}.json`)) ?? "");
   const now = host.now();
-  const newest = truthy(said.rate_limits)
-    ? null
-    : await remembered(store, now, "snapshot", SNAPSHOT_MS, () => newestSnapshot(host, saved));
+  const newest = truthy(said.rate_limits) ? null : await newestSaved(host, store);
   const windows = limitsOf(said, newest, now / 1000);
   const folder = state.cwd;
-  const vcs = folder ? await remembered(store, now, `git:${folder}`, GIT_MS, () => vcsOf(host, folder)) : {};
-  const runtimes = folder
-    ? await remembered(store, now, `runtimes:${folder}`, TOOLCHAIN_MS, () => runtimesOf(host, folder))
-    : {};
+  const vcs = folder ? await vcsAt(host, store, folder) : {};
+  const runtimes = folder ? await runtimesAt(host, store, folder) : {};
   return buildFacts(state, said, windows, vcs, runtimes);
 }

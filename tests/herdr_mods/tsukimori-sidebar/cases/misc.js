@@ -1,11 +1,11 @@
-// Cases for the Spaces tab's tree, space colours and the layout lookups. No Node imports.
+// Cases for the spaces list's tree, space colours and the layout lookups. No Node imports.
 
 /** @import { GoldenCase } from "../../golden-runner.js" */
 
 const tab = (/** @type {string} */ id, settled = false) => ({ id, name: id, named: false, settled });
 const SPACE = { id: "s1", name: "One", tabs: [tab("t1"), tab("t2"), tab("t3", true)] };
 const ag = (/** @type {string} */ address, /** @type {string} */ tabId, /** @type {object} */ over = {}) => ({ address, tab: tabId, space: "s1", focused: false, ...over });
-const VIEW = { groups: [], model: [ag("a1", "t1"), ag("a2", "t1")] };
+const VIEW = { groups: [], all: [ag("a1", "t1"), ag("a2", "t1")] };
 const MAIN = { tree: null, kids: 0 };
 
 /** @type {GoldenCase[]} */
@@ -15,39 +15,39 @@ export const cases = [
     fn: "treeSummary",
     args: [VIEW, SPACE, MAIN],
     expect: [
-      { what: "a1", lines: "·", subLines: "·" },
-      { what: "a2", lines: "·", subLines: "·" },
-      { what: "tab t2", lines: "·", subLines: "·" },
+      { what: "a1", lines: "", subLines: "·" },
+      { what: "a2", lines: "", subLines: "·" },
+      { what: "tab t2", lines: "", subLines: "·" },
     ],
   },
   {
-    name: "a main space with worktrees indents its own tabs the same, with no line of its own to carry on",
+    name: "a main space with worktrees draws its own tabs the same, with no line of its own to carry on",
     fn: "treeSummary",
     args: [VIEW, SPACE, { tree: null, kids: 1 }],
     expect: [
-      { what: "a1", lines: "·", subLines: "·" },
-      { what: "a2", lines: "·", subLines: "·" },
-      { what: "tab t2", lines: "·", subLines: "·" },
+      { what: "a1", lines: "", subLines: "·" },
+      { what: "a2", lines: "", subLines: "·" },
+      { what: "tab t2", lines: "", subLines: "·" },
     ],
   },
-  { name: "a worktree that is not the last lets its line pass by its tabs, which add only an indent", fn: "treeSummary", args: [{ groups: [], model: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "├─", kids: 0 }], expect: [{ what: "tab t2", lines: "│·", subLines: "│·" }] },
-  { name: "the last worktree has no line to pass, so its tabs sit in blank columns", fn: "treeSummary", args: [{ groups: [], model: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "└─", kids: 0 }], expect: [{ what: "tab t2", lines: "··", subLines: "··" }] },
+  { name: "a worktree that is not the last lets its line pass by its tabs, and only a sub-agent is indented", fn: "treeSummary", args: [{ groups: [], all: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "├─", kids: 0 }], expect: [{ what: "tab t2", lines: "│", subLines: "│·" }] },
+  { name: "the last worktree has no line to pass, so its tabs sit in a blank column", fn: "treeSummary", args: [{ groups: [], all: [] }, { id: "w", name: "w", tabs: [tab("t2")] }, { tree: "└─", kids: 0 }], expect: [{ what: "tab t2", lines: "·", subLines: "··" }] },
   {
     name: "a pinned agent is not under its space, and its tab does not show as a plain tab either",
     fn: "treeSummary",
-    args: [{ groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("a1", "t1")] }], model: [ag("a1", "t1")] }, { id: "s1", name: "One", tabs: [tab("t1")] }, MAIN],
+    args: [{ groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("a1", "t1")] }], all: [ag("a1", "t1")] }, { id: "s1", name: "One", tabs: [tab("t1")] }, MAIN],
     expect: [],
   },
   {
     name: "next-agent follows the pinned agents, then each drawn space in turn",
     fn: "orderOf",
     args: [
-      { groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("p", "tp", { space: "s0" })] }], model: [ag("p", "tp", { space: "s0" }), ag("a1", "t1"), ag("a2", "t2")] },
+      { groups: [{ id: "pinned", label: "Pinned", status: null, members: [ag("p", "tp", { space: "s0" })] }], all: [ag("p", "tp", { space: "s0" }), ag("a1", "t1"), ag("a2", "t2")] },
       [{ space: SPACE }],
     ],
     expect: ["p", "a1", "a2"],
   },
-  { name: "the space holding the focused agent leaves the lit row to it", fn: "quiet", args: [{ groups: [], model: [ag("a1", "t1", { focused: true })] }, SPACE, null], expect: true },
+  { name: "the space holding the focused agent leaves the lit row to it", fn: "quiet", args: [{ groups: [], all: [ag("a1", "t1", { focused: true })] }, SPACE, null], expect: true },
   { name: "so does the space whose plain tab is the shown one", fn: "quiet", args: [VIEW, SPACE, "t2"], expect: true },
   { name: "a shown tab that has an agent does not", fn: "quiet", args: [VIEW, SPACE, "t1"], expect: false },
   { name: "a space with nothing shown is lit itself", fn: "quiet", args: [VIEW, SPACE, "elsewhere"], expect: false },
@@ -83,9 +83,24 @@ export const cases = [
   { name: "a short hex colour has no wash", fn: "washOf", args: ["#fff"], expect: null },
   { name: "no fill has no wash", fn: "washOf", args: [null], expect: null },
 
-  { name: "the panel is found in the tree, shown", fn: "findPanel", args: [{ id: "root", children: [{ id: "work", children: [{ id: "panel" }] }] }, "panel"], expect: { id: "panel", hidden: false } },
-  { name: "and hidden when the layout says so", fn: "findPanel", args: [{ id: "root", children: [{ id: "panel", hidden: true }] }, "panel"], expect: { id: "panel", hidden: true } },
-  { name: "a layout without it has none", fn: "findPanel", args: [{ id: "root", children: [] }, "panel"], expect: null },
+  { name: "a placed view of a mod", fn: "hasView", args: [{ id: "root", children: [{ id: "a", content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: true },
+  { name: "a hidden block places nothing", fn: "hasView", args: [{ id: "root", children: [{ id: "a", hidden: true, content: { mod: "m", props: { view: "top" } } }] }, "m", "top"], expect: false },
+  { name: "another view of the mod is not it", fn: "hasView", args: [{ content: { mod: "m", props: { view: "lists" } } }, "m", "top"], expect: false },
+  { name: "the default width holds every word", fn: "rowPlan", args: [268, { platform: "windows" }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "so does 253 px", fn: "rowPlan", args: [253, { platform: "linux" }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "narrower, only the chosen view says its word", fn: "rowPlan", args: [252, null], expect: { rail: false, inset: 6, views: "chosen", toggle: true, under: null } },
+  { name: "down to where that fits too", fn: "rowPlan", args: [165, null], expect: { rail: false, inset: 6, views: "chosen", toggle: true, under: null } },
+  { name: "narrower still, the views go under", fn: "rowPlan", args: [164, null], expect: { rail: false, inset: 6, views: null, toggle: true, under: "views" } },
+  { name: "beside macOS' window buttons the chosen view alone says its word", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: "chosen", toggle: true, under: null } },
+  { name: "narrower beside them, the views go under", fn: "rowPlan", args: [234, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: null, toggle: true, under: "views" } },
+  { name: "a wide sidebar holds every word beside the buttons", fn: "rowPlan", args: [323, { platform: "macos", titlebar: "none" }], expect: { rail: false, inset: 76, views: "words", toggle: true, under: null } },
+  { name: "in fullscreen macOS covers nothing", fn: "rowPlan", args: [268, { platform: "macos", titlebar: "none", fullscreen: true }], expect: { rail: false, inset: 6, views: "words", toggle: true, under: null } },
+  { name: "a rail is the fold button", fn: "rowPlan", args: [44, { platform: "windows" }], expect: { rail: true, inset: 0, views: null, toggle: true, under: null } },
+  { name: "the mac rail has it under the window buttons", fn: "rowPlan", args: [76, { platform: "macos", titlebar: "none" }], expect: { rail: true, inset: 0, views: null, toggle: false, under: "toggle" } },
+  { name: "folding keeps the width it had", fn: "sidebarToggle", args: [{ width: 300, saved: null, platform: "macos" }], expect: { remember: 300, collapsed: true, px: 76 } },
+  { name: "a rail with no kept width opens at the default", fn: "sidebarToggle", args: [{ width: 44, saved: null, platform: "linux" }], expect: { remember: null, collapsed: false, px: 268 } },
+  { name: "the menu stays on screen", fn: "menuAnchor", args: [{ x: 10, y: 8, width: 22, height: 22 }, 230], expect: { x: 0, y: 36 } },
+  { name: "the menu's right edge is the button's", fn: "menuAnchor", args: [{ x: 300, y: 8, width: 22, height: 22 }, 230], expect: { x: 92, y: 36 } },
   { name: "a node's pixel size", fn: "pixelSize", args: [{ id: "root", children: [{ id: "sidebar", size: { px: 268 } }] }, "sidebar"], expect: 268 },
   { name: "a node with a weight has no pixel size", fn: "pixelSize", args: [{ id: "root", children: [{ id: "sidebar", size: { weight: 1 } }] }, "sidebar"], expect: null },
 ];

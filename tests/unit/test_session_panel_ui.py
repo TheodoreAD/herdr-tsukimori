@@ -197,7 +197,13 @@ def test_the_seed_spirit_gives_every_agent_new_spirits_and_shows_the_click(panel
     assert [burst[s]["opacity"] for s in seeds] == [[1]] * 8
     assert [burst[s]["left"] for s in seeds] != [rest[s]["left"] for s in seeds]
     assert burst["seed-head"]["opacity"] == [0]
-    assert after == rest
+    # The seed spirit is as it was. The animals that take turns may be others, who stay until the next shake.
+    animals = ("animal-", "pose-")
+    assert {k: v for k, v in after.items() if not k.startswith(animals)} == {
+        k: v for k, v in rest.items() if not k.startswith(animals)
+    }
+    assert {k for k in after if k.startswith(animals)} == {k for k in burst if k.startswith(animals)}
+    assert after["animal-owl"] == rest["animal-owl"]  # at home whoever is out
 
 
 def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
@@ -209,7 +215,7 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     screen = panel(_SHOW, *stirred, *wild, *settled, mod="tsukimori-forest")
     asleep, woken, wild, calmer, after = screen["views"]
 
-    assert "animal-owl" in asleep  # all nine are there
+    assert "animal-moth" in asleep
     # Stirred, an animal is a new element, so nothing of its last animation can stay on screen.
     assert "pose-fox-0" in asleep
     assert "pose-fox-1" in woken
@@ -217,6 +223,17 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     tips = [view["animal-fox"]["tooltip"][0] for view in (asleep, woken, wild, calmer, after)]
     assert tips == [f"The fox is {word}" for word in ("asleep", "awake", "beside itself", "excited", "asleep")]
     assert after["animal-owl"] == asleep["animal-owl"]  # the others slept through it
+
+
+def test_the_moon_opens_the_clearing_where_the_layout_has_it(panel):
+    gate = {"id": "root", "children": [{"id": "sidebar"}, {"id": "work", "children": [{"id": "clearing-gate"}]}]}
+
+    with_it = panel({"click": "forest-moon"}, mod="tsukimori-forest", layout=gate)
+    without = panel(mod="tsukimori-forest", layout={"id": "root", "children": [{"id": "sidebar"}]})
+
+    assert with_it["ran"] == ["tsukimori-clearing.toggle"]
+    assert "seed-spirit" in without["ids"]
+    assert "forest-moon" not in without["ids"]
 
 
 def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
@@ -269,6 +286,50 @@ def test_a_subagent_opens_to_what_it_was_asked_what_it_did_and_its_report(panel,
     assert "Find every caller" in shown
     assert "callers_of" in shown
     assert "There are **two** callers." in shown
+
+
+def _wanted(address: str, call: str) -> herdr_preview.Step:
+    return {"share": "tsukimori.open-call", "value": json.dumps({"address": address, "call": call, "panel": "session"})}
+
+
+@pytest.mark.parametrize(
+    "panel", [[*_AGENTS, *(_prompt(f"later {n}", 10 + n) for n in range(20))]], indirect=True, ids=["21-turns"]
+)
+def test_a_subagent_clicked_in_the_sidebar_opens_also_in_a_turn_that_is_not_shown_yet(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    before, other, shown = panel(_SHOW, _wanted("t2", "ag"), _SHOW, _wanted("t1", "ag"), _SHOW)["outlines"]
+
+    assert "delegate" not in before
+    assert "delegate" not in other  # it is for another terminal's session
+    assert "There are **two** callers." in shown
+
+
+@pytest.mark.parametrize(
+    "step", [_wanted("t1", "ag"), {"command": "subagent"}], ids=["from-the-sidebar", "the-palette-command"]
+)
+@pytest.mark.parametrize("panel", [[*_AGENTS, _prompt("later", 10)]], indirect=True, ids=["2-turns"])
+def test_a_subagent_opened_from_elsewhere_is_scrolled_to_and_marked_for_a_moment(panel, tmp_path, step):
+    _with_subagent(tmp_path)
+
+    screen = panel(step, _SHOW, {"timers": True}, _SHOW)
+    marked, later = (view["call-row-ag"] for view in screen["views"])
+
+    # When it is opened and when its details are there, which make the turn tall enough to scroll up. Twice each: a
+    # turn taller than the panel shows its end after the first request, and its start after the second.
+    assert screen["scrolled"] == [1, 1, 1, 1]
+    assert "bg" in marked
+    assert "bg" not in later
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_a_subagent_opened_by_its_own_row_moves_nothing(panel, tmp_path):
+    _with_subagent(tmp_path)
+
+    screen = panel({"click": "call-row-ag"}, _SHOW)
+
+    assert screen["scrolled"] == []
+    assert "bg" not in screen["views"][0]["call-row-ag"]
 
 
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
@@ -357,12 +418,12 @@ def test_each_creature_is_a_rectangle_of_pixels():
     source = (herdr_preview._MODS / "session-panel" / "views" / "sprigs.js").read_text(encoding="utf-8")
     drawn = re.findall(r'name: "([^"]+)",\s*rows: \[(.*?)\]', source, re.DOTALL)
 
-    assert len(drawn) == 7
+    assert len(drawn) == 12
     for name, rows in drawn:
-        assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
-    # A dearer turn's creature is taller, by a few pixels at a step, so none towers over its neighbour.
-    heights = [len(re.findall(r'"([.a-z]+)"', rows)) for _, rows in drawn]
-    assert all(0 < higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
+        assert len({len(row) for row in re.findall(r'"([.a-zA-Z]+)"', rows)}) == 1, name
+    # A dearer turn's creature is never shorter, and by a few pixels at most, so none towers over its neighbour.
+    heights = [len(re.findall(r'"([.a-zA-Z]+)"', rows)) for _, rows in drawn]
+    assert all(0 <= higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
 
 
 def test_the_header_shows_what_the_status_line_does(panel, tmp_path):
@@ -416,15 +477,10 @@ def test_a_machine_with_the_nerd_font_gets_the_status_lines_glyphs(panel):
     assert "\uf120" in nerd
 
 
-def test_the_plans_tab_is_there_only_with_the_skill_it_reads(panel, tmp_path):
-    without = panel(_SHOW)["ids"]
-    scripts = tmp_path / "home" / ".agents" / "skills" / "plan-conveyor" / "scripts"
-    scripts.mkdir(parents=True)
-    _ = (scripts / "plans.py").write_text("", encoding="utf-8")
-    installed = panel(_SHOW)["ids"]
+def test_the_panel_is_the_timeline_and_has_no_tabs(panel):
+    screen = panel(_SHOW)
 
-    assert "view-plans" not in without
-    assert "view-plans" in installed
+    assert not [name for name in screen["ids"] if name.startswith("view-")]
 
 
 _REPORT = "\n".join(f"- finding {n:02d}" for n in range(30))

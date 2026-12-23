@@ -7,6 +7,7 @@ import { parseButtons } from "../../../config/herdr-app/mods/tsukimori-toolbar/c
 import { HostError } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/errors.js";
 import { DEFAULT_SETTINGS } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/settings.js";
 import { runButton } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/actions.js";
+import { lookForFiles, readTitles } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/button-facts.js";
 import { hideButton, pinButton, placeButton } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/arrange.js";
 import { createCommandHandler } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/commands.js";
 import { createPanelMemory, PANELS_KEY } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/panel-sync.js";
@@ -113,7 +114,7 @@ test("each layout has its own arrangement", () => {
   const fake = createFakeHost();
   hideButton(fake.host, "files");
   fake.world.layoutName = "main";
-  const model = toolbarModel(fake.host, estro(), 1200);
+  const model = toolbarModel(fake.host, estro(), new Set(), 1200);
   assert.deepEqual(ids(model.visible), ["files", "changes", "prs", "issues", "session"]);
 });
 
@@ -121,7 +122,7 @@ test("each layout has its own arrangement", () => {
 
 test("a wide bar shows every button and the ⋮ holds none", () => {
   const fake = createFakeHost();
-  const model = toolbarModel(fake.host, estro(), 1200);
+  const model = toolbarModel(fake.host, estro(), new Set(), 1200);
   assert.deepEqual(ids(model.visible), ["files", "changes", "prs", "issues", "session"]);
   assert.deepEqual(model.overflow, []);
   assert.deepEqual(model.controls, []);
@@ -130,7 +131,7 @@ test("a wide bar shows every button and the ⋮ holds none", () => {
 test("a narrow bar moves what has no room to the ⋮, which lists it alphabetically", () => {
   const fake = createFakeHost();
   // The room is the width less 94 (padding, inset 10, the + and the ⋮ and their gaps): 70 + 6 + 84 + 6 + 56 = 222 holds three.
-  const model = toolbarModel(fake.host, estro(), 94 + 222 + 10);
+  const model = toolbarModel(fake.host, estro(), new Set(), 94 + 222 + 10);
   assert.deepEqual(ids(model.visible), ["files", "changes", "prs"]);
   assert.deepEqual(ids(model.overflow), ["issues", "session"]);
 });
@@ -138,7 +139,7 @@ test("a narrow bar moves what has no room to the ⋮, which lists it alphabetica
 test("a hidden button is in the ⋮ whatever the room", () => {
   const fake = createFakeHost();
   hideButton(fake.host, "changes");
-  const model = toolbarModel(fake.host, estro(), 1200);
+  const model = toolbarModel(fake.host, estro(), new Set(), 1200);
   assert.deepEqual(ids(model.visible), ["files", "prs", "issues", "session"]);
   assert.deepEqual(ids(model.overflow), ["changes"]);
   assert.deepEqual(ids(model.reachable), ["files", "changes", "prs", "issues", "session"]);
@@ -150,7 +151,7 @@ test("a button whose node is not in the layout is neither shown nor in the ⋮",
     { id: "files", when: { node: "files" }, action: { type: "command", name: "x.y" } },
     { id: "ghost", when: { node: "no-such-node" }, action: { type: "command", name: "x.y" } },
   ]).buttons;
-  const model = toolbarModel(fake.host, buttons, 1200);
+  const model = toolbarModel(fake.host, buttons, new Set(), 1200);
   assert.deepEqual(ids(model.visible), ["files"]);
   assert.deepEqual(model.overflow, []);
 });
@@ -158,12 +159,12 @@ test("a button whose node is not in the layout is neither shown nor in the ⋮",
 test("the window's own buttons take room from the bar", () => {
   const fake = createFakeHost();
   fake.world.window = { platform: "windows", titlebar: "none", buttons: true, maximized: false, fullscreen: false };
-  const model = toolbarModel(fake.host, estro(), 94 + 222 + 10);
+  const model = toolbarModel(fake.host, estro(), new Set(), 94 + 222 + 10);
   assert.deepEqual(
     model.controls.map((control) => control.id),
     ["minimize", "maximize", "close"],
   );
-  assert.deepEqual(ids(model.visible), ["files"]); // 326 less 190 leaves 136: Files takes 70, and Changes would need 24 more
+  assert.deepEqual(ids(model.visible), ["files"]); // 326 less 226 leaves 100: Files takes 70, and Changes would need 60 more
 });
 
 // ---- panel memory
@@ -204,6 +205,28 @@ test("switching to another space and back brings each one's panel back", () => {
     { name: "layout.show", args: { id: "panel" } },
   ]);
   assert.equal(fake.node("panel")?.hidden, false);
+});
+
+test("a panel asked for with the switch to a space stays, and is that space's from then on", () => {
+  const { fake, memory } = memoryWorld();
+  memory.tick();
+  fake.world.spaces = [space("b"), { ...space("a"), active: false }];
+  fake.world.now = 300;
+  const note = { address: "t1", call: "c", panel: "files", at: 200 };
+  fake.host.shared = (key) => (key === "tsukimori.open-call" ? note : undefined);
+  memory.tick();
+  assert.deepEqual(fake.calls, [
+    { name: "layout.select", args: { stack: "panel-body", child: "files" } },
+    { name: "layout.show", args: { id: "panel" } },
+  ]);
+  fake.world.now = 600;
+  memory.tick();
+  assert.equal(JSON.parse(fake.world.storage.get(PANELS_KEY) ?? "{}")['["panel","panel-body","b"]'], "files");
+  // An older note has nothing to say about a later switch.
+  fake.world.spaces = [{ ...space("b"), active: false }, space("a")];
+  fake.world.now = 4_000;
+  memory.tick();
+  assert.equal(fake.calls.at(-2)?.args?.child, "changes");
 });
 
 test("a space that comes back after a reboot under a new id finds its panel by its folder", () => {
@@ -283,7 +306,7 @@ test("a command Herdr refuses while restoring is logged, and the tick goes on", 
 function commands(fake) {
   const buttons = estro();
   let opened = 0;
-  const handle = createCommandHandler({ host: fake.host, buttons: () => buttons, openMenu: () => (opened += 1) });
+  const handle = createCommandHandler({ host: fake.host, buttons: () => buttons, files: () => new Set(), openMenu: () => (opened += 1) });
   return { handle, opened: () => opened };
 }
 
@@ -356,6 +379,57 @@ test("a command nobody knows is logged", () => {
   commands(fake).handle("frobnicate");
   assert.deepEqual(fake.warnings, ['unknown command "frobnicate"']);
   assert.deepEqual(fake.calls, []);
+});
+
+// ---- what the buttons need from disk
+
+const TOOL = "/home/test/.agents/tool.py";
+const toolButton = () =>
+  parseButtons([
+    { id: "tool", label: "Tool", when: { file: "~/.agents/tool.py", hint: "Install the tool." }, action: { type: "command", name: "x.y" } },
+  ]).buttons;
+
+test("a button whose file is there appears, and the person is told nothing", async () => {
+  const fake = createFakeHost();
+  fake.world.files.set(TOOL, "");
+  /** @type {Set<string>} */
+  const found = new Set();
+  assert.deepEqual(ids(toolbarModel(fake.host, toolButton(), found, 1200).visible), []);
+  assert.deepEqual(await lookForFiles(fake.host, toolButton(), found), { changed: true, missing: false });
+  assert.deepEqual(ids(toolbarModel(fake.host, toolButton(), found, 1200).visible), ["tool"]);
+  assert.deepEqual(fake.notices, []);
+  assert.deepEqual(await lookForFiles(fake.host, toolButton(), found), { changed: false, missing: false });
+});
+
+test("a missing file hides the button everywhere, and what would bring it back is said once, ever", async () => {
+  const fake = createFakeHost();
+  /** @type {Set<string>} */
+  const found = new Set();
+  assert.deepEqual(await lookForFiles(fake.host, toolButton(), found), { changed: false, missing: true });
+  assert.deepEqual(await lookForFiles(fake.host, toolButton(), new Set()), { changed: false, missing: true });
+  assert.deepEqual(fake.notices, [{ title: "Tool button hidden", body: "Install the tool.", level: "info" }]);
+  const model = toolbarModel(fake.host, toolButton(), found, 1200);
+  assert.deepEqual([model.visible, model.overflow, model.reachable], [[], [], []]);
+});
+
+test("a file too long to be read is there all the same", async () => {
+  const refuse = async () => {
+    throw new HostError("longer than 1 MiB");
+  };
+  const fake = createFakeHost({ overrides: { readText: refuse } });
+  assert.deepEqual(await lookForFiles(fake.host, toolButton(), new Set()), { changed: true, missing: false });
+});
+
+test("a panel button with no label takes the title its mod gives itself", async () => {
+  const fake = createFakeHost();
+  fake.world.layout = { id: "root", children: [{ id: "one", content: { mod: "a" } }, { id: "two", content: { mod: "b" } }, { id: "three", content: { mod: "c" } }] };
+  const buttons = ["one", "two", "three"].map((id) => ({ id, action: { type: "panel", container: "panel", stack: "panel-body", target: id } }));
+  const mods = `${fake.world.appHome}/mods`;
+  fake.world.files.set(`${mods}/a/mod.json`, '{ "title": "Session" }');
+  fake.world.files.set(`${mods}/b/mod.json`, "{ nope");
+  assert.deepEqual(await readTitles(fake.host, parseButtons(buttons).buttons), { one: "Session" });
+  assert.equal(fake.warnings.length, 1);
+  assert.match(fake.warnings[0] ?? "", /^b's title could not be read/u);
 });
 
 // ---- settings

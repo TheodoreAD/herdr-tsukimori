@@ -4,24 +4,32 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { AGENT_SORTS, buildAgentsView, cleanTitle, formatAge, kidStatus, rowName, stampAgentChanges, tabTitle, topMemberStatus, topSubStatus } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
+import { anyoneWaits, buildAgentsView, cleanTitle, formatAge, kidStatus, modelName, rowName, stampAgentChanges, subagentRows, tabTitle, topMemberStatus, topSubStatus, urgencyOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/agents.js";
 import { branchLabel, checkoutKey, liveBranch, parseCheckout, placeKey, spaceFolder, splitPlaceKey } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/checkouts.js";
 import { dealColours, fillOf, readColours, washOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/colours.js";
 import { ConfigurationError, ForgeError } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/errors.js";
 import { detectForge, parseRemoteUrl } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/forge.js";
 import { ghFailure, ghStartFailure, listArgs, normaliseGithubPr, parseGhList } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/github.js";
-import { findPanel, pixelSize } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/layout-tree.js";
+import { hasView, pixelSize } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/layout-tree.js";
 import { agentOrder, isQuiet, planSpacesTab, tabIconOf, treeLines } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/lists.js";
 import { isLoading, isRebuilt, loginCommand, machineGroups, parseMachines, readRepairs, reconnectCommands } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/machines.js";
+import { paneLine, shortFolder, strayFolder } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pane-line.js";
 import { describeBadge, describeFailure, describeNotice, entryFailed, entryFound } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-entry.js";
 import { selectPullRequests } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-select.js";
 import { PR_STATES, prState } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/pr-status.js";
 import { addProject, assignSpace, groupByProject, nameProblem, projectOf, readProjects, reconcileProjects, removeProject, renameProject, toggleProject } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/projects.js";
+import { cardHeight, dismiss, placeQuestions, tooltipOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js";
 import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/reveal.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
-import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
+import { readChanges, sinceOf, sortRows, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
-import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { dropPlan, isDrag, moveEntries, moveOffer, sideAt } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/moving.js";
+import { readRequest } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/requests.js";
+import { groupOrder, nestRows, planMoves } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { menuAnchor, rowPlan, sidebarToggle, viewWords } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/top-row.js";
+
+import { takenOver, viewOf } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/view.js";
+import { shownStatus, waitsForUser } from "../../../config/herdr-app/mods/tsukimori-sidebar/shared/waiting.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 
@@ -41,12 +49,12 @@ function orError(run) {
 
 /**
  * @param {unknown} raw
- * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, spacesSort: string, agentsSort: string } | { issues: readonly string[] }}
+ * @returns {{ pullRequests: boolean, agentName: string, gitRetryMs: number, view: string, notices: readonly string[] } | { issues: readonly string[] }}
  */
 function settingsOrIssues(raw) {
   try {
-    const { pullRequests, agentName, gitRetryMs, spacesSort, agentsSort } = loadSettings(raw);
-    return { pullRequests, agentName, gitRetryMs, spacesSort, agentsSort };
+    const { pullRequests, agentName, gitRetryMs, view, notices } = loadSettings(raw);
+    return { pullRequests, agentName, gitRetryMs, view, notices };
   } catch (error) {
     if (error instanceof ConfigurationError) return { issues: error.issues };
     throw error;
@@ -133,7 +141,7 @@ function agentsSummary(input) {
   const { terminals = [], ...rest } = input;
   const view = buildAgentsView({ ...rest, children: liveChildren(parseTerminals(terminals)) });
   return {
-    count: view.count,
+    count: view.model.length,
     list: view.list.map((agent) => agent.address),
     groups: view.groups.map((group) => ({ id: group.id, label: group.label, status: group.status, members: group.members.map((agent) => agent.address) })),
     labels: Object.fromEntries(view.model.map((agent) => [agent.address, view.label(agent)])),
@@ -197,8 +205,49 @@ function projectGroups(rows, state) {
   return { groups: out.groups.map((group) => ({ id: group.project.id, folded: group.folded, rows: group.rows.map((row) => row.space.id) })), projectOfRow: out.projectOfRow, headOfRow: out.headOfRow };
 }
 
+/**
+ * @param {unknown} published
+ * @param {string[]} open
+ * @returns {{ sessions: [string, string[]][], ended: string[] }} the ids of each session's questions
+ */
+function placed(published, open) {
+  const out = placeQuestions(published, new Set(open));
+  return {
+    sessions: [...out.bySession].map(([address, asked]) => [address, asked.map((one) => one.id)]),
+    ended: out.ended.map((one) => one.id),
+  };
+}
+
+/** @param {unknown} published one question @param {string[]} open */
+function onlyOne(published, open) {
+  const out = placeQuestions([published], new Set(open));
+  return /** @type {import("../../../config/herdr-app/mods/tsukimori-sidebar/core/questions.js").Question} */ (
+    out.ended[0] ?? [...out.bySession.values()][0]?.[0]
+  );
+}
+
 /** @type {FunctionTable} */
+/** @param {readonly string[]} ids */
+const rowsOf = (ids) => ids.map((id) => ({ space: { id: id.replace("*", "") }, tree: id.endsWith("*") ? "└─" : null }));
+
 export const coreFunctions = {
+  // questions.js
+  placeQuestions: placed,
+  question: onlyOne,
+  questionTooltip: (/** @type {unknown} */ published, /** @type {string[]} */ open) => tooltipOf(onlyOne(published, open)),
+  dismiss,
+  shownStatus,
+  waitsForUser,
+  cardHeight: (/** @type {unknown} */ published) => cardHeight(onlyOne(published, [])),
+
+  // pane-line.js
+  shortFolder,
+  strayFolder,
+  paneLine: (/** @type {never} */ given) => {
+    const { space, agent, name, detail } = paneLine(given);
+    return { space: space?.name ?? null, agent: agent?.address ?? null, name, detail };
+  },
+
   // settings.js
   parseDuration,
   loadSettings: settingsOrIssues,
@@ -242,16 +291,32 @@ export const coreFunctions = {
   nestIds,
   nestDetail,
   planMoves,
-  spaceParents,
-  groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto) =>
+  groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto, /** @type {"before" | "after"} */ side) =>
     groupOrder(
       rows.map((row) => ({ space: { id: row.id }, tree: row.tree })),
       dragged,
       onto,
+      side,
     ),
 
+  // moving.js and requests.js; a row is written as its id, with a `*` on a worktree
+  sideAt,
+  isDrag,
+  dropPlan: (/** @type {{ rows: string[] } & Omit<Parameters<typeof dropPlan>[0], "rows">} */ input) => dropPlan({ ...input, rows: rowsOf(input.rows) }),
+  moveOffer: (/** @type {string[]} */ rows, /** @type {Record<string, string>} */ projectOfRow, /** @type {"manual" | "recent"} */ sort, /** @type {string} */ space) =>
+    moveOffer(rowsOf(rows), projectOfRow, sort, space),
+  moveEntries,
+  readRequest,
+  readRequests: (/** @type {unknown[]} */ values, /** @type {number} */ now) => values.map((value) => readRequest(value, now)),
+
+  // view.js, and what the top row asks of the agents
+  takenOver,
+  viewOf,
+  viewWords,
+  anyoneWaits: (/** @type {never} */ agents, /** @type {readonly unknown[]} */ terminals, /** @type {string[]} */ asking) =>
+    anyoneWaits({ agents, children: liveChildren(parseTerminals(terminals)), asking: new Set(asking) }),
+
   // sorting.js
-  spaceSortOf: (/** @type {unknown} */ id, /** @type {"manual" | "recent"} */ fallback) => spaceSortOf(id, fallback).id,
   stampChanges,
   readChanges,
   sinceOf,
@@ -288,8 +353,10 @@ export const coreFunctions = {
   rowName,
   kidStatus: (/** @type {never} */ kid, /** @type {[string, string][]} */ listed) => kidStatus(kid, new Map(listed)),
   topSubStatus: (/** @type {string[]} */ words) => topSubStatus(words.map((status) => ({ t: /** @type {never} */ ({ address: status, status }), lines: [] })), new Map()),
+  subagentRows: (/** @type {unknown} */ published, /** @type {string} */ address, /** @type {unknown} */ models) => subagentRows(published, address, models),
+  modelName: (/** @type {unknown} */ models, /** @type {string} */ address) => modelName(models, address),
+  urgencyOf,
   topMemberStatus: (/** @type {string[]} */ words) => topMemberStatus(words.map((status) => /** @type {never} */ ({ status }))),
-  agentSorts: () => AGENT_SORTS.map((sort) => sort.id),
   agentsSummary,
   stampAgentChanges,
 
@@ -309,6 +376,9 @@ export const coreFunctions = {
   washOf,
 
   // layout-tree.js
-  findPanel,
   pixelSize,
+  hasView,
+  rowPlan,
+  sidebarToggle,
+  menuAnchor,
 };

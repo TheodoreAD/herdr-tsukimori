@@ -7,9 +7,11 @@ import {
   agents,
   appHome,
   checking,
+  closeOverlay,
   exec,
   focused,
   hc,
+  home,
   layout,
   machines,
   nextCommand,
@@ -71,6 +73,7 @@ export function createHost() {
       return isRecord(given) ? given : {};
     },
     appHome: () => appHome(),
+    home: () => home(),
     readText: async (path) => {
       try {
         return await readTextFile(path);
@@ -79,6 +82,9 @@ export function createHost() {
       }
     },
     openOverlay: (spec) => openOverlay(spec),
+    closeOverlay: (id) => {
+      closeOverlay(id);
+    },
     nextCommand: () => nextCommand(),
     checking: () => checking(),
     warn: (message) => console.warn(`tsukimori-sidebar: ${message}`),

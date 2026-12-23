@@ -60,7 +60,8 @@
  * @property {string} model
  * @property {string} effort
  * @property {number} context
- * @property {number} cache_seconds
+ * @property {number | null} cache_seconds null where the program does not say
+ * @property {number} [window] the most tokens its context holds, where the program says
  */
 
 /**
@@ -83,6 +84,8 @@
  * @property {number} lines complete lines of it that are in
  * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
  * @property {number} quiet reads in a row that found nothing new
+ * @property {boolean} [finished] whether Claude Code had marked it as finished at the last look; the mark goes when it is
+ *   resumed
  * @property {Record<string, CallAt>} call_at where each of its tool calls is in its transcript
  * @property {Tokens} tokens
  * @property {number | null} start
@@ -96,6 +99,7 @@
  * @property {Record<string, [number, number]>} tool_index
  * @property {{ at: CallAt | null, handed: boolean }} [report] where the newest of its report is, and whether it
  *   was handed back; missing when its transcript was not read from the first line
+ * @property {Json} [carry] what a program's reader has to remember from one line of its file to the next
  */
 
 /**
@@ -126,6 +130,7 @@
  * @property {LastCall | null} last
  * @property {Record<string, number>} agent_calls tool use id of a subagent call to the turn that made it
  * @property {Record<string, Agent>} agents subagent transcript to what it did
+ * @property {Json} [carry] what a program's reader has to remember from one line to the next
  */
 
 export {};

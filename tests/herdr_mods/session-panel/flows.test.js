@@ -9,7 +9,7 @@ import { createPanelService } from "../../../config/herdr-app/mods/session-panel
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { newAgent } from "../../../config/herdr-app/mods/session-panel/core/subagents.js";
 import { CHUNK_BYTES, readAppended } from "../../../config/herdr-app/mods/session-panel/shared/append-reader.js";
-import { dueForRead, FINISHED_RECHECK, loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { dueForRead, FINISHED_RECHECK, loadSession, RECHECKED_AT_ONCE } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { SLICE_MS } from "../../../config/herdr-app/mods/session-panel/shared/slices.js";
 import { HostError } from "../../../config/herdr-app/mods/session-panel/shared/errors.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
@@ -398,42 +398,6 @@ test("git that fails or is missing leaves the facts without a branch rather than
   }
 });
 
-test("the Plans tab is there when plan-conveyor is installed and a Python can run it, and says why not", async () => {
-  const script = `${HOME}/.agents/skills/plan-conveyor/scripts/plans.py`;
-  const without = createPanelService(createFakeHost({ files: {} }).host);
-  assert.deepEqual(await without.installed(), { plans: false });
-  assert.deepEqual(await without.plans({ cwd: "/x" }), { error: "plan-conveyor is not installed" });
-
-  const noPython = createPanelService(createFakeHost({ files: { [script]: "" } }).host);
-  assert.deepEqual(await noPython.installed(), { plans: false });
-  assert.match(String((await noPython.plans({ cwd: "/x" })).error), /python3 is not installed/u);
-
-  const fallsBack = createFakeHost({
-    files: { [script]: "" },
-    run: (command) => (command === "python" ? answer("[]") : undefined),
-  });
-  const service = createPanelService(fallsBack.host);
-  assert.deepEqual(await service.installed(), { plans: true });
-  assert.equal((await service.plans({ cwd: "/x" })).counts && true, true, "python is tried after python3");
-});
-
-test("a Windows machine runs plans.py with python, then py", async () => {
-  const script = `${HOME}/.agents/skills/plan-conveyor/scripts/plans.py`;
-  /** @type {string[]} */
-  const tried = [];
-  const fake = createFakeHost({
-    platform: "win32",
-    files: { [script]: "" },
-    run: (command, args) => {
-      tried.push([command, ...args.slice(0, 1)].join(" "));
-      return command === "py" ? answer("[]") : answer("", 9009);
-    },
-  });
-  const result = await createPanelService(fake.host).plans({ cwd: "C:/work/app" });
-  assert.equal(result.cwd, "C:/work/app");
-  assert.deepEqual(tried.slice(0, 2), [`python ${script}`, "py -3"]);
-});
-
 test("a call is read from the transcript in pieces and a subagent's report is put where its launch was", async () => {
   const use = JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:02.000Z", message: { id: "m1", content: [{ type: "tool_use", id: "t-agent", name: "Agent", input: { description: "watch" } }] } });
   const result = JSON.stringify({ type: "user", timestamp: "2026-12-19T10:00:03.000Z", message: { content: [{ type: "tool_result", tool_use_id: "t-agent", content: "launched" }] } });
@@ -463,14 +427,59 @@ test("a subagent that finished and stopped growing is not read again", async () 
   });
   const store = createStore();
   await loadSession(fake.host, store, TRANSCRIPT);
-  let metaReads = 0;
-  const readText = fake.host.readText;
-  fake.host.readText = async (path) => {
-    if (path === meta) metaReads += 1;
-    return readText(path);
-  };
+  const read = watchReads(fake);
   await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(metaReads, 0);
+  assert.deepEqual(read, []);
+});
+
+/**
+ * Notes from now on which subagents' transcripts are read.
+ * @param {ReturnType<typeof createFakeHost>} fake
+ * @returns {string[]} their names, as they come
+ */
+function watchReads(fake) {
+  /** @type {string[]} */
+  const read = [];
+  const readLines = fake.host.readLines;
+  fake.host.readLines = async (path, from) => {
+    if (path.includes("/subagents/")) read.push(path.split("/").at(-1) ?? "");
+    return readLines(path, from);
+  };
+  return read;
+}
+
+test("of many finished subagents a few are read at each poll, each in its turn, and a resumed one at once", async () => {
+  const MANY = 200;
+  const body = (/** @type {string} */ id) =>
+    `${JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:09.000Z", message: { id, stop_reason: "end_turn", usage: { output_tokens: 1 }, content: [] } })}\n`;
+  const at = (/** @type {number} */ n) => `${PROJECT}/s1/subagents/agent-${String(n).padStart(3, "0")}`;
+  const meta = (/** @type {object} */ more) => JSON.stringify({ toolUseId: "t1", requestShape: "background", ...more });
+  /** @type {Record<string, string>} */
+  const files = { [TRANSCRIPT]: prompt("go", 1) };
+  for (let n = 0; n < MANY; n++) Object.assign(files, { [`${at(n)}.jsonl`]: body(`m${n}`), [`${at(n)}.meta.json`]: meta({ finished: true }) });
+  const fake = createFakeHost({ files });
+  const store = createStore();
+  for (let n = 0; n < 2; n++) await loadSession(fake.host, store, TRANSCRIPT); // all of it, and once more for a late line
+  const read = watchReads(fake);
+  let most = 0;
+  for (let n = 0; n < MANY / RECHECKED_AT_ONCE; n++) {
+    const before = read.length;
+    await loadSession(fake.host, store, TRANSCRIPT);
+    most = Math.max(most, read.length - before);
+  }
+  assert.equal(most, RECHECKED_AT_ONCE);
+  assert.deepEqual([read.length, new Set(read).size], [MANY, MANY], "each once in a round");
+
+  read.length = 0;
+  fake.files.set(`${at(7)}.meta.json`, meta({})); // Claude Code takes the mark out when it is sent another message
+  await loadSession(fake.host, store, TRANSCRIPT);
+  const agent = () => store.states.get("s1")?.agents["agent-007.jsonl"];
+  assert.ok(read.includes("agent-007.jsonl"));
+  assert.equal(agent()?.running, true);
+  fake.files.set(`${at(7)}.jsonl`, body("m7") + body("more"));
+  fake.files.set(`${at(7)}.meta.json`, meta({ finished: true }));
+  await loadSession(fake.host, store, TRANSCRIPT);
+  assert.deepEqual([agent()?.running, agent()?.tokens.out], [false, 2], "what it wrote before it ended again is counted");
 });
 
 test("a row opened while the panel polls shares the poll's load, so no line is parsed twice", async () => {
@@ -532,6 +541,8 @@ for (const { name, agent, running, poll, due } of [
   { name: "one that is running, every poll", agent: agentWith({ ended: false }), running: true, poll: 3, due: true },
   { name: "one that ended, not on an ordinary poll", agent: agentWith({ ended: true }), running: false, poll: 3, due: false },
   { name: "one that ended, again every twentieth poll", agent: agentWith({ ended: true }), running: false, poll: FINISHED_RECHECK * 2, due: true },
+  { name: "one just marked as finished, for what it wrote last", agent: agentWith({ ended: true, finished: true }), running: false, poll: 3, due: true },
+  { name: "one marked as finished and read to its end, not on an ordinary poll", agent: agentWith({ finished: true, quiet: 1 }), running: false, poll: 3, due: false },
   { name: "one that changed lately, every poll", agent: agentWith({ quiet: 2 }), running: false, poll: 3, due: true },
   { name: "one that has not changed for a while, not on an ordinary poll", agent: agentWith({ quiet: 3 }), running: false, poll: 3, due: false },
   { name: "one that has not changed for a while, now and then", agent: agentWith({ quiet: 9 }), running: false, poll: 16, due: true },
@@ -603,9 +614,26 @@ test("a subagent's report is read from where the parse saw it, not from the top 
   const { fake, readFrom } = withSubagent(work, true);
   const service = createPanelService(fake.host);
   await service.session({ id: "s1" });
+  await service.session({ id: "s1" }); // once more after its end, for what it wrote last
   readFrom.length = 0;
   assert.deepEqual(await openAgent(service), ["found it", true]);
   assert.deepEqual(readFrom, [3]);
+});
+
+test("a subagent that was stopped is not at work any more, and is again when it is sent on", async () => {
+  const stopped = `${JSON.stringify({ type: "user", timestamp: "2026-12-19T10:00:09.000Z", message: { content: [{ type: "text", text: "[Request interrupted by user for tool use]" }] } })}\n`;
+  const { fake, path } = withSubagent(said("a1", [words("half way")], "tool_use"), false);
+  const service = createPanelService(fake.host);
+  const running = async () => {
+    await service.session({ id: "s1" });
+    return service.store.states.get("s1")?.agents["agent-w.jsonl"]?.running;
+  };
+  assert.equal(await running(), true);
+  fake.files.set(path, `${fake.files.get(path)}${stopped}`);
+  assert.equal(await running(), false);
+  fake.files.set(path, `${fake.files.get(path)}${said("a2", [words("on it")], "tool_use")}`);
+  for (let n = 0; n < FINISHED_RECHECK; n++) await running();
+  assert.equal(await running(), true);
 });
 
 test("a subagent that wrote nothing yet is read on from where the parse stopped", async () => {
@@ -623,6 +651,7 @@ test("a parse kept by an earlier version, which did not note where the report is
   const { fake, readFrom } = withSubagent(said("a1", [handback("the first")]) + said("a2", [words("more")], "end_turn"), true);
   const service = createPanelService(fake.host);
   await service.session({ id: "s1" });
+  await service.session({ id: "s1" }); // once more after its end, for what it wrote last
   const agent = service.store.states.get("s1")?.agents["agent-w.jsonl"];
   assert.ok(agent !== undefined);
   delete agent.report;

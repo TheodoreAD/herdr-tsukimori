@@ -3,7 +3,8 @@
 // which also says how a file herdr-core refuses is read), and what is wanted of it is kept as it goes: the
 // parse of what was read is remembered in memory and now and then written under the app's data folder,
 // with the cursor it reached, so that a run reads only what was appended since.
-import { or, pyStr } from "../core/python.js";
+import { reportReader } from "../core/call-details.js";
+import { or, pyStr, truthy } from "../core/python.js";
 import { agentMeta, feedAgent, isRunning, newAgent } from "../core/subagents.js";
 import { CACHE_VERSION, emptyState, feed } from "../core/turns.js";
 import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
@@ -13,11 +14,15 @@ import { baseName } from "../shared/text.js";
 import { keepState } from "./store.js";
 
 /** @import { Host } from "./host-type.js" */
-/** @import { SessionState } from "../core/types.js" */
+/** @import { Placed } from "../core/types.js" */
+/** @import { Agent, SessionState } from "../core/types.js" */
 /** @import { Store } from "./store.js" */
 
-/** A finished subagent is looked at again every this many polls, in case it was resumed. */
+/** A finished subagent is read again every this many polls at the soonest, for what it wrote while nobody looked. */
 export const FINISHED_RECHECK = 20;
+/** Of those that are only read now and then, how many at one poll. Each is a program, and one session had 248: all at
+ * once took 10 to 28 s. */
+export const RECHECKED_AT_ONCE = 4;
 /** A subagent that has not changed for this many reads is looked at less often. */
 const QUIET_READS = 3;
 /** How many folders deep under `subagents/` a transcript is looked for (`workflows/<id>/agent-….jsonl` is two). */
@@ -48,12 +53,14 @@ export function subagentFolder(transcript) {
   return `${transcript.replace(/\.[^./\\]*$/u, "")}/subagents`;
 }
 
+/** @param {string} path a subagent's transcript @returns {string} the file beside it that says what it is */
+const metaOf = (path) => `${path.replace(/\.[^./]*$/u, "")}.meta.json`;
+
 /**
  * The subagents of a session, from the names in their folder, which needs no program and no size.
  * @param {Host} host
  * @param {string} transcript
- * @returns {Promise<{ name: string, path: string, meta: string }[]>} their transcripts, in order, with
- *   the files that say what each is
+ * @returns {Promise<{ name: string, path: string }[]>} their transcripts, in order
  */
 export async function subagentFiles(host, transcript) {
   const folder = subagentFolder(transcript);
@@ -73,29 +80,41 @@ export async function subagentFiles(host, transcript) {
     }
   };
   await walk("", 0);
-  return found
-    .map((name) => ({
-      name,
-      path: `${folder}/${name}`,
-      meta: `${folder}/${name.replace(/\.[^./]*$/u, "")}.meta.json`,
-    }))
-    .sort((a, b) => byParts(a.name, b.name));
+  return found.map((name) => ({ name, path: `${folder}/${name}` })).sort((a, b) => byParts(a.name, b.name));
 }
 
 /**
- * Whether a subagent is worth a call this poll. A running one always is. One that has ended is looked at
- * now and then in case it was resumed, and one that stopped changing is looked at less and less often,
- * because without a size there is no cheap way to ask a file whether it grew.
+ * Whether a subagent is worth a call this poll. A running one always is, and one just marked as finished until
+ * there is nothing more. One that has ended or stopped changing is looked at now and then, in its turn, because
+ * without a size there is no cheap way to ask a file whether it grew.
  * @param {import("../core/types.js").Agent} agent
  * @param {boolean} running
  * @param {number} poll which poll this is
+ * @param {{ turn: number, count: number }} [place] which of how many it is, so that not all have the same turn
  * @returns {boolean}
  */
-export function dueForRead(agent, running, poll) {
+export function dueForRead(agent, running, poll, { turn, count } = { turn: 0, count: 1 }) {
   if (agent.call === null || agent.lines === 0) return true; // never read, or not known by its call yet
   if (running) return true;
-  if (agent.ended) return poll % FINISHED_RECHECK === 0;
-  return agent.quiet < QUIET_READS || poll % QUIET_RECHECK === 0;
+  if (agent.finished && agent.quiet === 0) return true;
+  const over = agent.finished || agent.ended;
+  if (!over && agent.quiet < QUIET_READS) return true;
+  const every = Math.max(over ? FINISHED_RECHECK : QUIET_RECHECK, Math.ceil(count / RECHECKED_AT_ONCE));
+  return (poll + turn) % every === 0;
+}
+
+/**
+ * Notes whether a subagent is marked as finished. One that no longer is was sent another message and works again; one
+ * that newly is has its last lines still to be read.
+ * @param {Agent} agent changed in place
+ * @param {boolean} finished
+ */
+function noteFinish(agent, finished) {
+  if (agent.finished && !finished) agent.ended = false;
+  // A parse kept by an earlier version of the mod does not say; one whose end was read has nothing left.
+  const known = agent.finished ?? (finished && agent.ended);
+  if (known !== finished) agent.quiet = 0;
+  agent.finished = finished;
 }
 
 /**
@@ -108,12 +127,16 @@ export function dueForRead(agent, running, poll) {
  */
 async function readAgents(host, state, transcript, poll) {
   let grew = false;
-  for (const file of await subagentFiles(host, transcript)) {
+  const files = await subagentFiles(host, transcript);
+  // Read together they cost next to nothing, and they say who was resumed.
+  const metas = await Promise.all(files.map((file) => host.readText(metaOf(file.path))));
+  for (const [turn, file] of files.entries()) {
     const seen = Object.hasOwn(state.agents, file.name) ? state.agents[file.name] : undefined;
     const agent = seen ?? newAgent();
     state.agents[file.name] = agent;
-    if (!dueForRead(agent, agent.running, poll)) continue;
-    const meta = agentMeta(await host.readText(file.meta));
+    const meta = agentMeta(metas[turn] ?? null);
+    noteFinish(agent, truthy(meta.finished));
+    if (!dueForRead(agent, agent.running, poll, { turn, count: files.length })) continue;
     agent.call = or(agent.call, meta.toolUseId === undefined ? null : pyStr(meta.toolUseId));
     agent.type = pyStr(or(meta.agentType, ""));
     const before = agent.offset;
@@ -131,6 +154,45 @@ async function readAgents(host, state, transcript, poll) {
   }
   return grew;
 }
+
+/**
+ * How one program's session files are read.
+ * @typedef {object} TranscriptReader
+ * @property {string} prefix before the names of its sessions in this mod's cache
+ * @property {(transcript: string) => string} id the session's id, from its file's path
+ * @property {(state: SessionState, lines: readonly string[], placed?: Placed) => void} feed
+ * @property {AgentFiles} [agents] for a program whose subagents have files of their own
+ */
+
+/** @typedef {{ name: string, path: string }} AgentFile `name` is its key in the state's `agents` */
+
+/**
+ * The files of a session's subagents.
+ * @typedef {object} AgentFiles
+ * @property {(host: Host, store: Store, state: SessionState | null, transcript: string) => Promise<AgentFile[]>} list
+ * @property {(host: Host, store: Store, state: SessionState, transcript: string, poll: number) => Promise<boolean>} read
+ *   what is new in them, into the state: true when there was any
+ * @property {(host: Host, file: AgentFile, agent: Agent | undefined) => Promise<{ call: string | null, running: boolean }>} whose
+ *   which call started it, and whether it is still at work
+ * @property {() => { feed: (lines: string[]) => void | false, text: () => string }} report a reader of what it
+ *   reported, for one file
+ */
+
+/** @type {TranscriptReader} */
+export const CLAUDE_READER = {
+  prefix: "",
+  id: (transcript) => baseName(transcript).replace(/\.[^.]*$/u, ""),
+  feed,
+  agents: {
+    list: (host, _store, _state, transcript) => subagentFiles(host, transcript),
+    read: (host, _store, state, transcript, poll) => readAgents(host, state, transcript, poll),
+    async whose(host, file, agent) {
+      const meta = agentMeta(await host.readText(metaOf(file.path)));
+      return { call: pyStr(meta.toolUseId), running: isRunning(meta, agent ?? { ended: false }) };
+    },
+    report: reportReader,
+  },
+};
 
 /**
  * @param {unknown} found
@@ -193,12 +255,14 @@ async function persist(host, store, id, state) {
  * @param {Host} host
  * @param {Store} store
  * @param {string} transcript
+ * @param {TranscriptReader} [reader] how that program's files are read
  * @returns {Promise<SessionState>}
  * @throws {DataError} when the transcript is gone
  * @throws {HostError} when it could not be read, or the load was given up (abandonLoads)
  */
-export async function loadSession(host, store, transcript) {
-  const id = baseName(transcript).replace(/\.[^.]*$/u, "");
+export async function loadSession(host, store, transcript, reader = CLAUDE_READER) {
+  // Another program's sessions are kept under its name, so that no two ids can meet.
+  const id = `${reader.prefix}${reader.id(transcript)}`;
   const underWay = store.loads.get(id);
   if (underWay !== undefined) return underWay.state;
   let abandon = () => {};
@@ -206,7 +270,7 @@ export async function loadSession(host, store, transcript) {
   const givenUp = new Promise((_resolve, reject) => {
     abandon = () => reject(new HostError("the read of the session was given up"));
   });
-  const load = { state: Promise.race([readSession(host, store, transcript, id), givenUp]), abandon };
+  const load = { state: Promise.race([readSession(host, store, transcript, id, reader), givenUp]), abandon };
   store.loads.set(id, load);
   try {
     return await load.state;
@@ -234,15 +298,22 @@ export function abandonLoads(store) {
  * @param {Store} store
  * @param {string} transcript
  * @param {string} id
+ * @param {TranscriptReader} reader
  * @returns {Promise<SessionState>}
  */
-async function readSession(host, store, transcript, id) {
+async function readSession(host, store, transcript, id, reader) {
   let state = store.states.get(id) ?? (await readCached(host, id)) ?? emptyState();
   if (state.version !== CACHE_VERSION) state = emptyState(); // a new format
   for (let attempt = 0; ; attempt++) {
     const before = state.offset;
     try {
-      await readAppended(host, transcript, state, (lines, placed) => feed(state, lines, placed), store.loadBytes);
+      await readAppended(
+        host,
+        transcript,
+        state,
+        (lines, placed) => reader.feed(state, lines, placed),
+        store.loadBytes,
+      );
     } catch (error) {
       if (error instanceof TranscriptGone) store.states.delete(id);
       if (error instanceof TranscriptRewritten && attempt === 0) {
@@ -252,7 +323,8 @@ async function readSession(host, store, transcript, id) {
       throw error;
     }
     store.polls += 1;
-    const grew = (await readAgents(host, state, transcript, store.polls)) || state.offset !== before;
+    const more = await reader.agents?.read(host, store, state, transcript, store.polls);
+    const grew = more || state.offset !== before;
     keepState(store, id, state);
     if (grew) await persist(host, store, id, state);
     return state;

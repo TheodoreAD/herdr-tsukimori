@@ -8,6 +8,8 @@ const fake = () => /** @type {never} */ (/** @type {Record<string, unknown>} */ 
 export const appHome = () => fake().host.appHome();
 export const checking = () => fake().host.checking();
 export const closeOverlay = (/** @type {string} */ id) => fake().host.closeOverlay(id);
+export const home = () => fake().host.home();
+export const keys = () => fake().host.keys();
 export const layout = () => fake().host.layout();
 export const nextCommand = () => fake().host.nextCommand();
 export const notify = (/** @type {{ title: string, body: string, level: "info" | "warning" | "error" }} */ note) => fake().host.notify(note);

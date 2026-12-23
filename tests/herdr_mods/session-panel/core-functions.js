@@ -1,8 +1,7 @@
 // The pure functions of the session panel's core, under the names the golden files call them by (the
 // files `golden/generate_session_data.py` wrote). A golden argument is plain JSON, so a few functions
-// get a small adapter here: a function that changes its argument returns it, one that returns a Map
-// returns an object, and what the Python read from the machine (git's answer, a project file) arrives
-// as an argument.
+// get a small adapter here: a function that changes its argument returns it, and what the Python read
+// from the machine (git's answer, a project file) arrives as an argument.
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
@@ -26,19 +25,6 @@ import {
 import { describeTranscript, projectName } from "../../../config/herdr-app/mods/session-panel/core/history.js";
 import { lineCounts, opcodes, unifiedDiff } from "../../../config/herdr-app/mods/session-panel/core/line-diff.js";
 import {
-  clockTime,
-  commitTimes,
-  createdAt,
-  finishedPlans,
-  heading,
-  openQuestions,
-  planGroup,
-  planRows,
-  questionStarts,
-  retiredPlan,
-  updatedAt,
-} from "../../../config/herdr-app/mods/session-panel/core/plans.js";
-import {
   changedFiles,
   present,
   shorten,
@@ -52,11 +38,11 @@ import {
   excerpt,
   firstLine,
   noteTitle,
-  parseRecord,
   promptText,
   queuedPrompt,
   turnStart,
 } from "../../../config/herdr-app/mods/session-panel/core/records.js";
+import { parseRecord } from "../../../config/herdr-app/mods/session-panel/shared/json.js";
 import {
   callLabel,
   commandLabel,
@@ -65,7 +51,6 @@ import {
   kindOf,
   newCall,
 } from "../../../config/herdr-app/mods/session-panel/core/tool-calls.js";
-import { lengthOf } from "../../../config/herdr-app/mods/session-panel/shared/text.js";
 import { emptyState, feed, markResults } from "../../../config/herdr-app/mods/session-panel/core/turns.js";
 import { asPython, pythonStamp } from "./support/python-shape.js";
 import {
@@ -78,14 +63,6 @@ import {
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { Json, SessionState } from "../../../config/herdr-app/mods/session-panel/core/types.js" */
-
-/**
- * @param {Map<string, [number, number]>} times
- * @returns {Record<string, [number, number]>}
- */
-function timesObject(times) {
-  return Object.fromEntries(times);
-}
 
 /** @type {FunctionTable} */
 export const coreFunctions = {
@@ -198,18 +175,4 @@ export const coreFunctions = {
   // The Python took the `.name` of the folder, which for no folder at all is the one above it.
   projectName: (/** @type {string} */ cwd) => projectName(cwd) || "projects",
   describeTranscript,
-
-  // plans
-  heading,
-  planGroup,
-  // The Python counted characters; the offsets here are in UTF-16 units, which only the flow uses.
-  questionStarts: (/** @type {string} */ text) => questionStarts(text).map((at) => lengthOf(text.slice(0, at))),
-  openQuestions,
-  commitTimes: (/** @type {string} */ log) => timesObject(commitTimes(log)),
-  clockTime,
-  createdAt,
-  updatedAt,
-  planRows,
-  finishedPlans,
-  retiredPlan,
 };

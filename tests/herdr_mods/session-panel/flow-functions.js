@@ -1,10 +1,9 @@
 // The flows of the session panel, under the names the golden files call them by: each is run over a
 // folder of invented files held by the fake Host, and answers what the Python's `load`, `cmd_call`,
-// `cmd_session`, `history` and `cmd_plans` answered over the same files in a temporary folder.
-// The programs the Python ran (git, plans.py) are scripted by what the golden file says they printed.
+// `cmd_session` and `history` answered over the same files in a temporary folder.
+// The programs the Python ran (git) are scripted by what the golden file says they printed.
 
 import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/calls.js";
-import { plansFlow } from "../../../config/herdr-app/mods/session-panel/flows/plans.js";
 import { sessionFlow } from "../../../config/herdr-app/mods/session-panel/flows/sessions.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
@@ -111,25 +110,5 @@ export const flowFunctions = {
     const asked = { ...request, ...known, ...(request.transcript ? { transcript: `${HOME}/${request.transcript}` } : {}) };
     const reply = await sessionFlow(host, createStore(), asked);
     return typeof reply.stamp === "string" ? { ...reply, stamp: pythonStamp(reply.stamp) } : reply;
-  },
-
-  plansFlow: async (
-    /** @type {Record<string, string>} */ files,
-    /** @type {{ plans?: Record<string, string>, git?: Record<string, string> }} */ script,
-    /** @type {{ cwd: string, limit?: number, texts?: Record<string, string>, zone?: number, now?: number }} */ request,
-  ) => {
-    const plansPy = `${HOME}/.agents/skills/plan-conveyor/scripts/plans.py`;
-    const { host } = createFakeHost({
-      files: { ...underHome(files), ...request.texts },
-      offsetMinutes: request.zone ?? 0,
-      now: (request.now ?? 1_766_138_400) * 1000,
-      run: (command, args) => {
-        if (command === "python3" && args[0] === plansPy) return answer(script.plans?.[args.slice(1).join(" ")] ?? "");
-        if (command !== "git") return undefined;
-        const at = args.indexOf("-C");
-        return answer(script.git?.[`${args[at + 1]}|${args.slice(at + 2).join(" ")}`] ?? "");
-      },
-    });
-    return plansFlow(host, createStore(), { cwd: request.cwd, limit: request.limit ?? 8 });
   },
 };

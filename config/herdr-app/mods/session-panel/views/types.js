@@ -99,6 +99,7 @@
  * The service's `session` answer. An unchanged session is its `stamp` alone, with the rest of what
  * the panel already holds kept.
  * @typedef {object} SessionData
+ * @property {string} [program] which program's session it is, by Herdr's name
  * @property {string} session
  * @property {string | null} status
  * @property {string} stamp
@@ -150,25 +151,6 @@
 
 /** What the panel holds of a call it has read, or why it has not: `{}` while reading. */
 /** @typedef {{ data?: CallDetail, message?: string }} Detail */
-
-/**
- * An open plan.
- * @typedef {object} Plan
- * @property {string} path
- * @property {string} file
- * @property {string} title
- * @property {string} status
- * @property {string | null} created
- * @property {string | null} updated
- * @property {string | null} where
- * @property {number} questions
- * @property {string[]} open_questions
- */
-
-/** A plan that is done. */
-/** @typedef {{ file: string, title: string, status: string, finished: string | null }} FinishedPlan */
-
-/** @typedef {{ counts: Record<string, number>, plans: Plan[], finished?: FinishedPlan[] }} Plans */
 
 /**
  * What `answer()` makes of the service's reply: its data, or the words for why there is none.

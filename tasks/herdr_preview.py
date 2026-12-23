@@ -1,10 +1,11 @@
 """Run a Herdr mod of this repo headless, to see and test what it draws without a Herdr window.
 
 The mod's folder is copied beside stand-ins for Herdr's modules (`tests/herdr_panel/`), then node
-renders it, clicks the ids asked for and returns the screen as text. The session panel's own data
-layer runs for real, over the transcript given; only its `host.js`, the one file that imports Herdr, is
+renders it, clicks the ids asked for and returns the screen as text. A panel's own data layer runs for
+real, over the transcript or the plan listing given; only its `host.js`, the one file that imports Herdr, is
 swapped for `tests/herdr_panel/session-host.mjs`, which reads the files with node. `inv herdr.outline`
-prints that for a real session, and `tests/unit/test_session_panel_ui.py` drives it over made-up ones.
+prints that for a real session, and `tests/unit/test_session_panel_ui.py` and `test_plans_panel_ui.py`
+drive it over made-up ones.
 """
 
 import json
@@ -23,7 +24,7 @@ TYPE_FILE = Path.home() / ".config" / "herdr-app" / "gpui-kit.d.ts"
 # A builder method as the type file declares it: `    name(` or `    name<Self extends Element>(`.
 _METHOD = re.compile(r"^ {4}(\w+)(?:<Self extends \w+>)?\(", re.MULTILINE)
 
-# `{"click": id}`, `{"command": name}`, `{"timers": True}` or `{"outline": True}`.
+# `{"click": id}`, `{"command": name}`, `{"share": key, "value": json}`, `{"timers": True}` or `{"outline": True}`.
 Step = dict[str, str | bool]
 
 
@@ -35,6 +36,8 @@ class Screen(TypedDict):
     unknown: list[str]  # builder methods Herdr doesn't have
     clipboard: str | None
     overlays: list[dict[str, object]]
+    ran: list[str]
+    scrolled: list[int]  # the turn each request to scroll was for
     shared: dict[str, str]
     views: list[dict[str, dict[str, list[object]]]]  # per outline, each element's styles by id
 
@@ -74,8 +77,15 @@ def render(
     props: dict[str, str] | None = None,
     env: dict[str, str] | None = None,
     fonts: list[str] | None = None,
+    plans: str = "[]",
+    machine: str | None = None,
+    layout: dict[str, object] | None = None,
 ) -> Screen:
-    """Take `steps` on the mod showing `transcript`, or opened with `props`."""
+    """Take `steps` on the mod showing `transcript`, or opened with `props`.
+
+    `plans` is what plan-conveyor's listing says, `machine` the one the shown space is on,
+    and `layout` the window's, for a mod that asks what is in it.
+    """
     main = prepare(root, mod)
     scenario = {
         "root": root.as_posix(),
@@ -89,6 +99,9 @@ def render(
         "hideIds": hide_ids,
         "methods": declared_methods(),
         "fonts": fonts or [],
+        "plans": plans,
+        "machine": machine,
+        "layout": layout,
     }
     file = root / "scenario.json"
     _ = file.write_text(json.dumps(scenario), encoding="utf-8")

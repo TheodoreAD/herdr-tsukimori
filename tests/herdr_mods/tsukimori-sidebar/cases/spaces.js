@@ -23,28 +23,14 @@ export const cases = [
   { name: "two main spaces of one repository: the worktrees follow the first", fn: "nestIds", args: [[{ id: "m1", git: MAIN }, { id: "m2", git: MAIN }, { id: "wt", git: WT }]], expect: ["m1", "└─wt", "m2"] },
   { name: "the main row says how many worktrees hang from it", fn: "nestDetail", args: [[{ id: "main", git: MAIN }, { id: "wt", git: WT }]], expect: [{ id: "main", tree: null, kids: 1 }, { id: "wt", tree: "└─", kids: 0 }] },
 
-  { name: "a main space dragged down lands after the group it is dropped on, with its worktrees", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }, { id: "c", tree: null }], "a", "b"], expect: ["b", "a", "a1", "c"] },
-  { name: "dragged up it lands before the group", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }, { id: "c1", tree: "└─" }], "c", "a"], expect: ["c", "c1", "a", "b"] },
-  { name: "a drop on a worktree is a drop on its main space", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "b1", tree: "└─" }], "a", "b1"], expect: ["b", "b1", "a"] },
-  { name: "a worktree cannot be dragged, nor a space dropped on itself", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }], "a1", "b"], expect: ["a", "a1", "b"] },
+  { name: "after a group a main space lands behind its worktrees, with its own", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }, { id: "b1", tree: "└─" }, { id: "c", tree: null }], "a", "b", "after"], expect: ["b", "b1", "a", "a1", "c"] },
+  { name: "before a group, going down too", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }], "a", "c", "before"], expect: ["b", "a", "c"] },
+  { name: "naming a worktree as the place names its main space", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "b1", tree: "└─" }], "b", "a", "before"], expect: ["b", "b1", "a"] },
+  { name: "a worktree cannot be moved, nor a space beside itself", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }], "a1", "b", "after"], expect: ["a", "a1", "b"] },
   { name: "already in the list's order: no moves", fn: "planMoves", args: [["a", "b", "c"], ["a", "b", "c"]], expect: [] },
   { name: "one move brings a main space before its worktree", fn: "planMoves", args: [["child", "main", "other"], ["main", "child", "other"]], expect: [{ id: "main", index: 1 }] },
   { name: "the batch counts the moves made before it", fn: "planMoves", args: [["c", "a", "b"], ["a", "b", "c"]], expect: [{ id: "a", index: 1 }, { id: "b", index: 2 }] },
   { name: "an id the list has and Herdr does not is skipped", fn: "planMoves", args: [["a"], ["a", "ghost"]], expect: [] },
-
-  {
-    name: "each space's main space, for grouping agents: the main checkout, else the folder",
-    fn: "spaceParents",
-    args: [
-      [
-        { id: "main", name: "repo", git: MAIN },
-        { id: "wt", name: "feature", git: WT },
-        { id: "orphan", name: "x", git: { repo: '[null,"/w/solo/.git"]', linked: true } },
-        { id: "plain", name: "p", git: null },
-      ],
-    ],
-    expect: { main: { key: '[null,"/w/repo/.git"]', label: "repo" }, wt: { key: '[null,"/w/repo/.git"]', label: "repo" }, orphan: { key: '[null,"/w/solo/.git"]', label: "solo" } },
-  },
 
   { name: "Manual keeps Herdr's order", fn: "sortedIds", args: [SPACES, { "a-t": { s: null, at: 5 } }, { mode: "manual" }, [{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }]], expect: { ids: ["a", "b", "c"], frozen: null } },
   {
@@ -72,9 +58,6 @@ export const cases = [
     args: [SPACES, { "c-t": { s: null, at: 99 } }, { mode: "recent", pressed: true, frozen: null }, [{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }]],
     expect: { ids: ["c", "a", "b"], frozen: ["c", "a", "b"] },
   },
-  { name: "the sort is read from shared state", fn: "spaceSortOf", args: ["recent", "manual"], expect: "recent" },
-  { name: "nonsense falls back to the setting's choice", fn: "spaceSortOf", args: ["nonsense", "recent"], expect: "recent" },
-  { name: "no choice and no setting is Manual", fn: "spaceSortOf", args: [null, "manual"], expect: "manual" },
 
   {
     name: "a tab seen for the first time starts at Herdr's own stamp, not now",

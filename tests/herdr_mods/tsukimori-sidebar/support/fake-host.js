@@ -59,6 +59,8 @@ export function createFakeHost({ overrides = {} } = {}) {
   const orders = [];
   /** @type {string[]} */
   const watched = [];
+  /** @type {string[]} */
+  const closed = [];
 
   /** @type {Host} */
   const host = {
@@ -95,7 +97,8 @@ export function createFakeHost({ overrides = {} } = {}) {
       hcCalls.push(args);
       return world.hc(args);
     },
-    shared: (key) => world.shared.get(key),
+    // Herdr's answers null for a value nobody set.
+    shared: (key) => world.shared.get(key) ?? null,
     setShared: (key, value) => {
       world.shared.set(key, structuredClone(value));
     },
@@ -106,8 +109,12 @@ export function createFakeHost({ overrides = {} } = {}) {
     now: () => world.now,
     props: () => world.props,
     appHome: () => "/home/test/.config/herdr-app",
+    home: () => "/home/test",
     readText: async (path) => world.files.get(path) ?? null,
     openOverlay: () => "overlay-1",
+    closeOverlay: (id) => {
+      closed.push(id);
+    },
     nextCommand: () => {
       const text = queued.shift();
       if (text !== undefined) return Promise.resolve(text);
@@ -152,6 +159,7 @@ export function createFakeHost({ overrides = {} } = {}) {
     warnings,
     orders,
     watched,
+    closed,
     runner,
     /**
      * Delivers a command to whoever is waiting in `nextCommand`, or to the next one that asks.
@@ -230,7 +238,9 @@ export function createFakeHost({ overrides = {} } = {}) {
           title: "",
           cwd: space.folder,
           branch: null,
+          name: null,
           focused: false,
+          zoomed: false,
           status: null,
           program: null,
           ...over,

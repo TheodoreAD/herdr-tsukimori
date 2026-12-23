@@ -12,7 +12,7 @@ export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 /** @param {unknown} e */
 export const errorText = (e) => String(/** @type {{ message?: unknown } | null | undefined} */ (e)?.message ?? e);
 
-// What the panel reads, as one object: the transcripts, git and plan-conveyor's listing, read in this
+// What the panel reads, as one object: the transcripts and git, read in this
 // mod's own JavaScript (flows/service.js) over the machine through host.js. Made at the first use, never
 // at load, so that `herdr-app check` touches nothing. The call window is another instance of the mod
 // and has a service of its own; the two share only the cache files they write.
@@ -230,6 +230,10 @@ export const money = (usd) => (usd < 0.01 ? "<$0.01" : usd < 10 ? `$${usd.toFixe
 // Everything the model read, cached or not.
 /** @param {import("./types.js").Tokens} tokens */
 export const input = (tokens) => tokens.in + tokens.write + tokens.read;
+// What the model was sent that the cache did not hold: the part of the input to weigh against the output. The
+// rest is the same conversation, read back at every call.
+/** @param {import("./types.js").Tokens} tokens */
+export const fresh = (tokens) => tokens.in + tokens.write;
 /** @param {import("./types.js").Tokens} tokens */
 export const total = (tokens) => input(tokens) + tokens.out;
 

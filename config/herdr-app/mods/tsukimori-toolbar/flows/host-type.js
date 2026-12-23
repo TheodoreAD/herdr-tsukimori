@@ -41,9 +41,11 @@
  * @property {() => number} now epoch milliseconds
  * @property {() => WindowInfo | null} window null when there is no window (a check)
  * @property {() => number} zoom the window's zoom, 1 at 100%
+ * @property {() => readonly import("../core/search.js").KeyBinding[]} keys the key bindings in force
  * @property {() => Theme} theme
  * @property {() => Record<string, unknown>} props what the layout, or the overlay, gave this copy
  * @property {() => string} appHome the app's folder
+ * @property {() => string} home the user's home folder
  * @property {(path: string) => Promise<string | null>} readText a text file, or null when absent
  * @property {(spec: OverlaySpec) => string} openOverlay returns its id
  * @property {(id: string) => void} closeOverlay

@@ -1,0 +1,29 @@
+// The colours of what is written in the scene. The landscape has its own, in tasks/clearing_scenery.py.
+
+const LOOK = /** @type {const} */ ({
+  dark: {
+    panel: "#0a1620",
+    line: "#2c4a52",
+    text: "#e9f2e4",
+    dim: "#9db8ae",
+    spot: "#b9e6b0",
+    alarm: "#ff9a88",
+    paper: "#0d1f28",
+    beyond: "#070b1e",
+  },
+  light: {
+    panel: "#fdf8ec",
+    line: "#c9d8b4",
+    text: "#2f4038",
+    dim: "#64786a",
+    spot: "#fffbd6",
+    alarm: "#b93322",
+    paper: "#fffdf4",
+    beyond: "#8a8cc3",
+  },
+});
+
+/** @typedef {typeof LOOK["dark" | "light"]} Look */
+
+/** @param {boolean} dark @returns {Look} */
+export const lookOf = (dark) => LOOK[dark ? "dark" : "light"];

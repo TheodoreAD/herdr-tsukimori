@@ -3,7 +3,9 @@
 // which terminal, and the answers of git and the toolchains for a few seconds. Nothing here is the
 // truth, only a copy of it that is cheap to look at; a copy that is wrong is dropped and read again.
 
+/** @import { Limits } from "../core/limits.js" */
 /** @import { SessionState } from "../core/types.js" */
+/** @import { Looked } from "./agent-models.js" */
 
 /** How long a changed parse waits before it is written out again. */
 export const PERSIST_MS = 15_000;
@@ -21,6 +23,8 @@ const KEPT_SESSIONS = 8;
  * @property {Map<number, { recordPid: number | string, sessionId: string, at: number }>} pids which session
  *   runs under a terminal's shell, and when that was worked out
  * @property {Map<string, { at: number, value: unknown }>} memo answers that stay good for a while
+ * @property {Map<string, Looked>} runsOn what each agent of another program runs on, by its terminal's address
+ * @property {Limits | null} antigravity what Antigravity last said of its limits, null before the first look
  * @property {number} persistEveryMs
  * @property {number} loadBytes
  * @property {number} polls how many sessions' loads this run has made, which paces the looks at
@@ -39,6 +43,8 @@ export function createStore(options = {}) {
     transcripts: new Map(),
     pids: new Map(),
     memo: new Map(),
+    runsOn: new Map(),
+    antigravity: null,
     persistEveryMs: options.persistEveryMs ?? PERSIST_MS,
     loadBytes: options.loadBytes ?? LOAD_BYTES,
     polls: 0,
@@ -55,22 +61,4 @@ export function keepState(store, id, state) {
   store.states.delete(id);
   store.states.set(id, state);
   for (const old of [...store.states.keys()].slice(0, -KEPT_SESSIONS)) store.states.delete(old);
-}
-
-/**
- * The answer made by `make`, kept for `ttlMs`. A call that throws keeps nothing.
- * @template T
- * @param {Store} store
- * @param {number} now epoch milliseconds
- * @param {string} key
- * @param {number} ttlMs
- * @param {() => Promise<T>} make
- * @returns {Promise<T>}
- */
-export async function remembered(store, now, key, ttlMs, make) {
-  const kept = store.memo.get(key);
-  if (kept !== undefined && now - kept.at < ttlMs) return /** @type {T} */ (kept.value);
-  const value = await make();
-  store.memo.set(key, { at: now, value });
-  return value;
 }

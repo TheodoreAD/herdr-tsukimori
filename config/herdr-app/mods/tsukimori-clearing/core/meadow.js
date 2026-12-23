@@ -1,0 +1,255 @@
+// Who stands in the clearing, and where. A space is a grove with a stone lantern; each session in it is a
+// spirit; a session that another one started stands after it, whatever space it works in, since the scene
+// shows who works for whom; and a session's subagents sit small before it. Pure: facts in, places out.
+//
+// Places are in pixels of the painted landscape (tasks/clearing_scenery.py), `x` from its left and `y`
+// from its top, and are where something's feet are.
+
+import { askedBySession, shownStatus } from "../shared/waiting.js";
+
+/** @typedef {"working" | "blocked" | "done" | "idle"} Status */
+/** @typedef {{ model: string | null, effort: string | null }} Runs */
+/** @typedef {{ id: string, name: string, runs: Runs }} Helper a subagent */
+
+/**
+ * @typedef {object} AgentFacts what is read of one of Herdr's agents
+ * @property {string} address
+ * @property {string} space
+ * @property {string} tab
+ * @property {string} pane
+ * @property {string} title
+ * @property {Status} status
+ * @property {boolean} focused
+ * @property {{ name: string }} program
+ */
+
+/** @typedef {{ id: string, name: string, tabs: readonly { id: string, name: string, named: boolean }[] }} SpaceFacts */
+
+/**
+ * @typedef {object} Session
+ * @property {string} address
+ * @property {string} space
+ * @property {string} tab
+ * @property {string} pane
+ * @property {string} name
+ * @property {string} home the name of the space it works in
+ * @property {Status} status
+ * @property {boolean} focused
+ * @property {string | null} starter the name of the session that started it
+ * @property {Helper[]} helpers its running subagents, at most HELPERS of them
+ * @property {number} more how many more it runs
+ */
+
+/** @typedef {{ id: string, name: string, sessions: Session[] }} Grove */
+
+/** How many subagents are drawn before a session. The rest are a number. */
+export const HELPERS = 3;
+
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+/** @param {unknown} value */
+const textOrNull = (value) => (typeof value === "string" && value !== "" ? value : null);
+
+/**
+ * @param {unknown} published what herdr-sessions says of running subagents, by address
+ * @param {unknown} models what each session runs on, by address
+ * @param {string} address
+ * @returns {{ helpers: Helper[], more: number }}
+ */
+export function helpersOf(published, models, address) {
+  const mine = isRecord(published) ? published[address] : undefined;
+  const all = (Array.isArray(mine) ? mine : []).filter(isRecord);
+  const session = isRecord(models) ? models[address] : undefined;
+  return {
+    helpers: all.slice(0, HELPERS).map((one) => {
+      // One that names no model runs on its session's.
+      const from = textOrNull(one.model) === null && isRecord(session) ? session : one;
+      return {
+        id: String(one.id),
+        name: String(one.name),
+        runs: { model: textOrNull(from.model), effort: textOrNull(from.effort) },
+      };
+    }),
+    more: Math.max(0, all.length - HELPERS),
+  };
+}
+
+/**
+ * @typedef {object} Facts
+ * @property {readonly AgentFacts[]} agents
+ * @property {readonly SpaceFacts[]} spaces
+ * @property {readonly unknown[]} terminals as Herdr lists them: `parent` says who started one
+ * @property {unknown} published
+ * @property {unknown} models
+ * @property {unknown} [questions] the open ones, as herdr-sessions published them
+ */
+
+/**
+ * @param {Facts} facts
+ * @returns {Grove[]} the spaces that have an agent, in the sidebar's order
+ */
+export function groves({ agents, spaces, terminals, published, models, questions }) {
+  const asked = askedBySession(questions);
+  const byAddress = new Map(agents.map((agent) => [agent.address, agent]));
+  /** @type {Map<string, string>} */
+  const starters = new Map();
+  for (const terminal of terminals) {
+    if (!isRecord(terminal) || typeof terminal.address !== "string" || typeof terminal.parent !== "string") continue;
+    if (byAddress.has(terminal.address) && byAddress.has(terminal.parent))
+      starters.set(terminal.address, terminal.parent);
+  }
+  const home = new Map(spaces.map((space) => [space.id, space]));
+  /** @param {AgentFacts} agent */
+  const nameOf = (agent) => {
+    const tab = home.get(agent.space)?.tabs.find((one) => one.id === agent.tab);
+    return (tab?.named ? tab.name : agent.title.replace(/^[^\p{L}\p{N}]+/u, "")) || agent.program.name;
+  };
+  /** @type {Set<string>} */
+  const seen = new Set();
+  /** @param {AgentFacts} agent @returns {Session[]} it, and after it what it started, depth first */
+  const family = (agent) => {
+    if (seen.has(agent.address)) return [];
+    seen.add(agent.address);
+    const starter = byAddress.get(starters.get(agent.address) ?? "");
+    /** @type {Session} */
+    const session = {
+      address: agent.address,
+      space: agent.space,
+      tab: agent.tab,
+      pane: agent.pane,
+      name: nameOf(agent),
+      home: home.get(agent.space)?.name ?? "",
+      status: shownStatus(agent.status, asked.get(agent.address) ?? []),
+      focused: agent.focused,
+      starter: starter === undefined ? null : nameOf(starter),
+      ...helpersOf(published, models, agent.address),
+    };
+    return [session, ...agents.filter((other) => starters.get(other.address) === agent.address).flatMap(family)];
+  };
+  /** @param {(agent: AgentFacts) => boolean} heads */
+  const gather = (heads) =>
+    spaces.map((space) => ({
+      id: space.id,
+      name: space.name,
+      sessions: agents.filter((agent) => agent.space === space.id && heads(agent)).flatMap(family),
+    }));
+  const first = gather((agent) => !starters.has(agent.address));
+  // Two that name each other as their starter have no head, and still show.
+  const rest = gather(() => true);
+  return first
+    .map((grove, i) => ({ ...grove, sessions: [...grove.sessions, ...(rest[i]?.sessions ?? [])] }))
+    .filter((grove) => grove.sessions.length > 0);
+}
+
+/** @typedef {{ id: string, name: string, x: number, y: number }} Sign a grove's lantern */
+/** @typedef {{ session: Session, x: number, y: number, from: number | null }} Place `from` is where its starter's line of lights begins */
+
+const SIGN = 44;
+const CELLS = [76, 68, 60, 50]; // the widest that needs no further row, so that names have room
+const TIGHT = 40;
+const GAP = 16; // between two groves
+// The rows, by how many are needed: where the feet stand. The pond and the great trees end above them.
+const ROWS = [[396], [350, 416], [322, 378, 434]];
+
+/** @param {string} text */
+export function jitter(text) {
+  let n = 2166136261;
+  for (let i = 0; i < text.length; i++) n = Math.imul(n ^ text.charCodeAt(i), 16777619);
+  return ((n >>> 7) % 9) - 4;
+}
+
+/**
+ * Fills rows from the left; a grove that does not fit what is left of a row starts the next one.
+ * @param {readonly Grove[]} all
+ * @param {number} width
+ * @param {number} cell
+ */
+function flow(all, width, cell) {
+  /** @returns {{ items: (Grove | Session)[], used: number }} */
+  const empty = () => ({ items: [], used: 0 });
+  let row = empty();
+  const rows = [row];
+  const nextRow = () => {
+    row = empty();
+    rows.push(row);
+  };
+  for (const grove of all) {
+    const needs = SIGN + grove.sessions.length * cell;
+    if (row.items.length > 0 && row.used + GAP + needs > width) nextRow();
+    row.used += (row.items.length > 0 ? GAP : 0) + SIGN;
+    row.items.push(grove);
+    for (const session of grove.sessions) {
+      if (row.used + cell > width) nextRow();
+      row.items.push(session);
+      row.used += cell;
+    }
+  }
+  return rows;
+}
+
+/**
+ * Where everyone stands between `left` and `right`.
+ * @param {readonly Grove[]} all
+ * @param {number} left
+ * @param {number} right
+ * @returns {{ signs: Sign[], places: Place[], cell: number, hidden: number }} `cell` is the width each has; `hidden` found no room
+ */
+export function arrange(all, left, right) {
+  const width = right - left;
+  const narrowest = CELLS.at(-1) ?? TIGHT;
+  const needed = flow(all, width, narrowest).length;
+  const cell =
+    needed > ROWS.length ? TIGHT : (CELLS.find((one) => flow(all, width, one).length === needed) ?? narrowest);
+  const rows = flow(all, width, cell);
+  const feet = ROWS[Math.min(rows.length, ROWS.length) - 1] ?? [];
+  /** @type {Sign[]} */
+  const signs = [];
+  /** @type {Place[]} */
+  const places = [];
+  let hidden = 0;
+  rows.forEach(({ items, used }, r) => {
+    const y = feet[r];
+    if (y === undefined) {
+      hidden += items.filter((item) => "address" in item).length;
+      return;
+    }
+    const breaks = items.filter((item, i) => i > 0 && "sessions" in item).length;
+    const spare = Math.min(44, breaks > 0 ? (width - used) / (breaks + 1) : 0);
+    let x = left + (width - used - spare * breaks) / 2;
+    /** @type {Place | null} */
+    let before = null;
+    items.forEach((item, i) => {
+      if ("sessions" in item) {
+        if (i > 0) x += GAP + spare;
+        signs.push({ id: item.id, name: item.name, x: Math.round(x + SIGN / 2), y });
+        x += SIGN;
+        before = null;
+        return;
+      }
+      // Forward when it needs the person, and otherwise a little up or down so that no row is a parade.
+      const step = item.status === "blocked" ? 7 : jitter(item.address);
+      /** @type {Place} */
+      const place = {
+        session: item,
+        x: Math.round(x + cell / 2),
+        y: y + step,
+        from: item.starter === null || before === null ? null : before.x,
+      };
+      places.push(place);
+      before = place;
+      x += cell;
+    });
+  });
+  return { signs, places, cell, hidden };
+}
+
+/**
+ * How many sessions are in each state, for the line in the corner.
+ * @param {readonly Grove[]} all
+ * @returns {Record<Status, number>}
+ */
+export function tally(all) {
+  const count = { working: 0, blocked: 0, done: 0, idle: 0 };
+  for (const { status } of all.flatMap((grove) => grove.sessions)) if (status in count) count[status] += 1;
+  return count;
+}

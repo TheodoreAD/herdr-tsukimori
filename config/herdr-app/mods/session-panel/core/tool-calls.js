@@ -2,7 +2,8 @@
 // one line that says what it was about, and for an edit the lines it changed.
 
 import { getOr, isRecord } from "../shared/json.js";
-import { SPACE_CLASS, splitTextLines, stripSpace } from "../shared/text.js";
+import { splitTextLines, stripSpace } from "../shared/text.js";
+import { commandGist } from "./commands/gist.js";
 import { lineCounts } from "./line-diff.js";
 import { asList, asRecord, or, pyStr, truthy } from "./python.js";
 import { firstLine } from "./records.js";
@@ -27,14 +28,6 @@ const KINDS = {
 /** @type {Map<string, string>} */
 const KIND_OF = new Map(Object.entries(KINDS).flatMap(([kind, tools]) => tools.map((tool) => [tool, kind])));
 
-// The program a command line starts with, after PowerShell's call operator and a `cd` out of the way.
-// Python's `\s` and `\w` are Unicode, so the classes are written out.
-const SPACE = `[${SPACE_CLASS}]`;
-const PROGRAM = new RegExp(
-  `^${SPACE}*(?:(?:cd|Set-Location)${SPACE}+(?:"[^"]*"|'[^']*'|[^${SPACE_CLASS}]+)${SPACE}*(?:&&|;)${SPACE}*)?(?:&${SPACE}*)?["']?([A-Za-z][\\p{L}\\p{N}_.-]*)`,
-  "u",
-);
-
 /**
  * @param {string} tool
  * @returns {string} the kind of a tool: shell, edit, read, search, web, agent, ask or other
@@ -53,14 +46,6 @@ export function commandLabel(command) {
     .map(stripSpace)
     .find((line) => line !== "" && !line.startsWith("#"));
   return firstLine(telling || command, LABEL_CHARS);
-}
-
-/**
- * @param {string} command
- * @returns {string} the program the command's label starts with, or nothing
- */
-export function commandProgram(command) {
-  return PROGRAM.exec(commandLabel(command))?.[1] ?? "";
 }
 
 /**
@@ -132,12 +117,18 @@ function sum(numbers) {
 }
 
 /**
+ * Whether a tool's commands are PowerShell's. By the tool and not the system: `Bash` is bash on Windows too.
+ * @param {string} tool
+ */
+const isPowerShell = (tool) => tool !== "Bash" && tool !== "Monitor";
+
+/**
  * The lines of a command, laid out as the view draws them.
  * @param {string} tool
  * @param {string} command
  */
 export function commandLayout(tool, command) {
-  return layout(command, tool !== "Bash");
+  return layout(command, isPowerShell(tool));
 }
 
 /**
@@ -151,10 +142,11 @@ export function newCall(tool, callId, args) {
   /** @type {Call} */
   const call = { id: callId, tool, kind, label: callLabel(tool, args), failed: false, done: false };
   if (kind === "shell") {
-    const command = field(args, "command");
+    const lines = commandLayout(tool, field(args, "command"));
     call.desc = firstLine(pyStr(or(args.description, "")), LABEL_CHARS);
-    call.program = commandProgram(command);
-    call.runs = runs(commandLayout(tool, command));
+    call.runs = runs(lines);
+    const gist = commandGist(lines, isPowerShell(tool));
+    if (gist !== null) call.gist = gist;
   } else if (kind === "search") {
     const pattern = firstLine(field(args, "pattern"), LABEL_CHARS);
     call.spans = patternSpans(pattern, tool === "Glob");

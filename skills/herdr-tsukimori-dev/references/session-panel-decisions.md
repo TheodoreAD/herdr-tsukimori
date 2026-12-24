@@ -113,6 +113,18 @@ only as a nice to have that leaves the theme's major colours alone.
   the transcript when its row opens. An answer for a session that has not grown is its stamp alone.
 - **A command is labelled by its description**, which Claude Code's shell tools send and which reads
   better than the first line of a script.
+- **Before it stands what the command does, not its first word** (the user, 2026-12-24: "some of
+  them show the variable assignments and exports and stuff"). Of 51,618 commands on one computer,
+  4,148 had a first word that said nothing (`export`, `PATH`, `S`, `for`, `timeout`); with
+  `core/commands/gist.js` it is about 300, most of which do nothing but print or wait. It ranks the
+  steps `core/shell-layout.js` makes and shows the first of the highest rank.
+- **What differs between the shells is behind one interface** (`Shell` in `core/commands/shells.js`,
+  one object for Bash and one for PowerShell; the user: "think about it holistically, for windows
+  too, with some interfaces"). What is known of a program, its verbs and whether it only looks, is
+  in `core/commands/programs.js` once, since `git` and `gh` are the same everywhere. **A program
+  whose first words say what it does is one more line there.** The shell is the tool's and not the
+  system's: Claude Code's `Bash` is Bash on Windows too, and a step inside `wsl bash -lc "…"` is
+  Bash's.
 - **Rows are drawn only for what is open**, and 15 turns at a time: Herdr interrupts a slow render.
 - **Every section starts open and a long list is cut in the middle** (the user, 2026-12-20: "an
   ellipsis, to expand when many are visible"): a turn's first commands say what it set out to do and

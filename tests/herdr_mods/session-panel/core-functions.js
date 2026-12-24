@@ -46,13 +46,12 @@ import { parseRecord } from "../../../config/herdr-app/mods/session-panel/shared
 import {
   callLabel,
   commandLabel,
-  commandProgram,
   fileChange,
   kindOf,
   newCall,
 } from "../../../config/herdr-app/mods/session-panel/core/tool-calls.js";
 import { emptyState, feed, markResults } from "../../../config/herdr-app/mods/session-panel/core/turns.js";
-import { asPython, pythonStamp } from "./support/python-shape.js";
+import { asPython, callsAsPython, commandProgram, pythonStamp } from "./support/python-shape.js";
 import {
   addTokens,
   countUsage,
@@ -105,7 +104,7 @@ export const coreFunctions = {
   kindOf,
   callLabel,
   fileChange,
-  newCall,
+  newCall: (/** @type {string} */ tool, /** @type {string} */ id, /** @type {Json} */ args) => callsAsPython(newCall(tool, id, args)),
 
   // turns
   emptyState: () => asPython(emptyState()),
@@ -136,7 +135,7 @@ export const coreFunctions = {
 
   // present
   shorten,
-  present,
+  present: (/** @type {Parameters<typeof present>} */ ...args) => callsAsPython(present(...args)),
   tokenCounts,
   stampOf: (/** @type {SessionState} */ state, /** @type {string} */ session, /** @type {number} */ limit) =>
     pythonStamp(stampOf(state, session, limit)),

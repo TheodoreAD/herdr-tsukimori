@@ -8,7 +8,7 @@ import { sessionFlow } from "../../../config/herdr-app/mods/session-panel/flows/
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
-import { asPython, portStamp, pythonStamp } from "./support/python-shape.js";
+import { asPython, callsAsPython, portStamp, pythonStamp } from "./support/python-shape.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { FakeOptions } from "./support/fake-host.js" */
@@ -108,7 +108,7 @@ export const flowFunctions = {
     const { host } = createFakeHost(sessionWorld(files, env));
     const known = request.known === undefined ? {} : { known: portStamp(request.known) };
     const asked = { ...request, ...known, ...(request.transcript ? { transcript: `${HOME}/${request.transcript}` } : {}) };
-    const reply = await sessionFlow(host, createStore(), asked);
+    const reply = callsAsPython(await sessionFlow(host, createStore(), asked));
     return typeof reply.stamp === "string" ? { ...reply, stamp: pythonStamp(reply.stamp) } : reply;
   },
 };

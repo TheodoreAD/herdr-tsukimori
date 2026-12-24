@@ -38,6 +38,12 @@ export function answer(result) {
 }
 
 /**
+ * What a call is called: its description, else what a command does, else what the call was about.
+ * @param {Pick<import("./types.js").Call, "desc" | "gist" | "label">} call
+ */
+export const titleOf = (call) => call.desc || call.gist?.line || call.label;
+
+/**
  * @param {string} name
  * @param {import("herdr").HexColour} color
  * @param {number} [size]

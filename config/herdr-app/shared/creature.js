@@ -1,13 +1,13 @@
 // An agent's state as a forest spirit, in place of Herdr's spinner, ring and dot. One source,
 // deployed into each mod that draws agent states (tasks/herdr.py).
 //
-// The pictures are letters of the "Tsukimori Spirits 9" colour font (tasks/creature_font.py), one per
+// The pictures are letters of the "Tsukimori Spirits 10" colour font (tasks/creature_font.py), one per
 // appearance, creature, state and frame, and `.frames` cycles them natively: no timer, no
 // re-render. The code points here and there have to agree (tests/unit/test_herdr_creatures.py).
 import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
-const FAMILY = "Tsukimori Spirits 9";
+const FAMILY = "Tsukimori Spirits 10";
 // In the order of the font: fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl, moth, hare,
 // squirrel, badger, boar, lynx, bear.
 const CREATURES = 16;

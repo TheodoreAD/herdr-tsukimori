@@ -11,7 +11,7 @@ and frame. `config/herdr-app/shared/creature.js` computes the same code points.
 
 # fontTools ships no type stubs, so everything it returns is unknown to the checker.
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownVariableType=false
-# pyright: reportUnknownArgumentType=false
+# pyright: reportUnknownArgumentType=false, reportUnknownParameterType=false, reportMissingParameterType=false
 
 from io import BytesIO
 from itertools import cycle
@@ -19,7 +19,12 @@ from itertools import cycle
 # Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
 # font takes the next number, here, in its file's name and in the two modules that draw with it, and
 # shows without a restart.
-FAMILY = "Tsukimori Spirits 9"
+FAMILY = "Tsukimori Spirits 10"
+# On Linux Herdr drops a font without a PostScript name (`parse_names` in the fontdb crate), and one without
+# a letter m (`load_family` in Herdr's vendor/gpui-pre-wgpu/src/cosmic_text_system.rs). It says neither, and
+# draws the letters from any other font that has them. So `names` gives each of our fonts the first, and each
+# has a blank m that nothing asks for.
+NEEDED_ON_LINUX = "m"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the
@@ -216,7 +221,39 @@ def _letters(poses: dict[str, Pose]):
                             palette.append(colour)
                         stack.append((name, palette.index(colour)))
                     stacks[base] = stack
+    glyphs[NEEDED_ON_LINUX] = _glyph([], "")
+    cmap[ord(NEEDED_ON_LINUX)] = NEEDED_ON_LINUX
     return glyphs, cmap, stacks, palette
+
+
+def names(family: str) -> dict[str, str]:
+    """What a font is called, for `setupNameTable`."""
+    return {"familyName": family, "styleName": "Regular", "psName": f"{family.replace(' ', '')}-Regular"}
+
+
+def set_colours(builder, stacks: dict[str, list[tuple[str, int]]]) -> None:
+    """Each letter's coloured layers, in both versions of the COLR table. On Linux Herdr draws a letter in
+    colour only from version 1 (`has_glyph` in its vendor/gpui-pre-wgpu/src/colr.rs), and else as a plain
+    silhouette. On Windows it asks for version 0 only (vendor/gpui-pre-windows/src/direct_write.rs)."""
+    from fontTools.colorLib.builder import populateCOLRv0  # noqa: PLC0415 - a dev dependency, see the docstring
+    from fontTools.ttLib.tables.otTables import PaintFormat  # noqa: PLC0415
+
+    painted = {
+        base: {
+            "Format": PaintFormat.PaintColrLayers,
+            "Layers": [
+                {
+                    "Format": PaintFormat.PaintGlyph,
+                    "Glyph": name,
+                    "Paint": {"Format": PaintFormat.PaintSolid, "PaletteIndex": colour, "Alpha": 1.0},
+                }
+                for name, colour in stack
+            ],
+        }
+        for base, stack in stacks.items()
+    }
+    builder.setupCOLR(painted, version=1)
+    populateCOLRv0(builder.font["COLR"].table, {**stacks}, builder.font.getReverseGlyphMap())
 
 
 def build(text: str) -> bytes:
@@ -236,10 +273,10 @@ def build(text: str) -> bytes:
     glyf = builder.font["glyf"]
     builder.setupHorizontalMetrics({name: (width, getattr(glyf[name], "xMin", 0)) for name in glyphs})
     builder.setupHorizontalHeader(ascent=_ASCENT, descent=descent)
-    builder.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
+    builder.setupNameTable(names(FAMILY))
     builder.setupOS2(sTypoAscender=_ASCENT, sTypoDescender=descent, usWinAscent=_ASCENT, usWinDescent=-descent)
     builder.setupPost()
-    builder.setupCOLR(stacks, version=0)
+    set_colours(builder, stacks)
     builder.setupCPAL([[(*(int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)), 1.0) for c in palette]])
     # Fixed times, so an unchanged map gives an unchanged file.
     builder.updateHead(created=0, modified=0)

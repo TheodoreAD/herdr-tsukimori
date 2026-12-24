@@ -50,6 +50,12 @@ letters, for the Tsukimori sidebar with its line over each pane, and for the cle
   `tasks/creature_font.py` says where else; a test holds them equal). Herdr loads each font file
   once, and a new file at the next change of the look: a theme, the zoom, a newer file time on
   `settings.json`, or a restart. Until then its letters are missing, so put the font in place first.
+- **Each font has a PostScript name and a blank letter `m`** that nothing draws. On Linux Herdr
+  drops a font without either, with no error: the marks are then empty boxes, and the forest's
+  animals other fonts' symbols.
+- **The colours are in each font twice**, as COLR version 1 and version 0: Herdr draws only the
+  first on Linux and only the second on Windows. Without version 1 the creatures are plain white
+  silhouettes on Linux.
 - **A letter's stated left bearing is where its outline starts**, or a renderer slides it there:
   with a 0, every letter with an empty first column drew a pixel to the left of where it was drawn,
   and a frame that moved sideways was put back. `tests/unit/test_herdr_creatures.py` holds it.

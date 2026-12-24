@@ -13,8 +13,9 @@ from io import BytesIO
 
 from .clearing_spirits import every_spirit
 from .clearing_sprites import GAIT, GARLAND, GROWTH, STRIDE, Grid, every_sprite, landings
+from .creature_font import NEEDED_ON_LINUX, names, set_colours
 
-FAMILY = "Tsukimori Clearing 1"  # a changed font takes the next number, as creature_font.FAMILY says
+FAMILY = "Tsukimori Clearing 2"  # a changed font takes the next number, as creature_font.FAMILY says
 EM = 80  # pixels
 _FIRST = 0xE000
 _SPIRITS = 0xE400  # and from here on in the order of the sidebar's font
@@ -85,6 +86,9 @@ def build(creatures: str) -> bytes:
                 glyphs[name] = _glyph(shape)
                 widths[name] = wide * _UNIT
             stacks[base].append((name, palette.setdefault(colour, len(palette))))
+    glyphs[NEEDED_ON_LINUX] = _glyph(())
+    widths[NEEDED_ON_LINUX] = EM * _UNIT
+    cmap[ord(NEEDED_ON_LINUX)] = NEEDED_ON_LINUX
     builder = FontBuilder(EM * _UNIT, isTTF=True)
     builder.setupGlyphOrder(list(glyphs))
     builder.setupCharacterMap(cmap)
@@ -93,10 +97,10 @@ def build(creatures: str) -> bytes:
     glyf = builder.font["glyf"]
     builder.setupHorizontalMetrics({name: (widths[name], getattr(glyf[name], "xMin", 0)) for name in glyphs})
     builder.setupHorizontalHeader(ascent=EM * _UNIT, descent=0)
-    builder.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
+    builder.setupNameTable(names(FAMILY))
     builder.setupOS2(sTypoAscender=EM * _UNIT, sTypoDescender=0, usWinAscent=EM * _UNIT, usWinDescent=0)
     builder.setupPost(keepGlyphNames=False)
-    builder.setupCOLR(stacks, version=0)
+    set_colours(builder, stacks)
     builder.setupCPAL([[(*(int(c[i : i + 2], 16) / 255 for i in (1, 3, 5)), 1.0) for c in palette]])
     builder.updateHead(created=0, modified=0)  # fixed, so an unchanged picture gives an unchanged file
     builder.font.recalcTimestamp = False

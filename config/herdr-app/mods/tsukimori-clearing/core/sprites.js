@@ -1,6 +1,6 @@
 // Written by `inv herdr.render-clearing` from tasks/clearing_sprites.py. Change that, not this.
 
-export const FAMILY = "Tsukimori Clearing 1";
+export const FAMILY = "Tsukimori Clearing 2";
 export const EM = 80; // pixels: the height of a letter, whatever the picture's own
 export const SPIRITS = 0xe400; // the first spirit's letter; the rest as in shared/creature.js
 export const GAIT = 8; // letters of one stride

@@ -60,10 +60,11 @@ def test_every_letter_the_table_and_the_spirits_name_is_in_the_font():
     table = (_MOD / "core/sprites.js").read_text(encoding="utf-8")
     sprites = cast(list[tuple[str, str]], re.findall(r"\[(0x[0-9a-f]+), (\d+), \d+, \d+\]", table))
     first = int(cast(re.Match[str], re.search(r"SPIRITS = (0x[0-9a-f]+)", table))[1], 16)
-    small = TTFont(herdr._REPO_ROOT / herdr._CREATURE_FONT).getBestCmap() or {}
+    small = set(TTFont(herdr._REPO_ROOT / herdr._CREATURE_FONT).getBestCmap() or {})
+    unasked = {ord(creature_font.NEEDED_ON_LINUX)}
 
     named = {int(start, 16) + i for start, count in sprites for i in range(int(count))}
-    assert named | {point - 0xE000 + first for point in small} == letters
+    assert named | {point - 0xE000 + first for point in small - unasked} == letters - unasked
 
 
 def test_the_mod_asks_for_the_small_spirits_by_the_name_their_font_has():

@@ -3,8 +3,8 @@ config/herdr-app/shared/creature.js, which picks letters from that font. The las
 skipped where node is absent.
 """
 
-# fontTools ships no type stubs.
-# pyright: reportMissingTypeStubs=false
+# fontTools ships no type stubs, and its tables are Any.
+# pyright: reportMissingTypeStubs=false, reportAny=false
 
 import itertools
 import json
@@ -40,6 +40,26 @@ export const shared = (key) => store.get(key);
 
 def test_the_committed_font_is_what_the_maps_build():
     assert _FONT.read_bytes() == creature_font.build(_MAPS), "run `inv herdr.render-creatures`"
+
+
+@pytest.mark.parametrize("name", [herdr._CREATURE_FONT, herdr._CLEARING_FONT])
+def test_a_font_has_what_herdr_drops_it_without_on_linux(name):
+    """Dropped, it leaves boxes in the sidebar and other fonts' symbols in the forest, and no error."""
+    font = TTFont(BytesIO((herdr._REPO_ROOT / name).read_bytes()))
+
+    assert font["name"].getDebugName(6)  # the PostScript name
+    assert (font.getBestCmap() or {}).get(ord("m")) not in (None, ".notdef")
+
+
+@pytest.mark.parametrize("name", [herdr._CREATURE_FONT, herdr._CLEARING_FONT])
+def test_every_letter_is_coloured_for_linux_and_for_windows(name):
+    """Herdr reads version 1 of the colour table on Linux and version 0 on Windows, from the same font."""
+    font = TTFont(BytesIO((herdr._REPO_ROOT / name).read_bytes()))
+    table = font["COLR"].table
+    letters = {glyph for point, glyph in (font.getBestCmap() or {}).items() if point != ord("m")}
+
+    assert {record.BaseGlyph for record in table.BaseGlyphList.BaseGlyphPaintRecord} == letters
+    assert {record.BaseGlyph for record in table.BaseGlyphRecordArray.BaseGlyphRecord} == letters
 
 
 def test_each_letter_states_the_left_bearing_its_outline_starts_at():
@@ -226,7 +246,8 @@ def test_the_mods_ask_for_exactly_the_letters_the_font_has(tmp_path):
     font = TTFont(BytesIO(_FONT.read_bytes()))
     forest = _letters_the_forest_asks_for(tmp_path)
 
-    assert set(cast(list[int], asked["letters"])) | forest == set(font.getBestCmap() or {})
+    unasked = {ord(creature_font.NEEDED_ON_LINUX)}
+    assert set(cast(list[int], asked["letters"])) | forest == set(font.getBestCmap() or {}) - unasked
     assert forest.isdisjoint(cast(list[int], asked["letters"]))
     assert asked["families"] == [font["name"].getDebugName(1)]
     assert asked["none"] is None

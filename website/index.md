@@ -86,8 +86,8 @@ over the one that waits. It opens from the moon and closes with a click.
   that names its tab, through your own Claude Code. The status bar asks Google for Antigravity's
   limits, and the sidebar asks GitHub for your pull requests. Each can be turned off.
 - **Take one mod or all seven.** The sidebar and the clearing also need the forest, for its font.
-- **Tried on Windows 11.** Not yet with Herdr running on macOS or Linux. If you try it there,
-  [say how it went](https://github.com/TheodoreAD/herdr-tsukimori/issues).
+- **Tried on Windows 11, and more briefly on Linux.** Not yet with Herdr running on macOS. If you
+  try it there, [say how it went](https://github.com/TheodoreAD/herdr-tsukimori/issues).
 
 <div class="actions" markdown>
 

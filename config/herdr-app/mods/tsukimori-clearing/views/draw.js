@@ -13,7 +13,7 @@ export const WIDE = 800;
 export const HIGH = 480;
 const SPIRIT = 30; // pixels: a spirit's picture, square
 const SMALL = 15; // the same for a subagent, from the sidebar's own font
-const SMALL_FAMILY = "Tsukimori Spirits 9";
+const SMALL_FAMILY = "Tsukimori Spirits 10";
 const SHADOW = /** @type {const} */ ({ dark: "#10312f", light: "#6f9f78" });
 
 /**

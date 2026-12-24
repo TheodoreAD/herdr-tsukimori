@@ -30,10 +30,10 @@ _CREATURE_MODS = ("tsukimori-clearing", "tsukimori-sidebar")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).
-_CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-9.ttf"
+_CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-10.ttf"
 # What `render-clearing` makes: the letters of the clearing's sprites, the table of them, and the landscape.
 _CLEARING = "config/herdr-app/mods/tsukimori-clearing"
-_CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-1.ttf"
+_CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-2.ttf"
 _CLEARING_TABLE = f"{_CLEARING}/core/sprites.js"
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"

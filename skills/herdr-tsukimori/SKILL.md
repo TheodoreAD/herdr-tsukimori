@@ -2,7 +2,7 @@
 name: herdr-tsukimori
 description: "Use when somebody wants to install, set up, place, update or remove one of the herdr-tsukimori mods for the Herdr desktop app, or asks what one of them shows or does: the session timeline and its costs, the status bar with the limits, the sidebar that says which agent waits, bringing spaces and agent sessions back after a reboot, tab names, the forest creatures and the clearing, the Estro layout or its themes. Also when one of these mods shows an error, stays empty or does not come back, and when somebody asks what they run, read, write or send."
 license: MIT
-compatibility: "Herdr desktop (`herdr-app`). Installing needs git and uv, or a copy by hand. Tried on Windows 11; not yet with Herdr running on Linux or macOS."
+compatibility: "Herdr desktop (`herdr-app`). Installing needs git and uv, or a copy by hand. Tried on Windows 11, and more briefly on Linux; not yet with Herdr running on macOS."
 ---
 
 # The herdr-tsukimori mods

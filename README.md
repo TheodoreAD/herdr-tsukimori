@@ -22,7 +22,7 @@ You need Herdr desktop, started once, with `git` and [uv](https://docs.astral.sh
 Session panel into Herdr:
 
 ```shell
-git clone --branch v0.3.0 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
+git clone --branch v0.3.1 --depth 1 https://github.com/TheodoreAD/herdr-tsukimori
 cd herdr-tsukimori
 uv run inv herdr.reload-mod --mod session-panel
 ```
@@ -48,7 +48,8 @@ ask it to install the mods you want.
 - [Themes](skills/herdr-tsukimori/references/themes.md)
 - [Troubleshooting](skills/herdr-tsukimori/references/troubleshooting.md)
 
-Tried on Windows 11. On Linux and macOS the mods have not been tried with Herdr running.
+Tried on Windows 11, and more briefly on Linux. On macOS the mods have not been tried with Herdr
+running.
 
 ## Contributing
 

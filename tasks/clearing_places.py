@@ -82,7 +82,7 @@ PLACES: dict[str, Place] = {
 def _lit(p: Painting, place: Place, by: Spot, steps: float) -> None:
     """A pool of moonlight: the grass that is there, some shades up its own ramp."""
     (x, y), (rx, ry) = place.middle, place.half
-    x, rx, ry = x + by[0], rx + by[1], ry
+    x, rx = x + by[0], rx + by[1]
     for b in range(-ry, ry + 1):
         for a in range(-rx, rx + 1):
             far = math.hypot(a / rx, b / ry) + (noise((x + a) / 11, (y + b) / 5, 31) - 0.5) * 0.3
@@ -210,7 +210,7 @@ def table() -> str:
     lines = [
         "// Written by `inv herdr.render-clearing` from tasks/clearing_places.py. Change that, not this.",
         "",
-        "/** By name: its middle, half its width and height, half those of its light, its sign, and where somebody sits. */",
+        "/** By name: its middle, half its size, half the size of its light, its sign, and where somebody sits. */",
         "export const PLACES = /** @type {const} */ ({",
     ]
     for name, place in PLACES.items():

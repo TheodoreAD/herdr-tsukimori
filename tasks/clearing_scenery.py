@@ -562,7 +562,7 @@ def _nothing(_p: Painting) -> None:
 def paint(
     theme: str, on_meadow: Callable[[Painting], None] = _nothing, by_trees: Callable[[Painting], None] = _nothing
 ) -> bytes:
-    """The whole landscape in one theme, as a PNG. `on_meadow` paints more before the great trees, `by_trees` after them."""
+    """The whole landscape in one theme, as a PNG. `on_meadow` paints before the great trees, `by_trees` after them."""
     p = Painting(theme)
     layers: list[Callable[[Painting], None]] = [_sky, _hills, _woods, _meadow, _pond, on_meadow]
     for layer in layers:

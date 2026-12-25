@@ -204,6 +204,7 @@ export class SceneView {
       models: host.shared("tsukimori.agent-models"),
       questions: host.shared("tsukimori.questions"),
       unsaved: host.shared("tsukimori.unsaved"),
+      drivers: host.shared("tsukimori.drivers"),
     });
   }
 

@@ -41,8 +41,10 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {Helper[]} helpers its running subagents, at most HELPERS of them
  * @property {number} more how many more it runs
  * @property {number | null} since when its state last changed
+ * @property {{ name: string | null, here: boolean } | null} driver the session whose it is to close, and whether that one
+ *   still runs; null when it is the person's
  * @property {string[] | null} keeps what speaks against closing it; none means that it is safe, null that it is not at
- *   rest, or that another session started it, whose it is to close
+ *   rest or not the person's to close
  */
 
 /** @typedef {{ id: string, name: string, folder: string, sessions: Session[] }} Grove */
@@ -87,11 +89,30 @@ export function helpersOf(published, models, address) {
  * @property {unknown} published
  * @property {unknown} models
  * @property {unknown} [questions] the open ones, as herdr-sessions published them
+ * @property {unknown} [drivers] by address, whose each session is to close; without an entry it is not known
  * @property {unknown} [unsaved] by address, what git says is not saved; without an entry it is not known
  */
 
 /** What is said where git gave no answer. */
 export const NOT_KNOWN = "not known whether its work is saved";
+
+/**
+ * Whose a session is to close. One that another session started is that one's, and the person is asked nothing about
+ * it, whether its driver still runs or not. What was handed over is the person's.
+ * @param {unknown} drivers
+ * @param {string} address
+ * @param {string | null} starter the name of the session Herdr says it was started from
+ * @returns {{ known: boolean, driver: Session["driver"] }}
+ */
+function whose(drivers, address, starter) {
+  const said = isRecord(drivers) ? drivers[address] : undefined;
+  if (isRecord(said))
+    return {
+      known: true,
+      driver: said.own === true ? null : { name: textOrNull(said.name) ?? starter, here: said.here === true },
+    };
+  return { known: false, driver: starter === null ? null : { name: starter, here: true } };
+}
 
 /** @param {number} n @param {string} one @param {string} many */
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -101,14 +122,15 @@ const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * @param {number} subagents
  * @param {number} workers the sessions it started that are still there
  * @param {unknown} unsaved
+ * @param {boolean} [known] whether it is known to be the person's
  * @returns {string[]}
  */
-export function keepsOpen(subagents, workers, unsaved) {
+export function keepsOpen(subagents, workers, unsaved, known = true) {
   const reasons = [
     ...(subagents > 0 ? [`${some(subagents, "subagent", "subagents")} at work`] : []),
     ...(workers > 0 ? [`${some(workers, "session", "sessions")} it started`] : []),
   ];
-  if (!isRecord(unsaved) || typeof unsaved.files !== "number" || typeof unsaved.commits !== "number")
+  if (!known || !isRecord(unsaved) || typeof unsaved.files !== "number" || typeof unsaved.commits !== "number")
     return [...reasons, NOT_KNOWN];
   return [
     ...reasons,
@@ -121,7 +143,7 @@ export function keepsOpen(subagents, workers, unsaved) {
  * @param {Facts} facts
  * @returns {Grove[]} the spaces that have an agent, in the sidebar's order
  */
-export function groves({ agents, spaces, terminals, published, models, questions, unsaved }) {
+export function groves({ agents, spaces, terminals, published, models, questions, unsaved, drivers }) {
   const asked = askedBySession(questions);
   const byAddress = new Map(agents.map((agent) => [agent.address, agent]));
   /** @type {Map<string, string>} */
@@ -148,6 +170,7 @@ export function groves({ agents, spaces, terminals, published, models, questions
     const status = shownStatus(agent.status, asked.get(agent.address) ?? []);
     const theirs = helpersOf(published, models, agent.address);
     const saved = isRecord(unsaved) ? unsaved[agent.address] : undefined;
+    const { known, driver } = whose(drivers, agent.address, starter === undefined ? null : nameOf(starter));
     /** @type {Session} */
     const session = {
       address: agent.address,
@@ -162,10 +185,10 @@ export function groves({ agents, spaces, terminals, published, models, questions
       since: agent.since ?? null,
       starter: starter === undefined ? null : nameOf(starter),
       ...theirs,
-      // One that another session started is that session's to close.
+      driver,
       keeps:
-        (status === "idle" || status === "done") && starter === undefined
-          ? keepsOpen(theirs.helpers.length + theirs.more, started.length, saved)
+        (status === "idle" || status === "done") && driver === null
+          ? keepsOpen(theirs.helpers.length + theirs.more, started.length, saved, known)
           : null,
     };
     return [session, ...started.flatMap(family)];

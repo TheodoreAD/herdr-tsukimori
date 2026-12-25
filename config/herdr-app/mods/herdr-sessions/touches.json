@@ -36,6 +36,7 @@
   "keys": [
     "tsukimori.agent-models",
     "tsukimori.dismissed-questions",
+    "tsukimori.drivers",
     "tsukimori.other-models",
     "tsukimori.questions",
     "tsukimori.subagents",

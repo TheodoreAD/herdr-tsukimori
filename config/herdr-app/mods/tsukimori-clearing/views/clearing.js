@@ -91,8 +91,13 @@ export function helpers({ paint, look, needing }, { session, x, y }) {
   ];
 }
 
+/** @param {NonNullable<Session["driver"]>} driver who closes a session that another one started */
+export const closesIt = ({ name: driver, here }) =>
+  here ? `${driver ?? "its driver"} closes it` : "is being tidied up";
+
 /** @param {Session} session @returns {string[]} what its tooltip says, line by line */
-export function told({ name: session, status, keeps, home, starter }) {
+export function told({ name: session, status, keeps, home, starter, driver }) {
+  const resting = status === "idle" || status === "done";
   const closing =
     keeps?.length === 0
       ? [
@@ -103,7 +108,7 @@ export function told({ name: session, status, keeps, home, starter }) {
         : [];
   return [
     `${session}: ${WORDS[status]}`,
-    ...closing,
+    ...(resting && driver !== null ? [`${closesIt(driver)}. Nothing for you to do`] : closing),
     `In ${home}${starter === null ? "" : `, started by ${starter}`}`,
     "Click to see it on the right, double-click to go there",
   ];

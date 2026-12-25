@@ -61,7 +61,7 @@ test("a name given with /rename is seen by the real reader, and a missing file i
   const w = world(t);
   writeFileSync(w.path, ask(1) + `${JSON.stringify({ type: "custom-title", customTitle: "mine" })}\n` + ask(2));
 
-  assert.equal((await readClaudeSession(w.host, w.path)).renamed, true);
+  assert.equal((await readClaudeSession(w.host, w.path)).title, "mine");
   await assert.rejects(readClaudeSession(w.host, `${w.root}/nothing.jsonl`), /is gone/u);
 });
 

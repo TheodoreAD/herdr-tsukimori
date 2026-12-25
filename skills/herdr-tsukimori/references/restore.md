@@ -61,15 +61,19 @@ is shown in the status bar and nothing runs until it is fixed.
 
 ## Tabs named after what their session is doing
 
-Claude Code titles a session once, from its first prompt. The herdr-sessions mod renames a tab when
-its session has moved on. A turn counts when something was really asked or done, not a short "yes"
-that ran nothing; a session is named again once two such turns have passed, or one and twenty
-minutes, at most three tabs a run. The model sees the turns back to the last few that counted and
-keeps the current name when it still fits. It is on unless you run **Turn session auto-naming on or
-off** from the palette; **Name sessions now** names them all at once.
+A session you gave a title, with `claude --name` or `/rename`, has that title put on its tab: no
+model is asked, one request is not too few, and a later `/rename` is followed. A title past 48
+characters is cut.
 
-- **A name you typed is left alone**, and so is a session you named with `/rename`. Rename a tab to
-  nothing to hand it back.
+Claude Code titles any other session once, from its first prompt. The herdr-sessions mod renames a
+tab when its session has moved on. A turn counts when something was really asked or done, not a
+short "yes" that ran nothing; a session is named again once two such turns have passed, or one and
+twenty minutes, at most three tabs a run. The model sees the turns back to the last few that counted
+and keeps the current name when it still fits. It is on unless you run **Turn session auto-naming on
+or off** from the palette; **Name sessions now** names them all at once.
+
+- **A name you typed is left alone**, also when the session has a title. Rename a tab to nothing to
+  hand it back.
 - **It spends from your plan.** A call is one or two thousand tokens of Haiku, well under a tenth of
   a cent at list prices, run as `claude -p` with no tools, settings or saved session.
 - **Other agents** are read off their terminal's screen, and only named when `namer_command` in

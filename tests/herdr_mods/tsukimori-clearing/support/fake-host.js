@@ -46,6 +46,13 @@ export function createFakeHost({ agents = [], spaces = [], terminals = [], props
     blocks: [{ id: "sidebar" }, { id: "main" }, { id: "clearing", hidden: true }],
     /** @type {[string, Record<string, unknown> | undefined][]} */
     ran: [],
+    out: "", // what a program that is started prints
+    /** @type {[string, string[]][]} */
+    started: [],
+    /** @type {string | null} */
+    failure: null,
+    /** @type {{ title: string, body: string, level: string }[]} */
+    notes: [],
   };
   /** @type {string[]} */
   const warnings = [];
@@ -75,6 +82,14 @@ export function createFakeHost({ agents = [], spaces = [], terminals = [], props
     now: () => world.now,
     nextCommand: () => new Promise((resolve) => waiting.push(resolve)),
     checking: () => false,
+    platform: "windows",
+    notify: (note) => {
+      world.notes.push(note);
+    },
+    exec: async (command, args) => {
+      world.started.push([command, args]);
+      return { out: world.out, failure: world.failure };
+    },
     warn: (message) => {
       warnings.push(message);
     },

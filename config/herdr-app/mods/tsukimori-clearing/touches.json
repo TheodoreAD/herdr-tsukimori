@@ -2,11 +2,19 @@
   "sends": "nothing",
   "types": "nothing",
   "calls": [
+    "exec",
     "run",
     "setShared"
   ],
-  "programs": [],
-  "computed": {},
+  "programs": [
+    "open",
+    "powershell.exe",
+    "ss",
+    "xdg-open"
+  ],
+  "computed": {
+    "flows/decide.js": "the command lines of core/decide.js: whether the decision page is there, and showing it in your browser"
+  },
   "home": [],
   "keys": [
     "tsukimori-clearing.mode",

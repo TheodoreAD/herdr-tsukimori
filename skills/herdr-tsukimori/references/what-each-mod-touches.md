@@ -118,7 +118,10 @@ A moonlit clearing in the place of the sidebar and the terminals, with a creatur
 and its subagents, and a festival of all the creatures.
 [How it works](creatures.md#tsukimori-clearing).
 
-- **Runs**: only Herdr's own commands, to show and hide it and to select what you click.
+- **Runs**: Herdr's own commands, to show and hide it and to select what you click. For the decision
+  page, when you ask for it and once each time the clearing opens: the system's own shell on
+  Windows, `ss` on Linux, to see whether the page is there, and your browser to show it (through
+  `xdg-open` on Linux and `open` on macOS). The page itself is never asked anything.
 - **Reads**: Herdr's spaces, agents and terminals, and what herdr-sessions says of them.
 - **Writes**: three values in Herdr's shared state: which scene shows, whether the sidebar was open,
   and which questions you put off.

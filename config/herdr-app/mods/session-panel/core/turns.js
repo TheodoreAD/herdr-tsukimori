@@ -19,7 +19,7 @@ import { countUsage, noTokens, TOKENS } from "./usage.js";
 
 /** @import { Json, ResultSink, SessionState, Turn } from "./types.js" */
 
-export const CACHE_VERSION = 16; // 14: a line cursor beside the byte offset; 15: where each call sits (call_at); 16: a command's gist
+export const CACHE_VERSION = 17; // 14: a line cursor beside the byte offset; 15: where each call sits (call_at); 16: a command's gist; 17: its steps
 export const HOUR = 3600;
 const REPLY_CHARS = 2000;
 const EARLIER_REPLIES = 20; // of a turn, newest kept, each cut shorter than the last reply

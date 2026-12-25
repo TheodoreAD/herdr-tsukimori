@@ -99,7 +99,7 @@ const LOOKS = setOf(
 const TIDIES = setOf("mkdir touch cp mv rm rmdir ln chmod chown del copy move ren xcopy robocopy md rd");
 const LOOKING_VERBS = setOf(
   "status log diff show fetch view list ls get checks check scan watch help version info inspect logs blame describe " +
-    "rev-parse rev-list ls-remote ls-files ls-tree merge-base cat-file for-each-ref shortlog reflog grep search top",
+    "interpret-trailers rev-parse rev-list ls-remote ls-files ls-tree merge-base cat-file for-each-ref shortlog reflog grep search top",
 );
 const TIDYING_VERBS = setOf("add stage restore");
 const LOOKING_OPTIONS = setOf("--help --version --list -V");

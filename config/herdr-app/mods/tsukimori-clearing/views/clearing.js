@@ -8,7 +8,7 @@ import { spirit } from "./creature.js";
 /** @import { Brush, Element } from "./draw.js" */
 /** @import { Look } from "./look.js" */
 
-const WORDS = { working: "at work", blocked: "needs you", done: "done", idle: "asleep" };
+const WORDS = { working: "at work", blocked: "needs you", done: "finished, not read yet", idle: "asleep" };
 const LINE = 16; // px: a line of writing
 
 /**
@@ -106,8 +106,15 @@ function figure(scene, place, cell) {
     .rounded(paint.px(4))
     .bg(chosen === address ? look.alarm : look.spot)
     .opacity(chosen === address ? 0.6 : 0.4);
+  const safe = session.keeps?.length === 0;
+  const closing = safe
+    ? ["Safe to close: read, nothing asked or running, all its work committed and pushed"]
+    : (session.keeps ?? []).length > 0
+      ? [`Not safe to close: ${session.keeps?.join(", ")}`]
+      : [];
   const told = [
     `${session.name}: ${WORDS[status]}`,
+    ...closing,
     `In ${session.home}${session.starter === null ? "" : `, started by ${session.starter}`}`,
     "Click to see it on the right, double-click to go there",
   ];
@@ -120,9 +127,9 @@ function figure(scene, place, cell) {
       x,
       y: y + 13,
       width: cell - 2,
-      text: session.name,
+      text: safe ? `✓ ${session.name}` : session.name,
       alarm: needs,
-      faint: status === "idle",
+      faint: status === "idle" && !safe,
     }),
     // What takes the click lies over the spirit and its name; the lights over it have tooltips of their own.
     paint

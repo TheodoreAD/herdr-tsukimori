@@ -14,7 +14,8 @@
     "tsukimori-clearing.sidebar",
     "tsukimori.agent-models",
     "tsukimori.questions",
-    "tsukimori.subagents"
+    "tsukimori.subagents",
+    "tsukimori.unsaved"
   ],
   "clipboard": false,
   "storage": false

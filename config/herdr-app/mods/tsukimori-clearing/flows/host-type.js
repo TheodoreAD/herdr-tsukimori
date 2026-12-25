@@ -11,6 +11,7 @@
  * @property {() => readonly AgentFacts[]} agents
  * @property {() => readonly SpaceFacts[]} spaces
  * @property {() => readonly unknown[]} terminals
+ * @property {() => readonly { pane: string, focused: boolean }[]} panes
  * @property {() => unknown} layout the shown layout's tree
  * @property {(name: string, args?: Record<string, unknown>) => void} run an app command
  * @property {(key: string) => unknown} shared a value every mod can see

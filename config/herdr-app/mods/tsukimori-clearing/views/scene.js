@@ -5,17 +5,20 @@
 import { div, image } from "gpui-kit";
 import { night, STAG_Y } from "../core/festival.js";
 import { arrange, groves, tally } from "../core/meadow.js";
+import { entries, following, putOffIds, withPutOff } from "../core/queue.js";
 import { listen, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
 import { clearing } from "./clearing.js";
 import { brush, fitPixel, HIGH, WIDE } from "./draw.js";
 import { festival } from "./festival.js";
 import { lookOf } from "./look.js";
+import { questionPaper } from "./question.js";
 import { Stag } from "./stag.js";
 
 /** @import { Grove, Session } from "../core/meadow.js" */
+/** @import { Entry } from "../core/queue.js" */
 /** @import { Host } from "../flows/host-type.js" */
-/** @import { Brush } from "./draw.js" */
+/** @import { Brush, Element } from "./draw.js" */
 
 const MOON = { x: 530, y: 141, size: 82 };
 /** @type {readonly (readonly [number, number])[]} */
@@ -44,6 +47,9 @@ const STARS = [
   [330, 120],
 ];
 
+const PUT_OFF_KEY = "tsukimori-clearing.put-off"; // ids of questions
+const SETTLED_MS = 80; // until Herdr has moved the keyboard, after a command that does
+
 export class SceneView {
   /** @param {Host} host */
   constructor(host) {
@@ -54,6 +60,12 @@ export class SceneView {
     this.mode = this.isFestival();
     /** @type {Set<string> | null} */
     this.finished = null; // who was done at the last look
+    this.shown = false; // at the last look
+    /** @type {string | null} */
+    this.chosen = null; // the key of what is on the sheet of paper
+    /** @type {Set<string>} */
+    this.dialogsOff = new Set(); // put off until the scene opens again: a dialog has no id to know the next one by
+    this.enter = false; // whether Enter went down here
   }
 
   /**
@@ -62,20 +74,41 @@ export class SceneView {
    */
   init(_props, cx) {
     this.stag = cx.new(Stag, this.call());
+    this.handle = cx.focus_handle();
     if (this.host.checking()) return;
+    this.later = (/** @type {number} */ ms, /** @type {() => void} */ act) => {
+      cx.timer.after(ms, act);
+    };
     cx.timer.every(1000, (cx) => {
       if (this.step()) cx.notify();
     });
-    cx.spawn((cx) => listen(this.host, () => cx.notify()));
+    cx.spawn((cx) =>
+      listen(this.host, () => {
+        this.look();
+        cx.notify();
+      }),
+    );
   }
 
   isFestival() {
     return this.host.shared(MODE_KEY) === "festival";
   }
 
+  /** Whether the scene shows. When it has just opened it takes the keyboard, and what was put off for the visit is back. */
+  look() {
+    const shown = isSeen(this.host);
+    if (shown && !this.shown) {
+      this.chosen = null;
+      this.dialogsOff.clear();
+      this.handle?.focus();
+    }
+    this.shown = shown;
+    return shown;
+  }
+
   /** Once a second, and nothing at all while hidden. @returns {boolean} whether to draw again */
   step() {
-    if (!isSeen(this.host)) return false;
+    if (!this.look()) return false;
     const festive = this.isFestival();
     if (festive !== this.mode) {
       // The other scene starts from its beginning, on a meadow without flowers.
@@ -130,6 +163,91 @@ export class SceneView {
     this.host.run("space.select", { id: session.space });
     this.host.run("tab.select", { id: session.tab });
     this.host.run("pane.focus", { pane: session.pane });
+    if (clicks > 1) return;
+    // Those commands take the keyboard from the scene, to a terminal behind it. The scene takes it back, so that
+    // its keys go on working and none can answer a dialog nobody sees.
+    this.handle?.focus();
+    this.later?.(SETTLED_MS, () => {
+      if (isSeen(this.host)) this.handle?.focus();
+    });
+  }
+
+  groves() {
+    const { host } = this;
+    return groves({
+      agents: host.agents(),
+      spaces: host.spaces(),
+      terminals: host.terminals(),
+      published: host.shared("tsukimori.subagents"),
+      models: host.shared("tsukimori.agent-models"),
+      questions: host.shared("tsukimori.questions"),
+    });
+  }
+
+  /** What waits and was not put off. @param {readonly Grove[]} all @returns {Entry[]} */
+  waiting(all) {
+    const every = entries(all, this.host.shared("tsukimori.questions"));
+    const dialogs = new Set(every.filter((one) => one.dialog).map((one) => one.key));
+    for (const key of this.dialogsOff) if (!dialogs.has(key)) this.dialogsOff.delete(key); // answered: the next is new
+    const off = new Set([...putOffIds(this.host.shared(PUT_OFF_KEY)), ...this.dialogsOff]);
+    return every.filter((one) => !off.has(one.key));
+  }
+
+  /** @param {1 | -1} [step] */
+  choose(step = 1) {
+    this.chosen = following(this.waiting(this.groves()), this.chosen, step)?.key ?? null;
+  }
+
+  /** What is on the sheet. */
+  entry() {
+    return this.waiting(this.groves()).find((one) => one.key === this.chosen) ?? null;
+  }
+
+  /** To the terminal that asks, where the answer goes. */
+  answer() {
+    const entry = this.entry();
+    if (entry !== null) this.open(entry.session, 2);
+  }
+
+  /** Not now: no lantern for it, and on to the next. */
+  putOff() {
+    const entry = this.entry();
+    if (entry === null) return;
+    const next = following(this.waiting(this.groves()), entry.key);
+    if (entry.dialog) this.dialogsOff.add(entry.key);
+    else this.host.setShared(PUT_OFF_KEY, withPutOff(this.host.shared(PUT_OFF_KEY), entry.key));
+    this.chosen = next === null || next.key === entry.key ? null : next.key;
+  }
+
+  bringBack() {
+    this.dialogsOff.clear();
+    this.host.setShared(PUT_OFF_KEY, []);
+  }
+
+  /** @param {import("gpui-kit").KeyEvent} event */
+  pressed({ key, modifiers, is_held: held }) {
+    this.enter = key === "enter" && held !== true;
+    if (held === true || modifiers.control || modifiers.alt || modifiers.platform) return;
+    if (key === "escape") {
+      if (this.chosen === null) toggle(this.host, false);
+      else this.chosen = null;
+      return;
+    }
+    if (this.isFestival()) return;
+    if (key === "n" || key === "right") this.choose(1);
+    if (key === "left") this.choose(-1);
+    if (key === "l") this.putOff();
+  }
+
+  /**
+   * Enter counts when it is let go: it takes the keyboard to a terminal, and a key still held down there would
+   * answer the dialog that waits in it.
+   * @param {import("gpui-kit").KeyEvent} event
+   */
+  released({ key }) {
+    if (key !== "enter" || !this.enter) return;
+    this.enter = false;
+    if (!this.isFestival()) this.answer();
   }
 
   /**
@@ -166,21 +284,45 @@ export class SceneView {
     return arrange(all, Math.max(20, left + 12), Math.min(780, right - 12));
   }
 
-  /** @param {readonly Grove[]} all @param {readonly Session[]} hidden who has no place in the meadow */
-  bar(all, hidden) {
+  /** The question that was chosen, in the sky, where it covers nobody. @param {readonly Entry[]} open @returns {Element[]} */
+  sheet(open) {
+    const at = this.isFestival() ? -1 : open.findIndex((one) => one.key === this.chosen);
+    const entry = open[at];
+    if (entry === undefined) return [];
+    const paper = questionPaper({
+      entry,
+      place: `${at + 1} of ${open.length}`,
+      now: this.host.now(),
+      room: this.size.width,
+      look: lookOf(this.host.look().dark),
+      buttons: [
+        { id: "question-open", label: "Answer there  Enter", act: () => this.answer() },
+        { id: "question-later", label: "Later  L", act: () => this.putOff() },
+        { id: "question-next", label: "Next  N", act: () => this.choose() },
+      ],
+    });
+    return [div().id("sheet").absolute().top(12).left(0).right(0).flex().justify_center().child(paper)];
+  }
+
+  /**
+   * @param {readonly Grove[]} all
+   * @param {readonly Session[]} hidden who has no place in the meadow
+   * @param {readonly Entry[]} open what waits
+   */
+  bar(all, hidden, open) {
     const { host } = this;
     const look = lookOf(host.look().dark);
     const festive = this.isFestival();
-    const count = tally(all);
+    const count = tally(all, new Set(open.map((one) => one.session.address)));
     const line = () => div().w(1).h(16).mx(4).bg(look.line);
     /** @type {[number, string, string][]} */
     const said = [
-      [count.blocked, count.blocked === 1 ? "needs you" : "need you", look.alarm],
       [count.working, "at work", look.dim],
       [count.done, "done", look.dim],
       [count.idle, "asleep", look.dim],
     ];
     const show = (/** @type {string} */ mode) => () => host.setShared(MODE_KEY, mode);
+    const next = "Show the next one that waits: N";
     return div()
       .id("clearing-bar")
       .absolute()
@@ -206,6 +348,17 @@ export class SceneView {
             this.button("mode-festival", "Festival", "All sixteen creatures under the moon", festive, show("festival")),
           )
           .child(line())
+          .when(count.blocked > 0, (el) =>
+            el.child(
+              this.button(
+                "need-you",
+                `${count.blocked} ${count.blocked === 1 ? "needs" : "need"} you`,
+                next,
+                false,
+                () => this.choose(),
+              ).text_color(look.alarm),
+            ),
+          )
           .children(
             said
               .filter(([n]) => n > 0)
@@ -215,6 +368,13 @@ export class SceneView {
                   .text_color(/** @type {`#${string}`} */ (colour))
                   .child(`${n} ${word}`),
               ),
+          )
+          .when(count.later > 0, (el) =>
+            el.child(
+              this.button("put-off", `${count.later} for later`, "What you put off. Click to have it back", false, () =>
+                this.bringBack(),
+              ),
+            ),
           )
           .when(hidden.length > 0 && !festive, (el) =>
             el.child(
@@ -235,8 +395,8 @@ export class SceneView {
       );
   }
 
-  /** @param {Brush} paint @param {ReturnType<typeof arrange>} stand */
-  things(paint, stand) {
+  /** @param {Brush} paint @param {ReturnType<typeof arrange>} stand @param {readonly Entry[]} waiting */
+  things(paint, stand, waiting) {
     const { host, stag } = this;
     const { dark } = host.look();
     const edges = this.edges();
@@ -247,7 +407,10 @@ export class SceneView {
     }
     const look = lookOf(dark);
     const go = (/** @type {string} */ id) => host.run("space.select", { id });
-    return [...he, ...clearing({ stand, paint, look, go, open: (one, clicks) => this.open(one, clicks) })];
+    const needing = new Set(waiting.map((one) => one.session.address));
+    const chosen = waiting.find((one) => one.key === this.chosen)?.session.address ?? null;
+    const open = (/** @type {Session} */ one, /** @type {number} */ clicks) => this.open(one, clicks);
+    return [...he, ...clearing({ stand, paint, look, needing, chosen, go, open })];
   }
 
   render() {
@@ -256,14 +419,8 @@ export class SceneView {
     const pixel = this.pixel();
     const paint = brush(pixel, { dark, zoom });
     const { px, box, sprite } = paint;
-    const all = groves({
-      agents: host.agents(),
-      spaces: host.spaces(),
-      terminals: host.terminals(),
-      published: host.shared("tsukimori.subagents"),
-      models: host.shared("tsukimori.agent-models"),
-      questions: host.shared("tsukimori.questions"),
-    });
+    const all = this.groves();
+    const waiting = this.waiting(all);
     const stand = this.stand(all);
     // The lower edge and the middle stay where they are, on even px, which are whole pixels of the screen.
     const left = (Math.round((this.size.width - WIDE * pixel) / 4) * 2) / zoom;
@@ -279,6 +436,18 @@ export class SceneView {
       .relative()
       .overflow_hidden()
       .bg(lookOf(dark).beyond)
+      .when(this.handle !== undefined, (el) =>
+        el
+          .track_focus(/** @type {import("gpui-kit").FocusHandle} */ (this.handle))
+          .on_key_down((event, cx) => {
+            this.pressed(event);
+            cx.notify();
+          })
+          .on_key_up((event, cx) => {
+            this.released(event);
+            cx.notify();
+          }),
+      )
       .on_size_change((size, cx) => {
         this.size = { width: size.width, height: size.height };
         this.stag?.set_props(this.call());
@@ -296,8 +465,9 @@ export class SceneView {
           .children((dark ? STARS : []).map(([x, y], i) => sprite(`star-${i}`, "star", x, y, { ms: 600 })))
           .child(moon)
           .children(FIREFLIES.map(([x, y], i) => sprite(`firefly-${i}`, "firefly", x, y, { ms: 450 })))
-          .children(this.things(paint, stand)),
+          .children(this.things(paint, stand, waiting)),
       )
-      .child(this.bar(all, stand.hidden));
+      .children(this.sheet(waiting))
+      .child(this.bar(all, stand.hidden, waiting));
   }
 }

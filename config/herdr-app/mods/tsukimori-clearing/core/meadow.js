@@ -34,6 +34,7 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {string} name
  * @property {string} home the name of the space it works in
  * @property {Status} status
+ * @property {boolean} dialog whether its own dialog waits, and not a question it asked
  * @property {boolean} focused
  * @property {string | null} starter the name of the session that started it
  * @property {Helper[]} helpers its running subagents, at most HELPERS of them
@@ -46,9 +47,9 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
 export const HELPERS = 7;
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
-const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 /** @param {unknown} value */
-const textOrNull = (value) => (typeof value === "string" && value !== "" ? value : null);
+export const textOrNull = (value) => (typeof value === "string" && value !== "" ? value : null);
 
 /**
  * @param {unknown} published what herdr-sessions says of running subagents, by address
@@ -120,6 +121,7 @@ export function groves({ agents, spaces, terminals, published, models, questions
       name: nameOf(agent),
       home: home.get(agent.space)?.name ?? "",
       status: shownStatus(agent.status, asked.get(agent.address) ?? []),
+      dialog: agent.status === "blocked",
       focused: agent.focused,
       starter: starter === undefined ? null : nameOf(starter),
       ...helpersOf(published, models, agent.address),
@@ -273,12 +275,17 @@ export function arrange(all, left, right) {
 }
 
 /**
- * How many sessions are in each state, for the line in the corner.
+ * How many sessions are in each state, for the bar.
  * @param {readonly Grove[]} all
- * @returns {Record<Status, number>}
+ * @param {ReadonlySet<string>} needing the sessions with something that waits and was not put off
+ * @returns {Record<Status | "later", number>} `later` are those whose every question was put off
  */
-export function tally(all) {
-  const count = { working: 0, blocked: 0, done: 0, idle: 0 };
-  for (const { status } of all.flatMap((grove) => grove.sessions)) if (status in count) count[status] += 1;
+export function tally(all, needing) {
+  const count = { working: 0, blocked: 0, done: 0, idle: 0, later: 0 };
+  for (const { address, status } of all.flatMap((grove) => grove.sessions)) {
+    if (needing.has(address)) count.blocked += 1;
+    else if (status === "blocked") count.later += 1;
+    else if (status in count) count[status] += 1;
+  }
   return count;
 }

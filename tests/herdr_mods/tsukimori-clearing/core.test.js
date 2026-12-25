@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { actAt, NIGHT, night } from "../../../config/herdr-app/mods/tsukimori-clearing/core/festival.js";
 import { arrange, groves, tally } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
+import { ago, entries, following, withPutOff } from "../../../config/herdr-app/mods/tsukimori-clearing/core/queue.js";
 import { STRIDE } from "../../../config/herdr-app/mods/tsukimori-clearing/core/sprites.js";
 import {
   grown,
@@ -199,8 +200,65 @@ test("the count in the bar is by state", () => {
   const one = all[1]?.sessions[0];
   assert.ok(one);
   one.status = "blocked";
-  assert.deepEqual(tally(all), { working: 3, blocked: 1, done: 0, idle: 0 });
+  assert.deepEqual(tally(all, new Set([one.address])), { working: 3, blocked: 1, done: 0, idle: 0, later: 0 });
+  assert.deepEqual(tally(all, new Set()), { working: 3, blocked: 0, done: 0, idle: 0, later: 1 }, "put off");
 });
+
+const ASKED = [
+  { address: "t1", id: "q1", title: "Which port?", text: "80 or 8080?", blocks: null, at: 100 },
+  { address: "t2", id: "q2", title: null, text: "Ship it?", blocks: "the release", at: 300 },
+  { address: "t4", id: "q4", title: "Colour?", text: "Red?", blocks: null, at: 50 },
+  { address: "t5", id: "q5", title: "Tag now?", text: "Now?", blocks: "two workers", at: 200 },
+  { address: "t1", id: "q6", title: "Same?", text: "Same?", blocks: null, at: 400 },
+  { address: "gone", id: "q9", title: "Lost", text: "Lost?", blocks: null, at: 1 },
+];
+
+test("what waits: dialogs and what holds up work first, then the oldest; one at work waits only when it holds up others", () => {
+  const all = groves({
+    ...NOTHING,
+    agents: [
+      agent("t1", "a", { status: "idle" }),
+      agent("t2", "a", { status: "done" }),
+      agent("t3", "a", { status: "blocked" }),
+      agent("t4", "a", { status: "working" }),
+      agent("t5", "a", { status: "working" }),
+    ],
+    spaces: [space("a", "river")],
+    questions: ASKED,
+  });
+  const waiting = entries(all, ASKED);
+  assert.deepEqual(
+    waiting.map((one) => [one.key, one.title, one.text]),
+    [
+      ["dialog:t3", "A dialog waits in its terminal", null],
+      ["q5", "Tag now?", "Now?"],
+      ["q2", "Ship it?", null],
+      ["q1", "Which port?", "80 or 8080?"],
+      ["q6", "Same?", null],
+    ],
+  );
+  assert.equal(following(waiting, null)?.key, "dialog:t3");
+  assert.equal(following(waiting, "q6")?.key, "dialog:t3", "round and round");
+  assert.equal(following(waiting, "dialog:t3", -1)?.key, "q6");
+  assert.equal(following(waiting, "answered meanwhile")?.key, "dialog:t3");
+  assert.equal(following([], "q1"), null);
+});
+
+test("a question is put off once, and only the latest fifty are remembered", () => {
+  assert.deepEqual(withPutOff(["a", "b"], "a"), ["b", "a"]);
+  assert.deepEqual(withPutOff("nonsense", "a"), ["a"]);
+  const many = Array.from({ length: 60 }, (_, i) => `q${i}`);
+  assert.deepEqual(withPutOff(many, "new").length, 50);
+  assert.equal(withPutOff(many, "new").at(-1), "new");
+});
+
+for (const [ms, said] of /** @type {const} */ ([
+  [-5, "0m"],
+  [59 * 60_000, "59m"],
+  [60 * 60_000, "1h"],
+  [47 * 3_600_000, "1d"],
+]))
+  test(`${ms} ms ago is ${said}`, () => assert.equal(ago(ms), said));
 
 for (const right of [true, false]) {
   test(`the stag comes in from one side, rests in the middle and leaves by the other, going ${right ? "right" : "left"}`, () => {

@@ -117,6 +117,13 @@ light theme shows the same place at dusk.
   Click it to see the session in the panel on the right; double-click to go to its terminal.
 - **Lights on the ground** lead from a session to one it started, which stands beside it even when
   it works in another space. Its tooltip names both.
+- **What needs you, one after the other**: press **N**, or click "2 need you" in the bar. A sheet of
+  paper shows who asks and what, first what holds up work, then the oldest. **Enter** goes to the
+  terminal that asks, **L** puts the question off, **Escape** puts the sheet away, and once more
+  leaves the clearing. The left arrow goes back.
+- **"1 for later"** in the bar is what you put off: it has no lantern here until you click that. The
+  sidebar and the status bar still count it. A dialog of the agent's own is put off only until you
+  open the clearing again.
 - **Small lights** over a session are its running subagents: seven, and a number for the rest. Hover
   over one for its name.
 - **"3 not shown"** in the bar at the foot: the meadow is full. Who sleeps is left out first, and
@@ -131,7 +138,8 @@ fall asleep. The bar at the foot still counts who needs you.
 The pictures are drawn by code, in `tasks/clearing_*.py`: the landscape as two PNG files, and all
 that moves as letters of a colour font, which Herdr animates without a script.
 `inv herdr.render-clearing` writes them, and a test holds them equal to the code. Three rules keep
-the scene cheap (3% of one core with 14 sessions, 11% while the stag walks, measured 2026-12-22):
+the scene cheap (8.5% of one core with 20 sessions, 12% while the stag walks, measured 2026-12-25 in
+the demo, where the sidebar and a terminal took 16%):
 
 - **Everything moves on one beat** of 150 ms (`BEAT` in `views/draw.js`). Each change draws the
   whole window again, so changes that fall together cost one drawing.

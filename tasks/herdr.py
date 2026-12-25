@@ -163,6 +163,9 @@ def reload_mod(c: Context, mod: str = "session-panel"):
 def reload_mods(c: Context):
     """Put everything this checkout's mods and themes hold into the running Herdr, without a release.
 
+    WARNING: this changes at once what the person at this computer sees and works in, with everything merged
+    since, not only your own change. Ask them first.
+
     Copies only what differs, checks each mod it changed, and restarts Herdr where a font changed,
     which it otherwise loads only at its own start; the terminals keep running. A layout is a
     person's own and is left alone. `inv herdr.install-mods` puts the released tag back.

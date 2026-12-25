@@ -16,6 +16,8 @@ const LINE = 16; // px: a line of writing
  * @property {ReturnType<typeof arrange>} stand who stands where
  * @property {Brush} paint
  * @property {Look} look
+ * @property {ReadonlySet<string>} needing the sessions with something that waits and was not put off
+ * @property {string | null} chosen the session whose question is on the sheet
  * @property {(session: Session, clicks: number) => void} open
  * @property {(space: string) => void} go
  */
@@ -61,16 +63,16 @@ function lantern(scene, { id, name: space, x, y }) {
 }
 
 /** @param {Scene} scene @param {Place} place @returns {Element[]} its subagents, and how many more there are */
-function helpers({ paint, look }, { session, x, y }) {
+function helpers({ paint, look, needing }, { session, x, y }) {
   const { address, more } = session;
   const middle = (session.helpers.length - 1) / 2;
   // Beside the red lantern, which hangs in the middle.
-  const up = y - (session.status === "blocked" ? 31 : 17);
+  const up = y - (needing.has(address) ? 31 : 17);
   const drawn = session.helpers.map((helper, i) =>
     paint
       .sprite(`helper-${address}-${helper.id}`, "firefly", Math.round(x + (i - middle) * 5), up - (i % 2), {
         ms: 450,
-        order: [0, 1, 2, 3].map((n) => (n + i) % 4),
+        order: [1, 2, 3, 2].map((_, n, all) => all[(n + i) % 4] ?? 2), // never quite out, or it is lost in the grass
       })
       .tooltip(`${helper.name}, a subagent of ${session.name}`),
   );
@@ -87,9 +89,10 @@ function helpers({ paint, look }, { session, x, y }) {
 
 /** @param {Scene} scene @param {Place} place @param {number} cell @returns {Element[]} */
 function figure(scene, place, cell) {
-  const { paint, look, open } = scene;
+  const { paint, look, open, needing, chosen } = scene;
   const { session, x, y, from } = place;
   const { address, status } = session;
+  const needs = needing.has(address);
   const shows = spirit(address, status);
   const steps = from === null ? 0 : Math.max(0, Math.floor((x - from - 18) / 6));
   const path = Array.from({ length: steps }, (_, i) =>
@@ -101,8 +104,8 @@ function figure(scene, place, cell) {
   const spot = paint
     .box(`spot-${address}`, x, y + 4, 28, 8)
     .rounded(paint.px(4))
-    .bg(look.spot)
-    .opacity(0.4);
+    .bg(chosen === address ? look.alarm : look.spot)
+    .opacity(chosen === address ? 0.6 : 0.4);
   const told = [
     `${session.name}: ${WORDS[status]}`,
     `In ${session.home}${session.starter === null ? "" : `, started by ${session.starter}`}`,
@@ -110,15 +113,15 @@ function figure(scene, place, cell) {
   ];
   return [
     ...path,
-    ...(session.focused ? [spot] : []),
+    ...(session.focused || chosen === address ? [spot] : []),
     ...(shows === null ? [] : [paint.small(`spirit-${address}`, x, y, shows.letters, shows.ms)]),
-    ...(status === "blocked" ? [paint.sprite(`lamp-${address}`, "lantern-0", x + 1, y - 14, { ms: 450 })] : []),
+    ...(needs ? [paint.sprite(`lamp-${address}`, "lantern-0", x + 1, y - 14, { ms: 450 })] : []),
     name(scene, `name-${address}`, {
       x,
       y: y + 13,
       width: cell - 2,
       text: session.name,
-      alarm: status === "blocked",
+      alarm: needs,
       faint: status === "idle",
     }),
     // What takes the click lies over the spirit and its name; the lights over it have tooltips of their own.

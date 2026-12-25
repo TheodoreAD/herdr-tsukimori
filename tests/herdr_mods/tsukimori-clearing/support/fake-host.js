@@ -39,6 +39,7 @@ export function createFakeHost({ agents = [], spaces = [], terminals = [], props
     agents,
     spaces,
     terminals,
+    panes: [{ pane: "pane-shell", focused: true }],
     /** @type {Map<string, unknown>} */
     shared: new Map(),
     /** @type {Block[]} */
@@ -55,6 +56,7 @@ export function createFakeHost({ agents = [], spaces = [], terminals = [], props
     agents: () => world.agents,
     spaces: () => world.spaces,
     terminals: () => world.terminals,
+    panes: () => world.panes,
     layout: () => ({ id: "root", children: [{ id: "work", children: world.blocks }] }),
     run: (name, args) => {
       world.ran.push([name, args]);

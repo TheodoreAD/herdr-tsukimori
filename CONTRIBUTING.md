@@ -24,5 +24,9 @@ are the references of the `herdr-tsukimori-dev` skill:
 - [Which fact stands where in the window](skills/herdr-tsukimori-dev/references/the-window.md)
 - [What Herdr's engine was measured to do](skills/herdr-tsukimori-dev/references/mod-api-probe-results.md)
 
+`inv herdr.reload-mods` puts what your checkout holds into your running Herdr, so a change is seen
+without a release.
+
 `inv --help <task>` says what a task does. The ones for the mods are `herdr.reload-mod`,
-`herdr.outline`, `herdr.shot`, `herdr.sync-shared`, `herdr.render-creatures` and `herdr.pull-types`.
+`herdr.reload-mods`, `herdr.outline`, `herdr.shot`, `herdr.sync-shared`, `herdr.render-creatures`
+and `herdr.pull-types`.

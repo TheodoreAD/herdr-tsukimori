@@ -112,15 +112,17 @@ light theme shows the same place at dusk.
 **The clearing** shows your agents as they are now:
 
 - **Each project has a place of its own**: by the fire, on the pond, in the ring of mushrooms, among
-  the flowers, in the glade at the back, or by the mossy stones. The wooden sign has the space's
-  name; click it to select the space. A place is lit while somebody is there.
+  the flowers, in the glade at the back, or by the mossy stones. Four smaller ones are for a project
+  with one or two sessions: the shrine and the hay rick on the far meadow, the hollow in the great
+  tree, and the stepping stones. The wooden sign has the space's name; click it to select the space.
+  A place is lit while somebody is there.
 - **A project keeps its place**, over days and restarts, so you find it without reading. It is known
   by its folder. A new one takes the smallest free place that is large enough. When none is free, it
   gets the place of the project that has been away longest.
 - **A place that is full** goes on over the grass beside it. After that its sign counts the rest,
   "+3", with their names when you hover over it. Who sleeps goes without a seat first, and who needs
   you last.
-- **More than six projects at once**: the seventh has no place. The bar counts its sessions as "not
+- **More than ten projects at once**: the eleventh has no place. The bar counts its sessions as "not
   shown", with their names, and **N** still brings you what they ask.
 - **In a smaller window**, under about 1,750 px wide, there are rows as before: a stone lantern for
   each space, with its sessions beside it.

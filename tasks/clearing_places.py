@@ -1,7 +1,8 @@
-"""The six places of the clearing where a project's sessions gather, painted into the landscape.
+"""The ten places of the clearing where a project's sessions gather, painted into the landscape.
 
 A place is told by what is there: a log by a fire, lily pads on the pond, a ring of mushrooms, a drift of flowers, a
-moonlit spot at the back that fireflies circle, mossy stones. `PLACES` says where each is and where its creatures sit.
+moonlit spot at the back that fireflies circle, mossy stones; and for two at most a shrine, a hay rick, a hollow in
+the great tree, stepping stones. `PLACES` says where each is and where its creatures sit.
 The painter reads it here and the mod from the table that `table()` writes, so a creature on the pond has a pad.
 
 The light over a place is a small picture of its own, because the mod shows it only while somebody is there.
@@ -77,6 +78,38 @@ PLACES: dict[str, Place] = {
         ((20, 28),),
         ("#b9d6c0", 0.14, (52, 20)),
     ),
+    "shrine": Place(
+        (476, 250),
+        (44, 13),
+        (424, 252),
+        ((-30, 2), (14, 4)),
+        (),
+        ("#ffd9a0", 0.2, (54, 20)),
+    ),
+    "hay": Place(
+        (590, 250),
+        (42, 13),
+        (548, 252),
+        ((-18, -2), (16, 12)),
+        (),
+        ("#f2d37a", 0.16, (50, 20)),
+    ),
+    "hollow": Place(
+        (664, 336),
+        (40, 20),
+        (656, 326),
+        ((-24, 2), (4, 16)),
+        (),
+        ("#ffb45e", 0.24, (46, 40)),
+    ),
+    "steps": Place(
+        (296, 338),
+        (54, 12),
+        (240, 338),
+        ((-34, 3), (12, 3)),
+        (),
+        ("#bfe2ff", 0.14, (60, 18)),
+    ),
 }
 
 
@@ -140,8 +173,68 @@ def _drift(p: Painting, place: Place) -> None:
         _petals(p, px, py, 1.4 + (py - 330) / 150, chance.uniform(-1, 1))
 
 
+def _shrine(p: Painting, x: int, y: int) -> None:
+    """A gate of two stone posts and two beams, with a light under it."""
+    shadow(p, x - 4, y + 1, 17, 3, 0.8)
+    for side in (-10, 8):
+        for up in range(19):
+            for d in range(3):
+                p.dot(x + side + d, y - up, "stone", (1.6, 2.7, 3.8)[d])
+    for a in range(-15, 16):
+        lift = 1 if abs(a) > 11 else 0
+        for b, level in enumerate((3.8, 2.6, 1.2)):
+            p.dot(x + a, y - 21 + b - lift, "stone", level)
+        if abs(a) < 12:
+            p.dot(x + a, y - 15, "stone", 2.8)
+            p.dot(x + a, y - 14, "stone", 1.2)
+        if noise(a / 4, 1.5, 201) > 0.55:
+            p.dot(x + a, y - 22 - lift, "leaf", 4)
+    for b in range(-5, 1):  # the light in it
+        for a in range(-2, 3):
+            p.dot(x + a, y + b, "stone" if b in (-5, 0) else "moon", 1 if b in (-5, 0) else 2.4 - abs(a) * 0.7)
+
+
+def _rick(p: Painting, x: int, y: int) -> None:
+    """A rick of hay round its pole, lit from the upper right."""
+    shadow(p, x - 5, y + 1, 17, 3.4, 0.9)
+    for up in range(22):
+        half = 13 * math.pow(max(0.0, 1 - math.pow(up / 22, 2.2)), 0.6) + 1.5 * noise(up / 2, 0.5, 211)
+        for a in range(-round(half), round(half) + 1):
+            straw = (noise((x + a) / 1.4, (y - up) / 4, 212) - 0.5) * 1.4
+            p.dot(x + a, y - up, "hay", 1.0 + a / 13 * 0.8 + up / 40 + straw * 0.7)
+    for up in range(20, 27):
+        p.dot(x, y - up, "wood", 2)
+
+
+def _hollow(p: Painting, x: int, y: int) -> None:
+    """A hollow in the trunk of the great tree, with a light inside."""
+    for b in range(-13, 14):
+        for a in range(-9, 10):
+            far = math.hypot(a / 8, b / 12) + (noise((x + a) / 3, (y + b) / 3, 221) - 0.5) * 0.2
+            if far < 0.78:
+                p.dot(x + a, y + b, "wood", 0.2 + max(0.0, b + 4) * 0.2)
+                if math.hypot(a / 4, (b - 5) / 4) < 1:
+                    p.dot(x + a, y + b, "moon", 1.6 - math.hypot(a, b - 5) * 0.35)
+            elif far < 1.05:
+                p.dot(x + a, y + b, "bark", 4.4 if a > 0 else 3)
+
+
+def _steps(p: Painting, place: Place) -> None:
+    """Flat stones in the grass, one under each seat and more to walk on."""
+    x, y = place.middle
+    spots = (*place.seats, (-56, 9), (-12, 8), (33, 8), (50, 1), (66, 7))
+    for i, (dx, dy) in enumerate(spots):
+        wide = 10 if i < len(place.seats) else 6
+        shadow(p, x + dx - 1, y + dy + 1, wide + 1, 3, 0.8)
+        for b in range(-3, 4):
+            for a in range(-wide, wide + 1):
+                far = math.hypot(a / wide, b / 3.2) + (noise((x + a) / 4, y + dy + b, 231 + i) - 0.5) * 0.2
+                if far <= 1:
+                    p.dot(x + dx + a, y + dy + b, "stone", 3.3 if b < 0 else 2.5 if b < 2 else 1)
+
+
 def _gathering(p: Painting) -> None:
-    """All six, whoever is there: the landscape does not change while somebody looks at it."""
+    """All of them, whoever is there: the landscape does not change while somebody looks at it."""
     fire = PLACES["fire"]
     _lit(p, fire, (0, 6), 1.0)
     shadow(p, fire.middle[0] - 4, fire.middle[1] - 8, 34, 5, 0.9)
@@ -152,6 +245,11 @@ def _gathering(p: Painting) -> None:
     _lit(p, PLACES["flowers"], (8, -4), 0.8)
     _drift(p, PLACES["flowers"])
     _lit(p, PLACES["fireflies"], (8, 0), 0.9)
+    for name in ("shrine", "hay", "steps"):
+        _lit(p, PLACES[name], (4, 0), 0.8)
+    _shrine(p, 480, 243)
+    _rick(p, 593, 243)
+    _steps(p, PLACES["steps"])
     stones = PLACES["stones"]
     _lit(p, stones, (6, 0), 1.0)
     for i, (dx, dy, wide) in enumerate(
@@ -160,8 +258,9 @@ def _gathering(p: Painting) -> None:
         stone(p, stones.middle[0] + dx, stones.middle[1] + dy, wide, 140 + i)
 
 
-def _ring(p: Painting) -> None:
-    """After the great tree, whose roots reach into it."""
+def _at_trees(p: Painting) -> None:
+    """After the great trees: the ring among the roots of one, and the hollow in the other."""
+    _hollow(p, 684, 280)
     (x, y), (rx, ry) = PLACES["ring"].middle, PLACES["ring"].half
     ways = [2 * math.pi * i / 15 for i in range(15)]
     spots = [
@@ -172,8 +271,8 @@ def _ring(p: Painting) -> None:
 
 
 def landscape(theme: str) -> bytes:
-    """The clearing with its six places, as a PNG."""
-    return paint(theme, on_meadow=_gathering, by_trees=_ring)
+    """The clearing with its places, as a PNG."""
+    return paint(theme, on_meadow=_gathering, by_trees=_at_trees)
 
 
 def _picture(rows: Sequence[Sequence[bytes]]) -> bytes:

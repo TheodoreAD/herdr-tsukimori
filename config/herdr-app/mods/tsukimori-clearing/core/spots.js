@@ -90,4 +90,48 @@ export const PLACES = /** @type {const} */ ({
     ],
     beside: [[184, 456]],
   },
+  shrine: {
+    middle: [476, 250],
+    half: [44, 13],
+    light: [54, 20],
+    sign: [424, 252],
+    seats: [
+      [446, 252],
+      [490, 254],
+    ],
+    beside: [],
+  },
+  hay: {
+    middle: [590, 250],
+    half: [42, 13],
+    light: [50, 20],
+    sign: [548, 252],
+    seats: [
+      [572, 248],
+      [606, 262],
+    ],
+    beside: [],
+  },
+  hollow: {
+    middle: [664, 336],
+    half: [40, 20],
+    light: [46, 40],
+    sign: [656, 326],
+    seats: [
+      [640, 338],
+      [668, 352],
+    ],
+    beside: [],
+  },
+  steps: {
+    middle: [296, 338],
+    half: [54, 12],
+    light: [60, 18],
+    sign: [240, 338],
+    seats: [
+      [262, 341],
+      [308, 341],
+    ],
+    beside: [],
+  },
 });

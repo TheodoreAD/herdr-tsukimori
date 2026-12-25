@@ -245,13 +245,14 @@ test("a question put off has no lantern, stays off when the scene opens again, a
 });
 
 test("a dialog put off is back when the scene opens again, and so is the next one of the same session", async (t) => {
-  const { command, lamps, press, second, world } = await asked(t);
+  const { command, lamps, press, second, sheet, world } = await asked(t);
   world.shared.delete("tsukimori.questions");
   const [idle, working, done] = world.agents;
   assert.ok(idle && working && done);
   const dialog = [idle, { ...working, status: /** @type {const} */ ("blocked") }, done];
   world.agents = dialog;
   press("n");
+  assert.match(sheet() ?? "", /only until you open the clearing again/u);
   press("l");
   assert.deepEqual(lamps(), []);
   world.agents = [idle, working, done];

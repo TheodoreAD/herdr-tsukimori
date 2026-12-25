@@ -8,6 +8,7 @@ import { ago } from "../core/queue.js";
 /** @import { Look } from "./look.js" */
 
 const WIDTH = 460;
+const DIALOG = "Later puts it off only until you open the clearing again.";
 const LONGEST = 260; // characters of the question: the rest is where it was asked
 
 /** @param {string} text */
@@ -55,6 +56,7 @@ export function questionPaper({ entry, place, now, room, look, buttons }) {
           .child(short(text ?? "")),
       ),
     )
+    .when(dialog, (el) => el.child(line().text_size(11).text_color(look.pencil).child(DIALOG)))
     .when(blocks !== null && !dialog, (el) =>
       el.child(
         line()

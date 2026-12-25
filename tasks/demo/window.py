@@ -26,6 +26,8 @@ _PRIVATE = ("HC_", "HERDR_", "CLAUDE", "ANTHROPIC", "OPENAI", "CODEX", "COPILOT"
 
 _MOVE, _DOWN, _UP, _KEY_DOWN, _KEY_UP = 0x200, 0x201, 0x202, 0x100, 0x101
 _ESCAPE = 0x1B
+_SYNCHRONIZE = 0x00100000  # the right to wait for a process
+_DYING = 90  # seconds: a Herdr that was ended has taken a minute to go
 
 
 def environment() -> dict[str, str]:
@@ -93,10 +95,25 @@ def errors() -> list[str]:
     return cast(dict[str, list[str]], json.loads(app("status").stdout))["errors"]
 
 
+def _wait_until_gone(pid: int) -> None:
+    kernel32 = _library("kernel32")
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    handle = cast(int | None, kernel32.OpenProcess(_SYNCHRONIZE, False, pid))
+    if not handle:
+        return  # gone already
+    left = cast(int, kernel32.WaitForSingleObject(ctypes.c_void_p(handle), int(_DYING * 1000)))
+    kernel32.CloseHandle(ctypes.c_void_p(handle))
+    if left != 0:
+        raise TimeoutError(f"the demo's window, process {pid}, was ended and is still there after {_DYING} s")
+
+
 def _close() -> None:
-    """End the window this module started, and no other."""
+    """End the window this module started, and no other. It is gone when this returns, because a second one opened
+    a second after the first was ended often did not answer."""
     if _PID.is_file():
-        _ = subprocess.run(["taskkill", "/PID", _PID.read_text(), "/F"], capture_output=True, check=False)
+        pid = _PID.read_text()
+        _ = subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True, check=False)
+        _wait_until_gone(int(pid))
         _PID.unlink()
 
 
@@ -111,8 +128,8 @@ def _open() -> None:
     _ = _PID.write_text(str(window.pid))
     end = time.monotonic() + 20
     while time.monotonic() < end:
-        with suppress(ValueError):
-            if "layout" in json.loads(app("status").stdout):
+        with suppress(ValueError, subprocess.TimeoutExpired):
+            if "layout" in json.loads(app("status", seconds=5).stdout):
                 return
         time.sleep(0.4)
     raise TimeoutError(f"the demo's window did not answer; see {ROOT / 'app.log'}")

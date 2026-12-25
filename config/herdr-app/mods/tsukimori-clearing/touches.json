@@ -22,6 +22,7 @@
     "tsukimori-clearing.put-off",
     "tsukimori-clearing.sidebar",
     "tsukimori.agent-models",
+    "tsukimori.drivers",
     "tsukimori.questions",
     "tsukimori.subagents",
     "tsukimori.unsaved"

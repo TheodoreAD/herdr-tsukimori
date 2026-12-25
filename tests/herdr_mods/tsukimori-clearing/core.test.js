@@ -230,6 +230,7 @@ test("only a session that has finished, asks nothing and is nobody's worker can 
     terminals: [{ address: "worker", parent: "driver" }],
     questions: [{ address: "asks" }],
     unsaved: Object.fromEntries(["read", "unread", "asks", "works", "driver", "worker"].map((one) => [one, SAVED])),
+    drivers: Object.fromEntries(["read", "unread", "asks", "works", "driver"].map((one) => [one, { own: true }])),
   });
   const keeps = Object.fromEntries(all.flatMap((grove) => grove.sessions.map((one) => [one.address, one.keeps])));
   assert.deepEqual(keeps, { read: [], unread: [], asks: null, works: null, driver: ["1 session it started"], worker: null });
@@ -237,6 +238,29 @@ test("only a session that has finished, asks nothing and is nobody's worker can 
   assert.equal(tally(all, new Set(["asks"])).done, 1, "and still to be read");
   assert.equal(tally(all, new Set(["asks"])).idle, 2, "the driver and the worker");
 });
+
+for (const [what, started, said, driver, closes] of /** @type {const} */ ([
+  ["the person's own", false, { own: true }, null, true],
+  ["started by one that still runs", true, { own: false, name: "main", here: true }, { name: "main", here: true }, false],
+  ["started by one that is gone", false, { own: false, name: "main", here: false }, { name: "main", here: false }, false],
+  ["started by one nobody can name", false, { own: false, name: null, here: false }, { name: null, here: false }, false],
+  ["handed over by the one that started it", true, { own: true }, null, true],
+  ["not told, with one that Herdr names", true, undefined, { name: "agent main", here: true }, false],
+  ["not told at all", false, undefined, null, false],
+]))
+  test(`a finished and saved session, ${what}: ${closes ? "the person may close it" : "it is not offered"}`, () => {
+    const [grove] = groves({
+      ...NOTHING,
+      agents: [agent("main", "a"), agent("one", "a", { status: "idle" })],
+      spaces: [space("a", "river")],
+      terminals: started ? [{ address: "one", parent: "main" }] : [],
+      unsaved: { one: SAVED },
+      drivers: said === undefined ? {} : { one: said },
+    });
+    const one = grove?.sessions.find((session) => session.address === "one");
+    assert.deepEqual(one?.driver, driver);
+    assert.equal(one?.keeps?.length === 0, closes);
+  });
 
 const ASKED = [
   { address: "t1", id: "q1", title: "Which port?", text: "80 or 8080?", blocks: null, at: 100 },

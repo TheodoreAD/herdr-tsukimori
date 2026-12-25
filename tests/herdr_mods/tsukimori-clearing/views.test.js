@@ -298,6 +298,7 @@ test("what is safe to close is marked and counted, and a click in the bar shows 
     terminals: [],
   });
   assert.ok(!ids().includes("safe"), "nothing is known yet");
+  world.shared.set("tsukimori.drivers", { t1: { own: true }, t2: { own: true }, t3: { own: true } });
   assert.match(byId(draw(), "touch-t1")?.tooltip ?? "", /Not safe to close: not known whether its work is saved/u);
   world.shared.set("tsukimori.unsaved", { t1: { files: 0, commits: 0 }, t2: { files: 1, commits: 0 }, t3: { files: 0, commits: 0 } });
   assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t1"))), "✓ agent t1");
@@ -336,6 +337,7 @@ test("in a large window each project has a place with its sign and its light, an
 });
 
 const SAVED = { files: 0, commits: 0 };
+const OWN = { own: true };
 
 /** A large window with three that have finished and one at work; `b`'s work is not saved. @param {import("node:test").TestContext} t */
 async function finished(t) {
@@ -350,6 +352,7 @@ async function finished(t) {
     terminals: [],
   });
   scene.world.shared.set("tsukimori.unsaved", { a: SAVED, b: { files: 2, commits: 0 }, c: SAVED, d: SAVED });
+  scene.world.shared.set("tsukimori.drivers", { a: OWN, b: OWN, c: OWN, d: OWN });
   await scene.command("clearing");
   fire(byId(scene.draw(), "clearing"), "on_size_change", { width: 2544, height: 1306 }, scene.cx);
   scene.world.now += 2 * 3_600_000;
@@ -407,4 +410,36 @@ test("C shows one after the other, X closes the one shown and shows the next, an
   world.now += 600;
   press("x");
   assert.deepEqual(closed(), ["pane-a", "pane-c"]);
+});
+
+test("what another session started says who closes it, has no leaves, and C, X and a press pass it over", async (t) => {
+  const { closed, draw, ids, press, says, world } = await finished(t);
+  world.shared.set("tsukimori.drivers", {
+    a: { own: false, name: "Main", here: true },
+    b: { own: false, name: "Main", here: false },
+    c: OWN,
+    d: OWN,
+  });
+  assert.equal(says("a"), "2h · Main closes it");
+  assert.equal(says("b"), "2h · is being tidied up", "and nothing about its files");
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "safe"))), "1 to close  C");
+  assert.ok(!("on_click" in (byId(draw(), "close-a") ?? {})));
+  assert.match(byId(draw(), "touch-a")?.tooltip ?? "", /Main closes it\. Nothing for you to do/u);
+  assert.ok(ids().includes("close-a"));
+  press("c");
+  assert.equal(says("c"), "close  X");
+  press("x");
+  world.now += 600;
+  world.agents = world.agents.filter((one) => one.address !== "c");
+  press("c");
+  press("x");
+  assert.deepEqual(closed(), ["pane-c"]);
+});
+
+test("a session that got a driver after it was shown is not closed", async (t) => {
+  const { closed, press, world } = await finished(t);
+  press("c");
+  world.shared.set("tsukimori.drivers", { a: { own: false, name: "Main", here: false }, b: OWN, c: OWN, d: OWN });
+  press("x");
+  assert.deepEqual(closed(), []);
 });

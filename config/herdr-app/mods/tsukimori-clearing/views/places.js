@@ -6,7 +6,7 @@ import { NOT_KNOWN } from "../core/meadow.js";
 import { heapOf, lines } from "../core/places.js";
 import { ago } from "../core/queue.js";
 import { PLACES } from "../core/spots.js";
-import { helpers, told } from "./clearing.js";
+import { closesIt, helpers, told } from "./clearing.js";
 import { spirit } from "./creature.js";
 
 /** @import { Board, PlaceName, Seat } from "../core/places.js" */
@@ -106,16 +106,11 @@ function leaves({ paint, now }, { session, x, y }) {
  * @returns {Element}
  */
 function tag({ paint, look, now, toured, close }, { session, x, y }) {
-  const { address, since, keeps } = session;
+  const { address, since, keeps, driver } = session;
   const safe = keeps?.length === 0;
   const [reason] = keeps ?? [];
-  const says = safe
-    ? toured === address
-      ? "close  X"
-      : "close"
-    : reason === NOT_KNOWN
-      ? "not known if saved"
-      : reason;
+  const may = safe ? (toured === address ? "close  X" : "close") : reason === NOT_KNOWN ? "not known if saved" : reason;
+  const says = driver === null ? may : closesIt(driver);
   const parts = [...(since === null ? [] : [ago(now - since)]), ...(says === undefined ? [] : [says])];
   const label = div()
     .id(`close-${address}`)
@@ -169,7 +164,8 @@ function member(scene, { session, x, y }) {
   return [
     ...(session.focused || chosen === address ? [spot] : []),
     ...(shows === null ? [] : [paint.small(`spirit-${address}`, x, y, shows.letters, shows.ms)]),
-    ...(finished ? [leaves(scene, { session, x, y })] : []),
+    // Leaves are for what the person may close.
+    ...(finished && session.driver === null ? [leaves(scene, { session, x, y })] : []),
     plate,
     // What takes the click lies over the creature and its name; the lights over it have tooltips of their own.
     paint

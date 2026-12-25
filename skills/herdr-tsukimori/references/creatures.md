@@ -146,8 +146,11 @@ light theme shows the same place at dusk.
   heap after a day. Beside them stands how long ago it finished, and **close**: one press closes the
   session. That stands only where nothing is lost: it asks nothing, no subagent and no session it
   started is there, and git finds nothing in its folder that is not committed and pushed. Anywhere
-  else the same line says what speaks against it, such as "2 files not committed". A session that
-  another one started has no "close", since its starter may still need it.
+  else the same line says what speaks against it, such as "2 files not committed".
+- **A session that another one started is not yours to close**, and nothing asks you to: it gathers
+  no leaves, C and X pass it over, and its line says who does it, "Main closes it", or "is being
+  tidied up" when that one is gone. The `parallel-agents-taudelta` skill keeps the record of who
+  started whom; one that was handed its job is yours.
 - **"5 to close"** in the bar, or **C**, shows them in the panel on the right, one after the other.
   **X** closes the one shown and goes on to the next. Before the last session of a space closes,
   Herdr asks, because the space goes with it. The conversation stays on your disk, where

@@ -43,6 +43,7 @@ const OTHER_MODELS_KEY = "tsukimori.other-models"; // written by session-panel
 const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
 const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar, session-panel and tsukimori-clearing
 const UNSAVED_KEY = "tsukimori.unsaved"; // read by tsukimori-clearing
+const DRIVERS_KEY = "tsukimori.drivers"; // read by tsukimori-clearing
 const DISMISSED_KEY = "tsukimori.dismissed-questions"; // written by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
@@ -178,6 +179,7 @@ export default class HerdrSessions extends View {
           [SUBAGENTS_KEY, told.subagents],
           [QUESTIONS_KEY, told.questions],
           [UNSAVED_KEY, told.unsaved],
+          [DRIVERS_KEY, told.drivers],
         ]))
           if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
       } catch (error) {

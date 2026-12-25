@@ -7,6 +7,7 @@ import { inOrder } from "../core/questions.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
 import { createAgentSessions } from "./agent-sessions.js";
 import { createClosings } from "./closings.js";
+import { readDrivers } from "./drivers.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
@@ -110,6 +111,7 @@ export function createCommands(host, settings) {
         subagents: await subagents.read(sessions),
         questions: joinQuestions(await questions.read(sessions), replies, dismissed),
         unsaved: unsaved.read(sessions, resting),
+        drivers: await readDrivers(host, sessions),
       };
     },
     /** @returns {Promise<string[]>} */

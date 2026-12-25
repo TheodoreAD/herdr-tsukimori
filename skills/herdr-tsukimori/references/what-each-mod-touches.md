@@ -68,9 +68,9 @@ back after a reboot, and names tabs after what their session is doing.
   model and effort, while a terminal runs one of them, which session it has from the files of Codex
   (`~/.codex/`), Copilot (`~/.copilot/session-state/`) or Antigravity
   (`~/.gemini/antigravity-cli/`), the questions agents put on your list
-  (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a session's transcript once
-  each time it finishes, for a question to you, and, only with a naming command of your own, the
-  screens of other agents.
+  (`~/.local/state/parallel-agents-taudelta/questions/`), its record of who started each open
+  session (`sessions/` beside it), the end of a session's transcript once each time it finishes, for
+  a question to you, and, only with a naming command of your own, the screens of other agents.
 - **Writes**: `~/.local/state/herdr-sessions/`, whether naming is off in its own local storage, the
   names of tabs, the spaces it restores, and in Herdr's shared state
   (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the

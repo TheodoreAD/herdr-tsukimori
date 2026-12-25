@@ -9,6 +9,7 @@ export const agents = () => fake().host.agents();
 export const checking = () => fake().host.checking();
 export const layout = () => fake().host.layout();
 export const nextCommand = () => fake().host.nextCommand();
+export const panes = () => fake().host.panes();
 export const props = () => fake().host.props();
 export const run = (/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) => fake().host.run(name, args);
 export const setShared = (/** @type {string} */ key, /** @type {unknown} */ value) => fake().host.setShared(key, value);

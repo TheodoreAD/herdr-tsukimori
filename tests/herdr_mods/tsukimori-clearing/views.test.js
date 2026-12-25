@@ -161,3 +161,131 @@ test("a change of the scene clears the meadow", async (t) => {
   second();
   assert.ok(!ids().some((id) => id.startsWith("patch-")));
 });
+
+const NO_MODIFIERS = { shift: false, control: false, alt: false, platform: false, function: false };
+const QUESTIONS = [
+  { address: "t3", id: "q3", title: "Who sees it?", text: "Everybody, or the sender?", blocks: "the inbox", at: 900 },
+  { address: "t1", id: "q1", title: null, text: "Which of the three?", blocks: null, at: 100 },
+];
+
+/** The scene open, with two questions and no dialog. @param {import("node:test").TestContext} t */
+async function asked(t) {
+  const scene = await open(t, {
+    ...HOUSE,
+    agents: [agent("t1", "a", { status: "idle" }), agent("t2", "b"), agent("t3", "b", { status: "done" })],
+  });
+  scene.world.shared.set("tsukimori.questions", QUESTIONS);
+  await scene.command("clearing");
+  scene.world.ran.length = 0;
+  /** @param {"on_key_down" | "on_key_up"} way @param {string} key @param {Record<string, unknown>} [more] */
+  const send = (way, key, more = {}) =>
+    fire(byId(scene.draw(), "clearing"), way, { key, keystroke: key, modifiers: NO_MODIFIERS, ...more }, scene.cx);
+  const press = (/** @type {string} */ key) => {
+    send("on_key_down", key);
+    send("on_key_up", key);
+  };
+  const sheet = () => (scene.ids().includes("question") ? textOf(/** @type {never} */ (byId(scene.draw(), "question"))) : null);
+  const lamps = () => scene.ids().filter((id) => /^lamp-t\d$/u.test(id));
+  return { ...scene, send, press, sheet, lamps };
+}
+
+test("N goes through what waits, what holds up work first, and Escape puts the sheet away and then the scene", async (t) => {
+  const { press, sheet, showing } = await asked(t);
+  assert.equal(sheet(), null);
+  press("n");
+  assert.match(sheet() ?? "", /Who sees it\?.*Everybody, or the sender\?.*Holds up: the inbox/su);
+  press("n");
+  assert.match(sheet() ?? "", /Which of the three\?/u);
+  press("n");
+  assert.match(sheet() ?? "", /Who sees it\?/u);
+  press("escape");
+  assert.equal(sheet(), null);
+  assert.deepEqual(showing(), ["clearing"]);
+  press("escape");
+  assert.deepEqual(showing(), ["sidebar", "main"]);
+});
+
+test("Enter goes to the terminal that asks when it is let go, and never while it is held down", async (t) => {
+  const { press, send, showing, world } = await asked(t);
+  press("enter");
+  assert.deepEqual(world.ran, [], "nothing is on the sheet");
+  press("n");
+  send("on_key_down", "enter");
+  assert.deepEqual(world.ran, []);
+  send("on_key_down", "enter", { is_held: true });
+  send("on_key_up", "enter");
+  assert.deepEqual(world.ran, [], "held");
+  press("enter");
+  assert.deepEqual(showing(), ["sidebar", "main"]);
+  assert.deepEqual(world.ran.at(-1), ["pane.focus", { pane: "pane-t3" }]);
+});
+
+test("an Enter that went down elsewhere does nothing here", async (t) => {
+  const { press, send, world } = await asked(t);
+  press("n");
+  send("on_key_up", "enter");
+  assert.deepEqual(world.ran, []);
+});
+
+test("a question put off has no lantern, stays off when the scene opens again, and comes back with a click", async (t) => {
+  const { click, command, ids, lamps, press, sheet } = await asked(t);
+  assert.deepEqual(lamps().toSorted(), ["lamp-t1", "lamp-t3"]);
+  press("n");
+  press("l");
+  assert.deepEqual(lamps(), ["lamp-t1"]);
+  assert.match(sheet() ?? "", /Which of the three\?/u, "on to the next");
+  press("l");
+  assert.equal(sheet(), null);
+  assert.ok(!ids().includes("need-you"));
+  await command("toggle");
+  await command("toggle");
+  assert.deepEqual(lamps(), []);
+  click("put-off");
+  assert.equal(lamps().length, 2);
+});
+
+test("a dialog put off is back when the scene opens again, and so is the next one of the same session", async (t) => {
+  const { command, lamps, press, second, world } = await asked(t);
+  world.shared.delete("tsukimori.questions");
+  const [idle, working, done] = world.agents;
+  assert.ok(idle && working && done);
+  const dialog = [idle, { ...working, status: /** @type {const} */ ("blocked") }, done];
+  world.agents = dialog;
+  press("n");
+  press("l");
+  assert.deepEqual(lamps(), []);
+  world.agents = [idle, working, done];
+  second();
+  lamps();
+  world.agents = dialog;
+  assert.deepEqual(lamps(), ["lamp-t2"], "another dialog");
+  press("n");
+  press("l");
+  await command("toggle");
+  second();
+  await command("toggle");
+  assert.deepEqual(lamps(), ["lamp-t2"], "opened again");
+});
+
+test("the scene takes the keyboard when it opens and again after a click, which gives it to a hidden terminal", async (t) => {
+  const { click, keyboard, pass, second } = await asked(t);
+  assert.equal(keyboard.taken, 1);
+  second();
+  assert.equal(keyboard.taken, 1, "not from a palette or a field that is open over it");
+  click("touch-t1");
+  assert.equal(keyboard.taken, 2);
+  pass();
+  assert.equal(keyboard.taken, 3, "once Herdr is done");
+});
+
+test("back at work the terminal that had the keyboard has it again", async (t) => {
+  const { click, world } = await asked(t);
+  click("back");
+  assert.deepEqual(world.ran.at(-1), ["pane.focus", { pane: "pane-shell" }]);
+});
+
+test("a chord is not the scene's", async (t) => {
+  const { send, sheet } = await asked(t);
+  send("on_key_down", "n", { modifiers: { ...NO_MODIFIERS, control: true } });
+  assert.equal(sheet(), null);
+});

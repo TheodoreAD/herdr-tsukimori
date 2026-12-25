@@ -6,6 +6,7 @@ import {
   checking,
   layout,
   nextCommand,
+  panes,
   props,
   run,
   setShared,
@@ -25,6 +26,7 @@ export function createHost() {
     agents: () => agents(),
     spaces: () => spaces(),
     terminals: () => terminals(),
+    panes: () => panes(),
     layout: () => layout(),
     run: (name, args) => {
       run(name, args);

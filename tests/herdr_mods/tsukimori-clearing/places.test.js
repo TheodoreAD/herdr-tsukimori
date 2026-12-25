@@ -1,0 +1,115 @@
+// Which project lives where in the clearing, who sits where in it, and how its names are broken.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { groves } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
+import { hasRoom, lines, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
+import { PLACES } from "../../../config/herdr-app/mods/tsukimori-clearing/core/spots.js";
+import { agent, space } from "./support/fake-host.js";
+
+/** @typedef {import("../../../config/herdr-app/mods/tsukimori-clearing/core/places.js").Tenants} Tenants */
+
+const HOUR = 3_600_000;
+
+/** @param {Record<string, number>} sizes how many sessions each project has */
+const projects = (sizes) =>
+  groves({
+    terminals: [],
+    published: undefined,
+    models: undefined,
+    agents: Object.entries(sizes).flatMap(([name, n]) => Array.from({ length: n }, (_, i) => agent(`${name}${i}`, name))),
+    spaces: Object.keys(sizes).map((name) => ({ ...space(name, name), folder: `/work/${name}` })),
+  });
+
+/** @param {ReturnType<typeof settle>} settled */
+const lives = ({ homes }) => Object.fromEntries([...homes].map(([place, grove]) => [grove.name, place]));
+
+test("a new project takes the smallest free place that is large enough", () => {
+  assert.deepEqual(lives(settle(projects({ river: 2, atlas: 8, moss: 4, kite: 5 }), {}, 0)), {
+    river: "stones",
+    atlas: "fire",
+    moss: "fireflies",
+    kite: "pond",
+  });
+});
+
+test("a project keeps its place when it grows, when others come, and when its space is made anew", () => {
+  const { tenants } = settle(projects({ river: 1 }), {}, 0);
+  const later = projects({ atlas: 1, river: 7 }).map((grove) => ({ ...grove, id: `new-${grove.id}` }));
+  assert.equal(lives(settle(later, readTenants(JSON.parse(JSON.stringify(tenants))), HOUR)).river, "stones");
+});
+
+test("a place is kept for who is away until no other is free, and then the longest away gives way", () => {
+  let { tenants } = settle(projects({ a: 1 }), {}, 0);
+  ({ tenants } = settle(projects({ b: 1 }), tenants, HOUR));
+  assert.equal(tenants.stones?.project, "/work/a");
+  ({ tenants } = settle(projects({ b: 1, c: 1, d: 1, e: 1, f: 1 }), tenants, 2 * HOUR));
+  const homes = lives(settle(projects({ b: 1, g: 1 }), tenants, 3 * HOUR));
+  assert.equal(homes.g, "stones");
+  assert.notEqual(homes.b, "stones");
+});
+
+test("a seventh project has no place, and the six keep theirs", () => {
+  const six = projects({ a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 });
+  const { tenants } = settle(six, {}, 0);
+  const settled = settle([...projects({ late: 2 }), ...six], tenants, 1);
+  assert.deepEqual(settled.without.map((grove) => grove.name), ["late"]);
+  assert.equal(settled.homes.size, 6);
+});
+
+test("nothing is written again while nothing is new, but once an hour", () => {
+  const all = projects({ a: 1 });
+  const { tenants } = settle(all, {}, 0);
+  assert.equal(settle(all, tenants, HOUR - 1).tenants, tenants);
+  assert.notEqual(settle(all, tenants, HOUR).tenants, tenants);
+});
+
+test("two spaces of one folder have a place each, and what is not understood is not remembered", () => {
+  const twins = projects({ a: 1, b: 1 }).map((grove) => ({ ...grove, folder: "/work/same" }));
+  assert.equal(settle(twins, {}, 0).homes.size, 2);
+  assert.deepEqual(readTenants({ fire: { project: 3 }, moon: { project: "x", seen: 1 }, pond: null }), {});
+  assert.deepEqual(readTenants("nonsense"), {});
+});
+
+test("a full place counts who has no seat: who sleeps first, and nobody who needs you", () => {
+  const [grove] = projects({ river: 9 });
+  assert.ok(grove);
+  for (const [i, one] of grove.sessions.entries()) one.status = i < 2 ? "idle" : i > 6 ? "blocked" : "working";
+  const { boards, seats } = seat(new Map([["stones", grove]]));
+  const room = PLACES.stones.seats.length + PLACES.stones.beside.length;
+  assert.equal(seats.length, room);
+  assert.equal(boards[0]?.more.length, 9 - room);
+  assert.ok(boards[0]?.more.some((one) => one.status === "idle"));
+  assert.ok(!boards[0]?.more.some((one) => one.status === "blocked"));
+});
+
+test("no creature or name lies on another, or under a sign, with every place full", () => {
+  /** @type {{ what: string, left: number, right: number, top: number, bottom: number }[]} */
+  const boxes = Object.entries(PLACES).flatMap(([name, place]) => [
+    ...[...place.seats, ...place.beside].map(([x, y], i) => ({ what: `${name} ${i}`, left: x - 7, right: x + 36, top: y - 13, bottom: y + 1 })),
+    { what: `${name}'s sign`, left: place.sign[0] - 14, right: place.sign[0] + 14, top: place.sign[1] - 15, bottom: place.sign[1] - 6 },
+  ]);
+  const clashes = boxes.flatMap((a, i) =>
+    boxes
+      .slice(i + 1)
+      .filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+      .map((b) => `${a.what} and ${b.what}`),
+  );
+  assert.deepEqual(clashes, []);
+});
+
+for (const [what, view, room] of /** @type {const} */ ([
+  ["a large window", { left: 82, right: 718, top: 154, pixel: 4, zoom: 1.2 }, true],
+  ["half a window", { left: 190, right: 610, top: 100, pixel: 2, zoom: 1 }, false],
+  ["a low one", { left: 82, right: 718, top: 270, pixel: 4, zoom: 1.2 }, false],
+  ["one with large letters", { left: 0, right: 800, top: 0, pixel: 2, zoom: 1.2 }, false],
+]))
+  test(`the places show in ${what}: ${room}`, () => assert.equal(hasRoom(view), room));
+
+for (const [name, broken] of /** @type {const} */ ([
+  ["Postcards", ["Postcards"]],
+  ["Harbour import timetable", ["Harbour import", "timetable"]],
+  ["Lighthouse keeper roster", ["Lighthouse", "keeper roster"]],
+  ["Moves the letters of old stations to the new store", ["Moves the", "letters of old…"]],
+  ["Donaudampfschifffahrtsgesellschaft", ["Donaudampfschif…"]],
+]))
+  test(`"${name}" is written as ${broken.length} line(s)`, () => assert.deepEqual(lines(name), broken));

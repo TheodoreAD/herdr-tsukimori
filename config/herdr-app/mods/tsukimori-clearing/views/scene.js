@@ -5,6 +5,7 @@
 import { div, image } from "gpui-kit";
 import { night, STAG_Y } from "../core/festival.js";
 import { arrange, groves, tally } from "../core/meadow.js";
+import { hasRoom, readTenants, seat, settle } from "../core/places.js";
 import { entries, following, putOffIds, withPutOff } from "../core/queue.js";
 import { decisions, listen, openDecisions, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
@@ -12,6 +13,7 @@ import { clearing } from "./clearing.js";
 import { brush, fitPixel, HIGH, WIDE } from "./draw.js";
 import { festival } from "./festival.js";
 import { lookOf } from "./look.js";
+import { gathering } from "./places.js";
 import { questionPaper } from "./question.js";
 import { Stag } from "./stag.js";
 
@@ -47,6 +49,7 @@ const STARS = [
   [330, 120],
 ];
 
+const PLACES_KEY = "tsukimori-clearing.places"; // which project lives where
 const PUT_OFF_KEY = "tsukimori-clearing.put-off"; // ids of questions
 const SETTLED_MS = 80; // until Herdr has moved the keyboard, after a command that does
 
@@ -128,6 +131,7 @@ export class SceneView {
       this.stag?.set_props(this.call());
     }
     if (stagCalled()) this.callStag();
+    if (!festive) this.remember();
     if (festive) {
       const { act } = night(this.second);
       this.second += 1;
@@ -299,6 +303,25 @@ export class SceneView {
       .child(label);
   }
 
+  /** Which project lives where, as it was remembered and with who came since. @param {readonly Grove[]} all */
+  homes(all) {
+    return settle(all, readTenants(this.host.shared(PLACES_KEY)), this.host.now());
+  }
+
+  /** Keeps it for the next time, when somebody is new. */
+  remember() {
+    const kept = readTenants(this.host.shared(PLACES_KEY));
+    const { tenants } = settle(this.groves(), kept, this.host.now());
+    if (tenants !== kept) this.host.setShared(PLACES_KEY, tenants);
+  }
+
+  /** Whether each project has a place of its own in the picture. A smaller window has rows. */
+  hasPlaces() {
+    const pixel = this.pixel();
+    const top = HIGH - this.size.height / pixel;
+    return !this.isFestival() && hasRoom({ ...this.edges(), top, pixel, zoom: this.host.look().zoom });
+  }
+
   /** Who stands where in what shows of the meadow. @param {readonly Grove[]} all */
   stand(all) {
     const { left, right } = this.edges();
@@ -415,7 +438,10 @@ export class SceneView {
                 .px(5)
                 .text_color(look.text)
                 .tooltip(
-                  ["No room for these here. The sidebar has them all.", ...hidden.map((one) => one.name)].join("\n"),
+                  [
+                    "No room for these here. The sidebar has them all.",
+                    ...hidden.map((one) => `${one.name}, in ${one.home}`),
+                  ].join("\n"),
                 )
                 .child(`${hidden.length} not shown`),
             ),
@@ -436,8 +462,27 @@ export class SceneView {
       );
   }
 
-  /** @param {Brush} paint @param {ReturnType<typeof arrange>} stand @param {readonly Entry[]} waiting */
-  things(paint, stand, waiting) {
+  /**
+   * Everybody, at a place for each project or in rows, and who found no room.
+   * @param {readonly Grove[]} all
+   * @returns {{ rows: ReturnType<typeof arrange> | null, places: ReturnType<typeof seat> | null, hidden: Session[] }}
+   */
+  company(all) {
+    if (!this.hasPlaces()) {
+      const rows = this.stand(all);
+      return { rows, places: null, hidden: rows.hidden };
+    }
+    const { homes, without } = this.homes(all);
+    const places = seat(homes);
+    return {
+      rows: null,
+      places,
+      hidden: [...places.boards.flatMap((board) => board.more), ...without.flatMap((grove) => grove.sessions)],
+    };
+  }
+
+  /** @param {Brush} paint @param {ReturnType<SceneView["company"]>} company @param {readonly Entry[]} waiting */
+  things(paint, { rows, places }, waiting) {
     const { host, stag } = this;
     const { dark } = host.look();
     const edges = this.edges();
@@ -451,7 +496,9 @@ export class SceneView {
     const needing = new Set(waiting.map((one) => one.session.address));
     const chosen = waiting.find((one) => one.key === this.chosen)?.session.address ?? null;
     const open = (/** @type {Session} */ one, /** @type {number} */ clicks) => this.open(one, clicks);
-    return [...he, ...clearing({ stand, paint, look, needing, chosen, go, open })];
+    const scene = { paint, look, needing, chosen, go, open };
+    if (places !== null) return [...he, ...gathering({ ...scene, ...places, dark })];
+    return rows === null ? he : [...he, ...clearing({ ...scene, stand: rows })];
   }
 
   render() {
@@ -462,11 +509,12 @@ export class SceneView {
     const { px, box, sprite } = paint;
     const all = this.groves();
     const waiting = this.waiting(all);
-    const stand = this.stand(all);
+    const company = this.company(all);
     // The lower edge and the middle stay where they are, on even px, which are whole pixels of the screen.
     const left = (Math.round((this.size.width - WIDE * pixel) / 4) * 2) / zoom;
     const top = (Math.round((this.size.height - HIGH * pixel) / 2) * 2) / zoom;
-    const picture = `mods/tsukimori-clearing/pictures/clearing-${dark ? "dark" : "light"}.png`;
+    const ground = company.places === null ? "clearing" : "places";
+    const picture = `mods/tsukimori-clearing/pictures/${ground}-${dark ? "dark" : "light"}.png`;
     const moon = box("moon", MOON.x, MOON.y, MOON.size, MOON.size)
       .cursor_pointer()
       .tooltip("Call the stag")
@@ -506,9 +554,9 @@ export class SceneView {
           .children((dark ? STARS : []).map(([x, y], i) => sprite(`star-${i}`, "star", x, y, { ms: 600 })))
           .child(moon)
           .children(FIREFLIES.map(([x, y], i) => sprite(`firefly-${i}`, "firefly", x, y, { ms: 450 })))
-          .children(this.things(paint, stand, waiting)),
+          .children(this.things(paint, company, waiting)),
       )
       .children(this.sheet(waiting))
-      .child(this.bar(all, stand.hidden, waiting));
+      .child(this.bar(all, company.hidden, waiting));
   }
 }

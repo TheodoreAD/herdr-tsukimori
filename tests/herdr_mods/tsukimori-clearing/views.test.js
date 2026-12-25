@@ -89,7 +89,7 @@ test("the bar says how many found no room and who they are, and nothing when all
   world.agents = Array.from({ length: 150 }, (_, i) => agent(`c${i}`, "a", { status: "idle" }));
   const drawn = ids().filter((id) => /^spirit-c\d+$/u.test(id)).length;
   assert.equal(textOf(/** @type {never} */ (byId(draw(), "no-room"))), `${150 - drawn} not shown`);
-  assert.match(byId(draw(), "no-room")?.tooltip ?? "", /\nagent c149(?:\n|$)/u);
+  assert.match(byId(draw(), "no-room")?.tooltip ?? "", /\nagent c149, in river(?:\n|$)/u);
 });
 
 test("a click selects the session and keeps the scene, a double click goes to its terminal", async (t) => {
@@ -310,4 +310,27 @@ test("what is safe to close is marked and counted, and a click in the bar shows 
     world.ran.filter(([name]) => name === "pane.focus").map(([, args]) => args?.pane),
     ["pane-t1", "pane-t3", "pane-t1"],
   );
+});
+
+test("in a large window each project has a place with its sign and its light, and it is remembered", async (t) => {
+  const { click, command, cx, draw, ids, second, world } = await open(t);
+  await command("clearing");
+  assert.ok(!ids().includes("campfire"), "rows, until there is room");
+  fire(byId(draw(), "clearing"), "on_size_change", { width: 2544, height: 1306 }, cx);
+  world.agents = Array.from({ length: 6 }, (_, i) => agent(`t${i}`, "a", { title: "Lighthouse keeper roster" }));
+  world.shared.set("tsukimori.questions", [{ address: "t3", id: "q3", title: "Who?", text: "Who?", blocks: null, at: 1 }]);
+  second();
+  const all = ids();
+  assert.ok(all.includes("campfire"));
+  assert.deepEqual(all.filter((id) => id.startsWith("sign-")), ["sign-a"]);
+  assert.equal(all.filter((id) => /^spirit-t\d$/u.test(id)).length, 6);
+  assert.ok(!all.some((id) => id.startsWith("lamp-") || id.startsWith("path-")), "red says it without a lantern");
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t0"))), "Lighthouse keeper roster");
+  assert.deepEqual(world.shared.get("tsukimori-clearing.places"), { fire: { project: "river", seen: world.now } });
+  world.ran.length = 0;
+  click("sign-a");
+  click("touch-t2");
+  assert.deepEqual(world.ran.slice(0, 2), [["space.select", { id: "a" }], ["space.select", { id: "a" }]]);
+  await command("festival");
+  assert.ok(!ids().includes("sign-a"));
 });

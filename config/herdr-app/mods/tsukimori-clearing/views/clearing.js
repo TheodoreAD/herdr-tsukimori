@@ -62,8 +62,12 @@ function lantern(scene, { id, name: space, x, y }) {
   ];
 }
 
-/** @param {Scene} scene @param {Place} place @returns {Element[]} its subagents, and how many more there are */
-function helpers({ paint, look, needing }, { session, x, y }) {
+/**
+ * @param {Pick<Scene, "paint" | "look" | "needing">} scene
+ * @param {Place} place
+ * @returns {Element[]} a session's subagents, and how many more there are
+ */
+export function helpers({ paint, look, needing }, { session, x, y }) {
   const { address, more } = session;
   const middle = (session.helpers.length - 1) / 2;
   // Beside the red lantern, which hangs in the middle.
@@ -87,6 +91,22 @@ function helpers({ paint, look, needing }, { session, x, y }) {
   ];
 }
 
+/** @param {Session} session @returns {string[]} what its tooltip says, line by line */
+export function told({ name: session, status, keeps, home, starter }) {
+  const closing =
+    keeps?.length === 0
+      ? ["Safe to close: read, nothing asked or running, all its work committed and pushed"]
+      : (keeps ?? []).length > 0
+        ? [`Not safe to close: ${keeps?.join(", ")}`]
+        : [];
+  return [
+    `${session}: ${WORDS[status]}`,
+    ...closing,
+    `In ${home}${starter === null ? "" : `, started by ${starter}`}`,
+    "Click to see it on the right, double-click to go there",
+  ];
+}
+
 /** @param {Scene} scene @param {Place} place @param {number} cell @returns {Element[]} */
 function figure(scene, place, cell) {
   const { paint, look, open, needing, chosen } = scene;
@@ -107,17 +127,6 @@ function figure(scene, place, cell) {
     .bg(chosen === address ? look.alarm : look.spot)
     .opacity(chosen === address ? 0.6 : 0.4);
   const safe = session.keeps?.length === 0;
-  const closing = safe
-    ? ["Safe to close: read, nothing asked or running, all its work committed and pushed"]
-    : (session.keeps ?? []).length > 0
-      ? [`Not safe to close: ${session.keeps?.join(", ")}`]
-      : [];
-  const told = [
-    `${session.name}: ${WORDS[status]}`,
-    ...closing,
-    `In ${session.home}${session.starter === null ? "" : `, started by ${session.starter}`}`,
-    "Click to see it on the right, double-click to go there",
-  ];
   return [
     ...path,
     ...(session.focused || chosen === address ? [spot] : []),
@@ -135,7 +144,7 @@ function figure(scene, place, cell) {
     paint
       .box(`touch-${address}`, x, y + 13, Math.min(cell - 2, 44), 28)
       .cursor_pointer()
-      .tooltip(told.join("\n"))
+      .tooltip(told(session).join("\n"))
       .on_click((event) => open(session, event.click_count)),
     ...helpers(scene, place),
   ];

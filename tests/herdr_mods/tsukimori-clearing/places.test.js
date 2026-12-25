@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { groves } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
-import { hasRoom, heapOf, lines, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
+import { hasRoom, heapOf, lines, swarm, troop, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
 import { PLACES } from "../../../config/herdr-app/mods/tsukimori-clearing/core/spots.js";
 import { agent, space } from "./support/fake-host.js";
 
@@ -100,6 +100,34 @@ for (const [hours, heap] of [
   [24, 3],
 ])
   test(`after ${hours} hours the leaves are heap ${heap}`, () => assert.equal(heapOf((hours ?? 0) * HOUR), heap));
+
+for (const [all, drawn, rest] of [
+  [0, 0, 0],
+  [6, 6, 0],
+  [7, 5, 2],
+  [12, 5, 7],
+])
+  test(`of ${all} subagents ${drawn} are drawn`, () => {
+    const helpers = Array.from({ length: Math.min(all ?? 0, 7) }, (_, i) => ({ id: `${i}`, name: "Read", runs: { model: null, effort: null } }));
+    const shown = troop({ helpers, more: Math.max(0, (all ?? 0) - 7) });
+    assert.deepEqual([shown.drawn.length, shown.rest], [drawn, rest]);
+  });
+
+test("the fireflies' lights go round one way, all round the glade, and none is on a creature, a name or a sign", () => {
+  const spots = swarm();
+  const [mx, my] = PLACES.fireflies.middle;
+  assert.ok(spots.length >= 16, `${spots.length}`);
+  for (const [right, low] of [[true, true], [true, false], [false, true], [false, false]])
+    assert.ok(spots.some(({ x, y }) => x > mx + 8 === right && y > my === low), `none ${right ? "right" : "left"} ${low ? "below" : "above"}`);
+  for (const [i, { x, y, turn }] of spots.entries()) {
+    const next = spots[i + 1];
+    if (next !== undefined && Math.hypot(next.x - x, next.y - y) < 17) assert.equal(next.turn, (turn + 3) % 4);
+    for (const { seats, beside, sign } of Object.values(PLACES)) {
+      for (const [a, b] of [...seats, ...beside]) assert.ok(x < a - 8 || x > a + 36 || y < b - 14 || y > b + 1, `on the one at ${a}, ${b}`);
+      assert.ok(Math.abs(x - sign[0]) > 14 || y < sign[1] - 15 || y > sign[1], `on the sign at ${sign}`);
+    }
+  }
+});
 
 test("no creature or name lies on another, or under a sign, with every place full", () => {
   /** @type {{ what: string, left: number, right: number, top: number, bottom: number }[]} */

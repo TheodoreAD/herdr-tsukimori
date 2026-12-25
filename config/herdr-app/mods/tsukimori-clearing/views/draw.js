@@ -115,19 +115,20 @@ export function brush(pixel, { dark, zoom }) {
      * @param {number} y
      * @param {readonly number[]} letters
      * @param {number} ms
+     * @param {number} [scale] half for a subagent
      */
-    small(id, x, y, letters, ms) {
+    small(id, x, y, letters, ms, scale = 1) {
       const shadow = div()
         .absolute()
-        .left(px(2))
+        .left(px(2 * scale))
         .bottom(0)
-        .w(px(10))
-        .h(px(2))
+        .w(px(10 * scale))
+        .h(px(2 * scale))
         .bg(SHADOW[dark ? "dark" : "light"]);
       const mine = letters.map((letter) => 0xe000 + letter);
-      return box(id, x, y + 1, SMALL, SMALL)
+      return box(id, x, y + scale, SMALL * scale, SMALL * scale)
         .child(shadow)
-        .child(text(`${id}-picture`, mine, ms, { family: SMALL_FAMILY, em: SMALL }));
+        .child(text(`${id}-picture`, mine, ms, { family: SMALL_FAMILY, em: SMALL * scale }));
     },
   };
 }

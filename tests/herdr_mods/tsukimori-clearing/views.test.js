@@ -443,3 +443,13 @@ test("a session that got a driver after it was shown is not closed", async (t) =
   press("x");
   assert.deepEqual(closed(), []);
 });
+
+test("at a place a session's subagents are small creatures at its feet, and from seven on five and a number", async (t) => {
+  const { draw, ids, world } = await finished(t);
+  const some = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, name: `Reader ${i}`, model: "claude-haiku-5-5", effort: null }));
+  world.shared.set("tsukimori.subagents", { d: some });
+  assert.equal(ids().filter((id) => /^helper-d-s\d$/u.test(id)).length, 5);
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "more-d"))), "+3");
+  assert.equal(byId(draw(), "helper-d-s0")?.tooltip, "Reader 0, a subagent of agent d");
+  assert.equal(called(byId(draw(), "helper-d-s0-picture"), "frames").length, 2);
+});

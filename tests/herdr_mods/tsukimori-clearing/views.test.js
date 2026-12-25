@@ -303,7 +303,7 @@ test("what is safe to close is marked and counted, and a click in the bar shows 
   assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t1"))), "✓ agent t1");
   assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t2"))), "agent t2");
   assert.match(byId(draw(), "touch-t2")?.tooltip ?? "", /Not safe to close: 1 file not committed/u);
-  assert.equal(textOf(/** @type {never} */ (byId(draw(), "safe"))), "2 safe to close");
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "safe"))), "2 to close  C");
   world.ran.length = 0;
   for (let i = 0; i < 3; i++) click("safe");
   assert.deepEqual(
@@ -333,4 +333,78 @@ test("in a large window each project has a place with its sign and its light, an
   assert.deepEqual(world.ran.slice(0, 2), [["space.select", { id: "a" }], ["space.select", { id: "a" }]]);
   await command("festival");
   assert.ok(!ids().includes("sign-a"));
+});
+
+const SAVED = { files: 0, commits: 0 };
+
+/** A large window with three that have finished and one at work; `b`'s work is not saved. @param {import("node:test").TestContext} t */
+async function finished(t) {
+  const scene = await open(t, {
+    agents: [
+      agent("a", "s", { status: "idle", since: 1000 }),
+      agent("b", "s", { status: "done", since: 1000 }),
+      agent("c", "s", { status: "done", since: null }),
+      agent("d", "s"),
+    ],
+    spaces: [space("s", "river")],
+    terminals: [],
+  });
+  scene.world.shared.set("tsukimori.unsaved", { a: SAVED, b: { files: 2, commits: 0 }, c: SAVED, d: SAVED });
+  await scene.command("clearing");
+  fire(byId(scene.draw(), "clearing"), "on_size_change", { width: 2544, height: 1306 }, scene.cx);
+  scene.world.now += 2 * 3_600_000;
+  scene.world.ran.length = 0;
+  const closed = () => scene.world.ran.filter(([name]) => name === "pane.close").map(([, args]) => args?.pane);
+  const says = (/** @type {string} */ who) => textOf(/** @type {never} */ (byId(scene.draw(), `close-${who}`)));
+  const press = (/** @type {string} */ key, more = {}) =>
+    fire(byId(scene.draw(), "clearing"), "on_key_down", { key, keystroke: key, modifiers: NO_MODIFIERS, ...more }, scene.cx);
+  return { ...scene, closed, says, press };
+}
+
+test("who has finished says how long ago, and closes with one press where all is saved", async (t) => {
+  const { click, closed, ids, says } = await finished(t);
+  assert.equal(says("a"), "2h · close");
+  assert.equal(says("b"), "2h · 2 files not committed");
+  assert.equal(says("c"), "close", "Herdr did not say since when");
+  assert.ok(!ids().includes("close-d"));
+  click("close-a");
+  assert.deepEqual(closed(), ["pane-a"]);
+});
+
+test("a double click closes one session, and not the one that comes under the pointer", async (t) => {
+  const { click, closed, world } = await finished(t);
+  click("close-a", { click_count: 1 });
+  click("close-c", { click_count: 2 });
+  click("close-c", { click_count: 1 });
+  assert.deepEqual(closed(), ["pane-a"], "too soon after the first");
+  world.now += 600;
+  click("close-c", { click_count: 1 });
+  assert.deepEqual(closed(), ["pane-a", "pane-c"]);
+});
+
+test("what changed since it was drawn is looked at again before a session closes", async (t) => {
+  const { closed, cx, draw, world } = await finished(t);
+  const button = byId(draw(), "close-a");
+  world.agents = world.agents.map((one) => (one.address === "a" ? { ...one, status: "working" } : one));
+  fire(button, "on_click", { click_count: 1 }, cx);
+  assert.deepEqual(closed(), []);
+});
+
+test("C shows one after the other, X closes the one shown and shows the next, and neither touches another", async (t) => {
+  const { closed, press, says, world } = await finished(t);
+  press("x");
+  assert.deepEqual(closed(), [], "nothing was shown yet");
+  press("c");
+  assert.equal(says("a"), "2h · close  X");
+  press("x", { is_held: true });
+  assert.deepEqual(closed(), [], "held down");
+  press("x");
+  assert.deepEqual(closed(), ["pane-a"]);
+  world.agents = world.agents.filter((one) => one.address !== "a");
+  assert.equal(says("c"), "close  X");
+  press("x");
+  assert.deepEqual(closed(), ["pane-a"], "too soon");
+  world.now += 600;
+  press("x");
+  assert.deepEqual(closed(), ["pane-a", "pane-c"]);
 });

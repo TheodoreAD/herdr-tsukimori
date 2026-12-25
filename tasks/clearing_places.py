@@ -10,6 +10,7 @@ The light over a place is a small picture of its own, because the mod shows it o
 import math
 import struct
 import zlib
+from collections.abc import Sequence
 from random import Random
 from typing import NamedTuple
 
@@ -175,30 +176,52 @@ def landscape(theme: str) -> bytes:
     return paint(theme, on_meadow=_gathering, by_trees=_ring)
 
 
+def _picture(rows: Sequence[Sequence[bytes]]) -> bytes:
+    """A PNG with transparency, three times as large as it is drawn, as the landscape is."""
+    lines = b"".join((b"\0" + b"".join(pixel * 3 for pixel in row)) * 3 for row in rows)
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    head = struct.pack(">IIBBBBB", len(rows[0]) * 3, len(rows) * 3, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(lines, 9)) + chunk(b"IEND", b"")
+
+
+LEAVES = ((4, 1), (10, 2), (24, 4), (48, 7))  # how many lie there, and how high, the longer a session has been done
+TURNS = 2  # so that two neighbours have not the same
+
+
+def leaves(heap: int, turn: int) -> bytes:
+    """The leaves that gather on a session that has finished."""
+    count, high = LEAVES[heap]
+    wide, tall = 26, 10
+    rows = [[b"\0\0\0\0"] * wide for _ in range(tall)]
+    chance = Random(31 * heap + turn)
+    for _ in range(count):
+        up = math.pow(chance.random(), 1.6) * high
+        half = 10 * (1 - up / (high + 3))
+        x, y = wide // 2 + round(chance.uniform(-half, half)), tall - 2 - round(up)
+        colour = chance.choice(("#d98a3a", "#b9632b", "#e8b04a", "#9c4a2a"))
+        lit = "#f0c46a" if colour == "#e8b04a" else colour
+        for dx, dy, shade in ((0, 0, colour), (1, 0, colour), (1, -1, lit)):
+            if 0 <= x + dx < wide and 0 <= y + dy < tall:
+                rows[y + dy][x + dx] = bytes.fromhex(shade[1:]) + b"\xff"
+    return _picture(rows)
+
+
 def light(name: str) -> bytes:
     """The light over a place, in five steps, so that it belongs to the pixels round it. A PNG with transparency."""
     colour, strongest, (rx, ry) = PLACES[name].glow
     x, y = PLACES[name].middle
     rgb = bytes(int(colour[i : i + 2], 16) for i in (1, 3, 5))
-    lines = bytearray()
+    rows: list[list[bytes]] = []
     for b in range(-ry, ry + 1):
-        line = bytearray(b"\0")
+        row: list[bytes] = []
         for a in range(-rx, rx + 1):
             far = math.hypot(a / rx, b / ry) + (noise((x + a) / 9, (y + b) / 5, 9) - 0.5) * 0.16
-            alpha = round(max(0.0, round((1 - far) * 5) / 5) * strongest * 255)
-            line += (rgb + bytes([alpha])) * 3
-        lines += line * 3
-
-    def chunk(kind: bytes, body: bytes) -> bytes:
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-
-    head = struct.pack(">IIBBBBB", (2 * rx + 1) * 3, (2 * ry + 1) * 3, 8, 6, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", head)
-        + chunk(b"IDAT", zlib.compress(bytes(lines), 9))
-        + chunk(b"IEND", b"")
-    )
+            row.append(rgb + bytes([round(max(0.0, round((1 - far) * 5) / 5) * strongest * 255)]))
+        rows.append(row)
+    return _picture(rows)
 
 
 def table() -> str:

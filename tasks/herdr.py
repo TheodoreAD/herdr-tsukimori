@@ -32,7 +32,7 @@ _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).
 _CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-10.ttf"
 # What `render-clearing` makes: the letters of the clearing's sprites, the table of them, the landscape, where its
-# places are, and the light over each.
+# places are, the light over each, and the leaves on who has finished.
 _CLEARING = "config/herdr-app/mods/tsukimori-clearing"
 _CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-2.ttf"
 _CLEARING_TABLE = f"{_CLEARING}/core/sprites.js"
@@ -124,6 +124,11 @@ def render_clearing(c: Context):
             for theme in clearing_scenery.THEMES
         },
         **{f"{_CLEARING}/pictures/light-{name}.png": clearing_places.light(name) for name in clearing_places.PLACES},
+        **{
+            f"{_CLEARING}/pictures/leaves-{heap}-{turn}.png": clearing_places.leaves(heap, turn)
+            for heap in range(len(clearing_places.LEAVES))
+            for turn in range(clearing_places.TURNS)
+        },
     }
     for name, content in made.items():
         path = _REPO_ROOT / name

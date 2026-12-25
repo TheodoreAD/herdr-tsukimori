@@ -215,7 +215,7 @@ for (const [what, [subagents, workers, unsaved], reasons] of /** @type {const} *
 ]))
   test(`what keeps a session open: ${what}`, () => assert.deepEqual(keepsOpen(subagents, workers, unsaved), reasons));
 
-test("only a session that was read, asks nothing and is nobody's worker can be safe to close", () => {
+test("only a session that has finished, asks nothing and is nobody's worker can be safe to close", () => {
   const all = groves({
     ...NOTHING,
     agents: [
@@ -232,8 +232,9 @@ test("only a session that was read, asks nothing and is nobody's worker can be s
     unsaved: Object.fromEntries(["read", "unread", "asks", "works", "driver", "worker"].map((one) => [one, SAVED])),
   });
   const keeps = Object.fromEntries(all.flatMap((grove) => grove.sessions.map((one) => [one.address, one.keeps])));
-  assert.deepEqual(keeps, { read: [], unread: null, asks: null, works: null, driver: ["1 session it started"], worker: null });
-  assert.equal(tally(all, new Set(["asks"])).safe, 1);
+  assert.deepEqual(keeps, { read: [], unread: [], asks: null, works: null, driver: ["1 session it started"], worker: null });
+  assert.equal(tally(all, new Set(["asks"])).safe, 2);
+  assert.equal(tally(all, new Set(["asks"])).done, 1, "and still to be read");
   assert.equal(tally(all, new Set(["asks"])).idle, 2, "the driver and the worker");
 });
 

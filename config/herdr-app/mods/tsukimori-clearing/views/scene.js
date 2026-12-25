@@ -51,6 +51,7 @@ const STARS = [
 
 const PLACES_KEY = "tsukimori-clearing.places"; // which project lives where
 const PUT_OFF_KEY = "tsukimori-clearing.put-off"; // ids of questions
+const AGAIN_MS = 600; // no second session closes sooner: a double click must not close the next one
 const SETTLED_MS = 80; // until Herdr has moved the keyboard, after a command that does
 
 export class SceneView {
@@ -71,7 +72,11 @@ export class SceneView {
     this.dialogsOff = new Set(); // put off until the scene opens again: a dialog has no id to know the next one by
     this.enter = false; // whether Enter went down here
     /** @type {string | null} */
-    this.toured = null; // the last session that "safe to close" showed
+    this.toured = null; // the last session that "to close" showed
+    this.closedAt = Number.NEGATIVE_INFINITY;
+    this.minute = 0; // of the ages that were drawn
+    /** @type {Map<string, number>} */
+    this.taken = new Map(); // which seat each session has
   }
 
   /**
@@ -142,7 +147,10 @@ export class SceneView {
     const done = this.host.agents().filter((agent) => agent.status === "done");
     if (this.finished !== null && done.some((agent) => !this.finished?.has(agent.address))) this.callStag();
     this.finished = new Set(done.map((agent) => agent.address));
-    return false;
+    const minute = Math.floor(this.host.now() / 60_000);
+    const older = minute !== this.minute;
+    this.minute = minute;
+    return older;
   }
 
   /** The part of the landscape that shows, in its own pixels. */
@@ -243,6 +251,37 @@ export class SceneView {
     this.open(next, 1);
   }
 
+  /**
+   * Closes a session that is safe to close, as it is now and not as it was when it was drawn.
+   * @param {string | null} address
+   * @returns {boolean}
+   */
+  close(address) {
+    const now = this.host.now();
+    if (now - this.closedAt < AGAIN_MS) return false;
+    const one = this.groves()
+      .flatMap((grove) => grove.sessions)
+      .find((session) => session.address === address);
+    if (one?.keeps?.length !== 0) return false;
+    this.closedAt = now;
+    this.host.run("pane.close", { pane: one.pane });
+    // Herdr gives the keyboard to another terminal then, which nobody sees.
+    this.later?.(SETTLED_MS, () => {
+      if (isSeen(this.host)) this.handle?.focus();
+    });
+    return true;
+  }
+
+  /** Closes the one that C showed, and shows the next. */
+  closeShown() {
+    const safe = this.groves().flatMap((grove) => grove.sessions.filter((one) => one.keeps?.length === 0));
+    const at = safe.findIndex((one) => one.address === this.toured);
+    if (at < 0 || !this.close(this.toured)) return;
+    const next = safe.length > 1 ? safe[(at + 1) % safe.length] : undefined;
+    this.toured = next?.address ?? null;
+    if (next !== undefined) this.open(next, 1);
+  }
+
   bringBack() {
     this.dialogsOff.clear();
     this.host.setShared(PUT_OFF_KEY, []);
@@ -262,6 +301,8 @@ export class SceneView {
     if (key === "n" || key === "right") this.choose(1);
     if (key === "left") this.choose(-1);
     if (key === "l") this.putOff();
+    if (key === "c") this.tour();
+    if (key === "x") this.closeShown();
   }
 
   /**
@@ -417,8 +458,8 @@ export class SceneView {
             el.child(
               this.button(
                 "safe",
-                `${count.safe} safe to close`,
-                "Click to see them on the right, one by one",
+                `${count.safe} to close  C`,
+                "Finished, and all their work is saved. C shows them on the right one by one, X closes the one shown",
                 false,
                 () => this.tour(),
               ),
@@ -473,7 +514,8 @@ export class SceneView {
       return { rows, places: null, hidden: rows.hidden };
     }
     const { homes, without } = this.homes(all);
-    const places = seat(homes);
+    const places = seat(homes, this.taken);
+    this.taken = places.taken;
     return {
       rows: null,
       places,
@@ -497,7 +539,20 @@ export class SceneView {
     const chosen = waiting.find((one) => one.key === this.chosen)?.session.address ?? null;
     const open = (/** @type {Session} */ one, /** @type {number} */ clicks) => this.open(one, clicks);
     const scene = { paint, look, needing, chosen, go, open };
-    if (places !== null) return [...he, ...gathering({ ...scene, ...places, dark })];
+    if (places !== null)
+      return [
+        ...he,
+        ...gathering({
+          ...scene,
+          ...places,
+          dark,
+          now: host.now(),
+          toured: this.toured,
+          close: (one, clicks) => {
+            if (clicks === 1) this.close(one.address);
+          },
+        }),
+      ];
     return rows === null ? he : [...he, ...clearing({ ...scene, stand: rows })];
   }
 

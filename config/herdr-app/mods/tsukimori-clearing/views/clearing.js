@@ -95,7 +95,9 @@ export function helpers({ paint, look, needing }, { session, x, y }) {
 export function told({ name: session, status, keeps, home, starter }) {
   const closing =
     keeps?.length === 0
-      ? ["Safe to close: read, nothing asked or running, all its work committed and pushed"]
+      ? [
+          `Safe to close: ${status === "done" ? "finished" : "read"}, nothing asked or running, all its work committed and pushed`,
+        ]
       : (keeps ?? []).length > 0
         ? [`Not safe to close: ${keeps?.join(", ")}`]
         : [];

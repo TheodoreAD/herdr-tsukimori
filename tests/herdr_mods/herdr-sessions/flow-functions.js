@@ -168,8 +168,9 @@ export const flowFunctions = {
     /** @type {{ tailBytes: number, enoughTurns: number }} */ options,
   ) => {
     const { host } = createFakeHost(memoryFileAccess(new Map([["/p/s.jsonl", `${records.join("\n")}\n`]])));
-    const { turns, recap, renamed } = await readClaudeSession(host, "/p/s.jsonl", options);
-    return { turns, recap, renamed };
+    const { turns, recap, title } = await readClaudeSession(host, "/p/s.jsonl", options);
+    // A deliberate difference from the Python, which answered only whether there was a title.
+    return { turns, recap, renamed: title !== "" };
   },
 
   nameTabsFlow: async (/** @type {NameScenario} */ s) => {

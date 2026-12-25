@@ -1,10 +1,10 @@
 // Reads a Claude Code session out of its transcript, for naming its tab. A transcript runs to hundreds of
 // megabytes, so it is read as it grows (shared/append-reader.js: a line cursor through herdr-core's own
 // reader, a byte range through the shell only for a file it refuses), and what the namer wants is kept as
-// it goes: whether the person ever named the session, and the newest lines to parse for the turns. A look
+// it goes: the title the session was given, and the newest lines to parse for the turns. A look
 // at a transcript that has not changed is one call and reads nothing.
 
-import { createParser, mentionsRename } from "../core/transcript.js";
+import { createParser, lastTitle } from "../core/transcript.js";
 import { readAppended, TranscriptRewritten } from "../shared/append-reader.js";
 import { eachPiece } from "../shared/slices.js";
 import { utf8Length } from "../shared/text.js";
@@ -18,10 +18,10 @@ export const ENOUGH_TURNS = 14; // fewer than this in the tail, and the whole fi
 
 /**
  * What is known of a transcript between looks. A file only grows, so what was read is never read again,
- * and once named it stays named.
+ * and a title holds until a later one replaces it.
  * @typedef {object} ReadState
  * @property {Cursor} cursor how far the file has been read
- * @property {boolean} named whether its person named the session with `/rename`
+ * @property {string} title the newest title given with `--name` or `/rename`, or an empty string
  * @property {{ line: string, start: number }[]} tail the newest lines, each with the byte it starts at,
  *   while the whole file is not parsed
  * @property {boolean} dropped whether older lines were let go from the tail
@@ -33,7 +33,7 @@ export const ENOUGH_TURNS = 14; // fewer than this in the tail, and the whole fi
  * @typedef {object} ClaudeSession
  * @property {Turn[]} turns
  * @property {string} recap
- * @property {boolean} renamed whether its person named it with `/rename`
+ * @property {string} title what it was given with `--name` or `/rename`, or an empty string
  * @property {number} lines how many lines the file had when it was read: what says it has not changed
  */
 
@@ -41,7 +41,7 @@ export const ENOUGH_TURNS = 14; // fewer than this in the tail, and the whole fi
  * @returns {ReadState}
  */
 export function newReadState() {
-  return { cursor: { offset: 0, lines: 0, big: false }, named: false, tail: [], dropped: false, whole: null };
+  return { cursor: { offset: 0, lines: 0, big: false }, title: "", tail: [], dropped: false, whole: null };
 }
 
 /**
@@ -70,7 +70,7 @@ function readerOf(host) {
  */
 async function advance(reader, path, state, tailBytes) {
   await readAppended(reader, path, state.cursor, (lines, placed) => {
-    if (!state.named && lines.some(mentionsRename)) state.named = true;
+    state.title = lastTitle(lines) ?? state.title;
     if (state.whole !== null) {
       state.whole.feed(lines);
       return;
@@ -119,7 +119,7 @@ async function turnsOf(reader, state) {
 }
 
 /**
- * A Claude Code session's turns, its latest recap, and whether its person named it. The latest turns
+ * A Claude Code session's turns, its latest recap, and the title it was given. The latest turns
  * come from the newest `tailBytes` of the file; only when they are too few (a long turn can fill the
  * tail with tool output) is the whole file parsed, and from then on it is kept parsed.
  * @param {Host} host
@@ -145,9 +145,9 @@ export async function readClaudeSession(host, path, options = {}) {
   if (state.whole === null && parsed.turns.length < enoughTurns && state.dropped) {
     // Too few turns in the tail: parse the whole file, once, and keep it parsed.
     const whole = createParser();
-    Object.assign(state, { ...newReadState(), named: state.named, whole });
+    Object.assign(state, { ...newReadState(), title: state.title, whole });
     await advance(reader, path, state, tailBytes);
-    return { ...whole.result(), renamed: state.named, lines: state.cursor.lines };
+    return { ...whole.result(), title: state.title, lines: state.cursor.lines };
   }
-  return { turns: parsed.turns, recap: parsed.recap, renamed: state.named, lines: state.cursor.lines };
+  return { turns: parsed.turns, recap: parsed.recap, title: state.title, lines: state.cursor.lines };
 }

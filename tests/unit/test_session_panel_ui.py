@@ -270,6 +270,8 @@ _CHAINS = [
         _tool("Bash", "told", command="export A=1; git status; git push origin main", description="Send it"),
         _tool("PowerShell", "bare", command="$env:A = 'x'; Set-Location C:\\dev; dotnet test --no-build"),
         _tool("Bash", "both", command="python3 -c 'print(1)'; gh pr create --fill", description="Open it"),
+        _tool("PowerShell", "path", command="$s = 'C:\\tmp'; python $s\\fix.py --all"),
+        _tool("PowerShell", "opts", command="git -C C:\\dev log -3"),
     ),
 ]
 
@@ -279,6 +281,9 @@ def test_a_commands_row_says_what_it_does_and_not_what_it_starts_with(panel):
     (shown,) = panel(_SHOW)["outlines"]
     assert "git push +1 Send it" in shown
     assert "dotnet test --no-build" in shown
+    assert "fix.py --all" in shown
+    assert "$s\\fix.py" not in shown
+    assert "git log -C C:\\dev log -3" in shown
     assert "export" not in shown
     assert "$env" not in shown
     assert "gh pr create +1 Open it py" in shown

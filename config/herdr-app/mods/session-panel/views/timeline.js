@@ -949,7 +949,9 @@ function gistChip(t, id, { does, also }, color) {
 /** @param {Call} call */
 function besideChip({ gist, label }) {
   if (!gist) return label;
-  return gist.line.startsWith(gist.does) ? gist.line.slice(gist.does.length).trimStart() : gist.line;
+  // With options before the verb, only the program's name is in the chip already.
+  const said = [gist.does, gist.does.split(" ")[0]].find((each) => `${gist.line} `.startsWith(`${each} `));
+  return said === undefined ? gist.line : gist.line.slice(said.length).trimStart();
 }
 
 /**

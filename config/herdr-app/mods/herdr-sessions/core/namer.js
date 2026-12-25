@@ -6,7 +6,7 @@
 import { asMilliseconds } from "../shared/iso-time.js";
 import { isRecord } from "../shared/json.js";
 import { descendsFrom } from "../shared/process-tree.js";
-import { lengthOf, splitTextLines, splitWords, squeeze, stripChars, stripSpace } from "../shared/text.js";
+import { cut, lengthOf, splitTextLines, splitWords, squeeze, stripChars, stripSpace } from "../shared/text.js";
 import { paneEntries } from "./snapshot.js";
 
 /** @import { Turn } from "./transcript.js" */
@@ -226,6 +226,16 @@ export function question(current, session) {
 export function tidy(reply) {
   const name = stripChars(squeeze(reply), "\"'`*. ");
   return name !== "" && lengthOf(name) <= MAX_NAME && splitWords(name).length <= 8 ? name : undefined;
+}
+
+/**
+ * A session's own title as a tab name: on one line and no longer than a name a model may give. It is
+ * not held to the rest of what `tidy` asks of a model's reply, since a person chose these words.
+ * @param {string} title
+ * @returns {string} empty when there is no title
+ */
+export function titleName(title) {
+  return stripSpace(cut(squeeze(title), MAX_NAME));
 }
 
 /**

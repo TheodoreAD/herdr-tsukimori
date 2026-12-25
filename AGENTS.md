@@ -66,6 +66,9 @@ version rules (`inv semver.verify`) on every pull request.
   release or a hotfix goes to `main` through a pull request merged with a **merge commit**, and the
   sync of `main` back into `develop` is merged the same way. A squash there leaves `develop` with a
   conflict at the next release.
+- **Keep moving on `develop`: merge your own pull request into it once its checks pass** on the head
+  commit, without asking. The owner is the only reviewer. A release, a hotfix and anything that
+  publishes still wait for the owner's word.
 - **Never push to `main` or `develop`**; the rulesets refuse it. The `guard` check fails any pull
   request into `main` that is not `release/*` or `hotfix/*`.
 - Releases are `inv gitflow.release-start`, `release-push`, `release-finish`, `release-finalize`;

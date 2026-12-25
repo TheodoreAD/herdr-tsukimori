@@ -90,6 +90,18 @@ export function settle(all, before, now) {
   return { homes, tenants: changed ? tenants : before, without };
 }
 
+const MOST = 6; // subagents that are drawn, and from seven on one fewer, with a number after them
+
+/**
+ * Which of a session's subagents are drawn at its feet, and how many are only counted.
+ * @param {Pick<Session, "helpers" | "more">} session
+ */
+export function troop({ helpers, more }) {
+  const all = helpers.length + more;
+  const drawn = helpers.slice(0, all > MOST ? MOST - 1 : MOST);
+  return { drawn, rest: all - drawn.length };
+}
+
 /** How high the leaves lie on a session that has finished: from a few in the first hour to a heap after a day. */
 const HEAPS = [1, 4, 24]; // hours
 

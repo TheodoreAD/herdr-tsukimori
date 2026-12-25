@@ -3,10 +3,10 @@
 
 import { div, image } from "gpui-kit";
 import { NOT_KNOWN } from "../core/meadow.js";
-import { heapOf, lines } from "../core/places.js";
+import { heapOf, lines, troop } from "../core/places.js";
 import { ago } from "../core/queue.js";
 import { PLACES } from "../core/spots.js";
-import { closesIt, helpers, told } from "./clearing.js";
+import { closesIt, told } from "./clearing.js";
 import { spirit } from "./creature.js";
 
 /** @import { Board, PlaceName, Seat } from "../core/places.js" */
@@ -39,6 +39,7 @@ const WOOD = /** @type {const} */ ({
  * @property {(session: Session, clicks: number) => void} close
  */
 
+const STEP = 7; // pixels from one subagent to the next
 const HEAP = /** @type {const} */ ([26, 10]); // pixels: a picture of leaves
 
 /** @param {Gathering} scene @param {PlaceName} name @returns {Element} */
@@ -134,6 +135,42 @@ function tag({ paint, look, now, toured, close }, { session, x, y }) {
     : label.tooltip(told(session).join("\n"));
 }
 
+/**
+ * A session's subagents: creatures of what they run on, half as large, in a row at its feet.
+ * @param {Gathering} scene
+ * @param {Seat} seat
+ * @param {number} foot
+ * @returns {Element[]}
+ */
+function helpers({ paint, look }, { session, x }, foot) {
+  const { drawn, rest } = troop(session);
+  const row = drawn.flatMap((helper, i) => {
+    const id = `helper-${session.address}-${helper.id}`;
+    const shows = spirit(helper.id, "working", helper.runs);
+    return shows === null
+      ? []
+      : [
+          paint
+            .small(id, x - 3 + i * STEP, foot, shows.letters, shows.ms, 0.5)
+            .tooltip(`${helper.name}, a subagent of ${session.name}`),
+        ];
+  });
+  if (rest === 0) return row;
+  const more = div()
+    .id(`more-${session.address}`)
+    .absolute()
+    .left(paint.px(x - 7 + drawn.length * STEP))
+    .top(paint.px(foot - 5))
+    .px(3)
+    .rounded(4)
+    .bg(`${look.paper}ad`)
+    .text_size(10)
+    .line_height(`${LINE}px`)
+    .text_color(look.text)
+    .child(`+${rest}`);
+  return [...row, more];
+}
+
 /** @param {Gathering} scene @param {Seat} seat @returns {Element[]} */
 function member(scene, { session, x, y }) {
   const { paint, look, needing, chosen, open } = scene;
@@ -175,7 +212,7 @@ function member(scene, { session, x, y }) {
       .on_click((event) => open(session, event.click_count)),
     // Over what takes the click, since a press here closes it.
     ...(finished ? [tag(scene, { session, x, y })] : []),
-    ...helpers(scene, { session, x, y, from: null }),
+    ...helpers(scene, { session, x, y }, y + (finished ? 13 : 9)), // below the line that says it has finished
   ];
 }
 

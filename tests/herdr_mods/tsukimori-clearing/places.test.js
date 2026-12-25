@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { groves } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
-import { hasRoom, heapOf, lines, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
+import { hasRoom, heapOf, lines, troop, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
 import { PLACES } from "../../../config/herdr-app/mods/tsukimori-clearing/core/spots.js";
 import { agent, space } from "./support/fake-host.js";
 
@@ -100,6 +100,18 @@ for (const [hours, heap] of [
   [24, 3],
 ])
   test(`after ${hours} hours the leaves are heap ${heap}`, () => assert.equal(heapOf((hours ?? 0) * HOUR), heap));
+
+for (const [all, drawn, rest] of [
+  [0, 0, 0],
+  [6, 6, 0],
+  [7, 5, 2],
+  [12, 5, 7],
+])
+  test(`of ${all} subagents ${drawn} are drawn`, () => {
+    const helpers = Array.from({ length: Math.min(all ?? 0, 7) }, (_, i) => ({ id: `${i}`, name: "Read", runs: { model: null, effort: null } }));
+    const shown = troop({ helpers, more: Math.max(0, (all ?? 0) - 7) });
+    assert.deepEqual([shown.drawn.length, shown.rest], [drawn, rest]);
+  });
 
 test("no creature or name lies on another, or under a sign, with every place full", () => {
   /** @type {{ what: string, left: number, right: number, top: number, bottom: number }[]} */

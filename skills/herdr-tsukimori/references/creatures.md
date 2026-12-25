@@ -164,8 +164,9 @@ light theme shows the same place at dusk.
   opened; without a page you are told so. On Windows it opens in your default browser, which has to
   be Chrome, Edge, Brave or Vivaldi for a window without tabs; elsewhere it opens as a tab, and an
   open one is not found.
-- **Small lights** over a session are its running subagents: seven, and a number for the rest. Hover
-  over one for its name.
+- **Tiny creatures at a session's feet** are its running subagents, each a creature of the model it
+  runs on: up to six, and from seven on five and a number. Hover over one for its name. In a smaller
+  window they are small lights over the session.
 - **"3 not shown"** in the bar at the foot: the meadow is full. Who sleeps is left out first, and
   who needs you last. Hover over it for their names; the sidebar has them all.
 - **The stag** walks through when an agent finishes, and wild flowers grow where he treads. Click

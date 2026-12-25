@@ -115,7 +115,7 @@ light theme shows the same place at dusk.
   the flowers, in the glade at the back, or by the mossy stones. Four smaller ones are for a project
   with one or two sessions: the shrine and the hay rick on the far meadow, the hollow in the great
   tree, and the stepping stones. The wooden sign has the space's name; click it to select the space.
-  A place is lit while somebody is there.
+  A place is lit while somebody is there, and fireflies circle the glade.
 - **A project keeps its place**, over days and restarts, so you find it without reading. It is known
   by its folder. A new one takes the smallest free place that is large enough. When none is free, it
   gets the place of the project that has been away longest.
@@ -179,12 +179,15 @@ fall asleep. The bar at the foot still counts who needs you.
 The pictures are drawn by code, in `tasks/clearing_*.py`: the landscape as PNG files, with the
 places (`clearing_places.py`, which also says where the seats are) and without, and all that moves
 as letters of a colour font, which Herdr animates without a script. `inv herdr.render-clearing`
-writes them, and a test holds them equal to the code. Three rules keep the scene cheap (8.5% of one
-core with 20 sessions, 12% while the stag walks, measured 2026-12-25 in the demo, where the sidebar
-and a terminal took 16%):
+writes them, and a test holds them equal to the code. Four rules keep the scene cheap (about 7% of
+one core with 19 sessions and 24 subagents in a window of 3840 by 2088 pixels, measured 2026-12-26
+in the demo, where the sidebar and a terminal took 16%; the fireflies are up to 2% of it, and the
+stag adds about 3.5% while he walks):
 
 - **Everything moves on one beat** of 150 ms (`BEAT` in `views/draw.js`). Each change draws the
   whole window again, so changes that fall together cost one drawing.
+- **The fireflies stand still.** Light goes from one spot to the next on that beat. Lights that
+  really moved would have the window drawn again all the time.
 - **The stag is a view of its own**, so his steps don't draw the rest again.
 - **Nothing runs while the scene is hidden** or the window is minimized.
 

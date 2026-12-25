@@ -90,6 +90,38 @@ export function settle(all, before, now) {
   return { homes, tenants: changed ? tenants : before, without };
 }
 
+const SPOTS = 32; // a multiple of the four steps in which a light comes and goes; each one costs a little
+
+/** Whether something at a spot would lie on a creature, on its name or on a sign. @param {number} x @param {number} y */
+const isTaken = (x, y) =>
+  NAMES.some((name) => {
+    const { seats, beside, sign } = PLACES[name];
+    /** @type {readonly (readonly [number, number])[]} */
+    const all = [...seats, ...beside];
+    return (
+      all.some(([a, b]) => x > a - 10 && x < a + NAME + 2 && y > b - 16 && y < b + 6) ||
+      (Math.abs(x - sign[0]) < 26 && y > sign[1] - 18 && y < sign[1] + 1)
+    );
+  });
+
+/**
+ * Where the fireflies are that circle the glade: spots on a way round it that is no exact oval. They pass behind
+ * whoever sits there.
+ * @returns {{ x: number, y: number, turn: number }[]} `turn` is which of the four steps a spot begins with
+ */
+export function swarm() {
+  const { middle, light } = PLACES.fireflies;
+  return Array.from({ length: SPOTS }, (_, i) => {
+    const way = (2 * Math.PI * i) / SPOTS;
+    const swell = 1 + 0.07 * Math.sin(5 * way) + 0.06 * Math.sin(3 * way + 1);
+    return {
+      x: Math.round(middle[0] + 8 + Math.cos(way) * light[0] * swell),
+      y: Math.round(middle[1] + Math.sin(way) * light[1] * swell),
+      turn: (SPOTS - i) % 4,
+    };
+  }).filter(({ x, y }) => !isTaken(x, y));
+}
+
 const MOST = 6; // subagents that are drawn, and from seven on one fewer, with a number after them
 
 /**

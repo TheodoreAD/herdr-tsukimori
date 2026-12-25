@@ -3,7 +3,7 @@
 
 import { div, image } from "gpui-kit";
 import { NOT_KNOWN } from "../core/meadow.js";
-import { heapOf, lines, troop } from "../core/places.js";
+import { heapOf, lines, swarm, troop } from "../core/places.js";
 import { ago } from "../core/queue.js";
 import { PLACES } from "../core/spots.js";
 import { closesIt, told } from "./clearing.js";
@@ -39,6 +39,8 @@ const WOOD = /** @type {const} */ ({
  * @property {(session: Session, clicks: number) => void} close
  */
 
+const SWARM = swarm();
+const GLIDE = [3, 2, 1, -1]; // a light flares up, fades and is gone, and the spot after it is next
 const STEP = 7; // pixels from one subagent to the next
 const HEAP = /** @type {const} */ ([26, 10]); // pixels: a picture of leaves
 
@@ -221,6 +223,15 @@ export function gathering(scene) {
   const { boards, seats, paint } = scene;
   const burning = boards.some((board) => board.place === "fire");
   const [x, y] = PLACES.fire.middle;
+  // Light that goes from spot to spot on the beat of all the rest. Lights that slide redraw the window all the time.
+  const circling = boards.some((board) => board.place === "fireflies")
+    ? SWARM.map((spot, i) =>
+        paint.sprite(`swarm-${i}`, "firefly", spot.x, spot.y, {
+          ms: 450,
+          order: GLIDE.map((_, n) => GLIDE[(n + spot.turn) % GLIDE.length] ?? -1),
+        }),
+      )
+    : [];
   return [
     ...boards.map((board) => light(scene, board.place)),
     ...[
@@ -230,5 +241,6 @@ export function gathering(scene) {
     ]
       .toSorted((a, b) => a.y - b.y)
       .flatMap(({ els }) => els),
+    ...circling,
   ];
 }

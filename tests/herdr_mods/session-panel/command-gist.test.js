@@ -71,6 +71,17 @@ const POWERSHELL = [
   ["bash in WSL", 'wsl -d Ubuntu -- bash -lc "cd /x && export A=1 && git pull && ls"', "git pull + ls"],
   ["a function", "function Go($a) { git push $a }\nGo main", "git push"],
   ["only a value", "$ErrorActionPreference = 'Stop'", ""],
+  ["a method of what a bracket closed", "$t = (Get-Content a -Raw).Replace('x', 'y'); Set-Content a $t", "Set-Content + Get-Content"],
+  ["a count of what a command says", "(git status --short).Count", "git status"],
+  ["a sum turned into megabytes", '"{0} MB" -f ((Get-ChildItem x | Measure-Object Length -Sum).Sum/1MB)', "Get-ChildItem"],
+  ["a string is a value", 'Get-ChildItem | ForEach-Object { "https://example.com/$_.png" }', "Get-ChildItem"],
+  ["a variable with text is a value", "$old = 'def f(): pass'\nif ($true) { $old }; git push", "git push"],
+  ["no spaces around the sign", '$p="x\\plans.py"; python $p commit a.md -m "repo: what changed"', "plans.py commit"],
+  ["what a command says, with no spaces", "$x=git log; $x", "git log"],
+  ["a script nobody can read", 'python $p commit a.md -m "repo: what changed"', "python"],
+  ["a path from the current folder", ".venv\\Scripts\\inv.exe quality.check", "inv quality.check"],
+  ["finding a path is setup", "$r = (Resolve-Path docs).Path; git -C $r log -3", "git log"],
+  ["through fnm", "fnm exec --using=default -- uv run inv quality.precommit *> g.log", "inv quality.precommit"],
 ];
 
 for (const [shell, cases] of /** @type {const} */ ([
@@ -82,6 +93,10 @@ for (const [shell, cases] of /** @type {const} */ ([
 
 test("the step it was taken from is kept, for a command nobody described", () => {
   assert.equal(gist("cd /x && export A=1; git push -u origin main", false)?.line, "git push -u origin main");
+});
+
+test("the step names its program, not the path to it", () => {
+  assert.equal(gist('& "C:\\Program Files\\Docker\\docker.exe" compose up -d', true)?.line, "docker compose up -d");
 });
 
 test("a long name and a long step are cut", () => {

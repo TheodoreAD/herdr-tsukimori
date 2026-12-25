@@ -148,6 +148,7 @@ const WRAPPERS = new Map([
     },
   ],
   ["poetry", { word: "run", takes: NONE }],
+  ["fnm", { word: "exec", takes: setOf("--using") }],
   ["pnpm", { word: "dlx", takes: NONE }],
   ["npx", { takes: setOf("-p --package") }],
   ["uvx", { takes: setOf("--from --with --python -p") }],

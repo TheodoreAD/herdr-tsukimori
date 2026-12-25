@@ -16,7 +16,7 @@ import { bash, powershell, unquoted } from "./shells.js";
  * @typedef {object} Gist
  * @property {string} does the program that matters, with its verb where it has one
  * @property {string[]} also what else the command runs, in its order and each once
- * @property {string} line the step `does` was taken from
+ * @property {string} line the step `does` was taken from, its program by name and not by path
  */
 
 /** @typedef {{ does: string, rank: number, line: string }} Found */
@@ -138,6 +138,7 @@ class Reader {
     if (first === "" || shell.passes.has(first)) return [];
     const quoted = /^["']/u.test(first);
     const program = this.known(first, shell);
+    if (shell.needsCall && !simple.called && (quoted || unquoted(first).startsWith("$"))) return [];
     if (program.startsWith("$")) {
       // a variable nobody set here, often an interpreter's path: the script after it says more
       const script = unquoted(args[0] ?? "");
@@ -190,8 +191,8 @@ class Reader {
    * @returns {Found[]}
    */
   found([program, ...args], shell) {
-    const line = [program, ...args].join(" ");
     const name = baseName(program) || program;
+    const line = [name, ...args].join(" ");
     const known = name.toLowerCase();
     if (INTERPRETER.test(known)) return this.interpreted(known, args, line, shell);
     const verbs = SCRIPT_FILE.test(name)
@@ -211,8 +212,17 @@ class Reader {
    */
   interpreted(name, args, line, shell) {
     // The first that says what is run: after a script's name, `-m` and `-c` are the script's own.
-    const at = args.findIndex((arg) => arg === "-m" || RUNS_TEXT.test(arg) || SCRIPT_FILE.test(this.known(arg, shell)));
+    // A variable nobody can read stands where the script does, and hides what it takes, as `-m "message"`.
+    const at = args.findIndex(
+      (arg) =>
+        arg === "-m" ||
+        RUNS_TEXT.test(arg) ||
+        SCRIPT_FILE.test(this.known(arg, shell)) ||
+        this.known(arg, shell).startsWith("$"),
+    );
     const telling = args[at] ?? "";
+    if (this.known(telling, shell).startsWith("$") && !SCRIPT_FILE.test(this.known(telling, shell)))
+      return [{ does: name, rank: RANK.act, line }];
     const module = telling === "-m" ? args[at + 1] : undefined;
     if (module !== undefined) return this.found([module, ...args.slice(at + 2)], shell);
     const isText = RUNS_TEXT.test(telling);

@@ -38,7 +38,7 @@ import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { StatusBar } from "./views/status-bar.js";
 import { timelineView } from "./views/timeline.js";
-import { answer, errorText, panel } from "./views/ui.js";
+import { answer, errorText, panel, titleOf } from "./views/ui.js";
 
 const CHECK_MS = 500; // how often to look for a changed focus or a call to open, which is cheap
 const SLOW_READ_MS = 400; // a read slower than this shows the reading mark in the header
@@ -480,7 +480,7 @@ export default class SessionPanel extends View {
   view_call(call) {
     openOverlay({
       mod: "session-panel",
-      props: { program: this.data.program, session: this.data.session, call: call.id, title: call.desc || call.label },
+      props: { program: this.data.program, session: this.data.session, call: call.id, title: titleOf(call) },
       kind: "dialog",
       width: 1000,
       height: 720,

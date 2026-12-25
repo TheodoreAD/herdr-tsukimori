@@ -24,7 +24,8 @@
  * @property {boolean} failed
  * @property {boolean} done
  * @property {string} [desc] A shell command's description.
- * @property {string} [program] A shell command's first program.
+ * @property {{ does: string, also: string[], line: string }} [gist] What a shell command does: the program that
+ *   matters with its verb, what else it runs, and the step that was taken from.
  * @property {string[]} [runs] The languages of a shell command's scripts.
  * @property {Piece[]} [spans] A search pattern's pieces.
  * @property {AgentRun} [agent] A subagent's own run.

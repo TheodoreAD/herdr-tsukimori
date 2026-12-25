@@ -24,7 +24,7 @@
  * @property {boolean} failed
  * @property {boolean} done
  * @property {string} [desc]
- * @property {string} [program]
+ * @property {import("./commands/gist.js").Gist} [gist]
  * @property {string[]} [runs]
  * @property {unknown[]} [spans]
  * @property {number} [added]

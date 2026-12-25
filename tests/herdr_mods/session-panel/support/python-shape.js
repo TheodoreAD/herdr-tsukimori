@@ -5,7 +5,42 @@
 // for them. These two functions show a parse and a stamp the way the Python had them, so a golden still
 // says what the parse is; flows/transcripts.js has its own tests for the cursor (flows.test.js).
 
+import { commandLabel } from "../../../../config/herdr-app/mods/session-panel/core/tool-calls.js";
 import { CACHE_VERSION } from "../../../../config/herdr-app/mods/session-panel/core/turns.js";
+import { SPACE_CLASS } from "../../../../config/herdr-app/mods/session-panel/shared/text.js";
+
+// The Python showed the first program of a command, where the port says what the command does (`gist`).
+const SPACE = `[${SPACE_CLASS}]`;
+const PROGRAM = new RegExp(
+  `^${SPACE}*(?:(?:cd|Set-Location)${SPACE}+(?:"[^"]*"|'[^']*'|[^${SPACE_CLASS}]+)${SPACE}*(?:&&|;)${SPACE}*)?(?:&${SPACE}*)?["']?([A-Za-z][\\p{L}\\p{N}_.-]*)`,
+  "u",
+);
+
+/**
+ * @param {string} command
+ * @returns {string} the program the command's label starts with, or nothing
+ */
+export function commandProgram(command) {
+  return PROGRAM.exec(commandLabel(command))?.[1] ?? "";
+}
+
+/**
+ * Every shell call in `value` as the Python had it: with its first program, and no `gist`.
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
+export function callsAsPython(value) {
+  if (Array.isArray(value)) return /** @type {T} */ (value.map(callsAsPython));
+  if (typeof value !== "object" || value === null) return value;
+  /** @type {Record<string, unknown>} */
+  const shown = Object.fromEntries(Object.entries(value).map(([key, each]) => [key, callsAsPython(each)]));
+  if (shown.kind === "shell" && "runs" in shown) {
+    delete shown.gist;
+    shown.program = commandProgram(String(shown.label));
+  }
+  return /** @type {T} */ (shown);
+}
 
 /** The cache version the Python wrote, which the goldens carry. */
 export const PYTHON_CACHE_VERSION = 13;
@@ -21,7 +56,7 @@ export function asPython(parsed) {
   if (rest.agents) {
     rest.agents = Object.fromEntries(Object.entries(rest.agents).map(([name, agent]) => [name, asPython(/** @type {object} */ (agent))]));
   }
-  return rest;
+  return callsAsPython(rest);
 }
 
 /**

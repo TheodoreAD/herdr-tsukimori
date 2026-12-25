@@ -350,7 +350,7 @@
       }
     },
     {
-      "name": "a session named with /rename is left alone",
+      "name": "a session with a title of its own has it put on the tab",
       "fn": "nameTabsFlow",
       "args": [
         {
@@ -388,11 +388,25 @@
       ],
       "expect": {
         "said": [
-          "Old title: left, renamed with /rename"
+          "Old title -> mine"
         ],
-        "renames": [],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "mine"
+            }
+          ]
+        ],
         "asked": [],
-        "state": {}
+        "state": {
+          "s1": {
+            "name": "mine",
+            "checked": 1797761100000
+          }
+        }
       }
     },
     {

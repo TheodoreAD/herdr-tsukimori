@@ -15,4 +15,8 @@
 6. The merge into `main` publishes the site (`.github/workflows/site.yml`), so it always describes
    the last release. `inv docs.build` and `inv docs.serve` show it before that.
 
+**Every tag gets a GitHub release**, with what changed since the tag before it, also when nobody was
+told about that one. A fault found later is written into the notes of a release that is still a
+draft, with the version that fixes it.
+
 The maintainer publishes the GitHub release. A published one is immutable: its tag cannot be moved.

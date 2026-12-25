@@ -35,7 +35,7 @@ function tab(id, over = {}) {
  * @param {{
  *   turns?: Record<string, { at: number }[]>,
  *   answers?: Record<string, string | undefined | Error>,
- *   renamed?: string[],
+ *   titles?: Record<string, string>,
  *   lines?: number,
  *   namerCommand?: boolean,
  * }} [scenario]
@@ -54,7 +54,7 @@ function setup(scenario = {}) {
       sessions.includes(session)
         ? {
             turns: (scenario.turns?.[session] ?? []).map((t) => turn(t.at)),
-            renamed: scenario.renamed?.includes(session) ?? false,
+            title: scenario.titles?.[session] ?? "",
             lines: scenario.lines ?? 10,
           }
         : undefined,
@@ -165,13 +165,89 @@ test("a session that has moved by two turns is named again at once, by one turn 
   assert.deepEqual(later.renames, [["tab-a", "New"]]);
 });
 
-test("a session the person renamed with /rename is left alone", async () => {
-  const { deps, asked } = setup({ turns: { "s-a": TWO_TURNS }, renamed: ["s-a"], answers: { "*": "X" } });
+test("a session with a title of its own has it put on the tab, and no model is asked", async () => {
+  const { deps, asked, renames, saved } = setup({ turns: { "s-a": TWO_TURNS }, titles: { "s-a": "release notes" } });
 
-  const { said } = await nameTabs(deps, [tab("a")], {}, { force: true, dryRun: false, now: NOW });
+  const { said, state } = await nameTabs(deps, [tab("a")], {}, { force: true, dryRun: false, now: NOW });
 
   assert.deepEqual(asked, []);
-  assert.deepEqual(said, ["(unnamed): left, renamed with /rename"]);
+  assert.deepEqual(renames, [["tab-a", "release notes"]]);
+  assert.deepEqual(said, ["(unnamed) -> release notes"]);
+  assert.deepEqual(state["s-a"], { name: "release notes", checked: NOW });
+  assert.equal(saved.length, 1);
+});
+
+test("a title does not wait for turns, as of a session started with --name", async () => {
+  for (const turns of [[], [{ at: NOW - HOUR }]]) {
+    const { deps, renames } = setup({ turns: { "s-a": turns }, titles: { "s-a": "decision-ledger" } });
+
+    await nameTabs(deps, [tab("a")], {}, { force: false, dryRun: false, now: NOW });
+
+    assert.deepEqual(renames, [["tab-a", "decision-ledger"]]);
+  }
+});
+
+test("a name typed on the tab wins over the session's title", async () => {
+  const { deps, renames, saved } = setup({ turns: { "s-a": TWO_TURNS }, titles: { "s-a": "release notes" } });
+
+  const { said } = await nameTabs(deps, [tab("a", { name: "my own name" })], {}, {
+    force: true,
+    dryRun: false,
+    now: NOW,
+  });
+
+  assert.deepEqual([renames, saved], [[], []]);
+  assert.deepEqual(said, ["my own name: left, its name was typed"]);
+});
+
+test("a later title is followed while the tab shows the one it was given, and not after a typed name", async () => {
+  const kept = { "s-a": { name: "first title", checked: NOW - HOUR } };
+  const world = setup({ turns: { "s-a": TWO_TURNS }, titles: { "s-a": "second title" } });
+
+  const { state } = await nameTabs(world.deps, [tab("a", { name: "first title" })], kept, {
+    force: false,
+    dryRun: false,
+    now: NOW,
+  });
+  await nameTabs(world.deps, [tab("a", { name: "typed since" })], state, { force: false, dryRun: false, now: NOW });
+
+  assert.deepEqual(world.renames, [["tab-a", "second title"]]);
+  assert.equal(state["s-a"]?.name, "second title");
+});
+
+test("a tab that already shows the title is remembered once, so that a later title is followed", async () => {
+  const world = setup({ turns: { "s-a": TWO_TURNS }, titles: { "s-a": "release notes" } });
+  const shown = tab("a", { name: "release notes", title: "* release notes" });
+
+  const { state } = await nameTabs(world.deps, [shown], {}, { force: false, dryRun: false, now: NOW });
+  await nameTabs(world.deps, [shown], state, { force: false, dryRun: false, now: NOW + HOUR });
+
+  assert.deepEqual(world.renames, []);
+  assert.deepEqual(state["s-a"], { name: "release notes", checked: NOW });
+  assert.equal(world.saved.length, 1);
+});
+
+test("a long title is put on one line and cut to the length of a name", async () => {
+  const { deps, renames } = setup({ turns: { "s-a": [] }, titles: { "s-a": `a\ntitle ${"x".repeat(80)}` } });
+
+  await nameTabs(deps, [tab("a")], {}, { force: false, dryRun: false, now: NOW });
+
+  assert.deepEqual(renames, [["tab-a", `a title ${"x".repeat(40)}`]]);
+});
+
+test("titles are not held back by the limit on model runs, and a dry run only says", async () => {
+  const ids = ["a", "b", "c", "d", "e"];
+  const turns = Object.fromEntries(ids.map((id) => [`s-${id}`, []]));
+  const titles = Object.fromEntries(ids.map((id) => [`s-${id}`, `title ${id}`]));
+  const real = setup({ turns, titles });
+  const dry = setup({ turns, titles });
+
+  await nameTabs(real.deps, ids.map((id) => tab(id)), {}, { force: false, dryRun: false, now: NOW });
+  const { said } = await nameTabs(dry.deps, [tab("a")], {}, { force: false, dryRun: true, now: NOW });
+
+  assert.equal(real.renames.length, ids.length);
+  assert.deepEqual(said, ["(unnamed): would be named"]);
+  assert.deepEqual([dry.renames, dry.saved], [[], []]);
 });
 
 test("a model that fails leaves the tabs as they are and keeps what was done before it", async () => {

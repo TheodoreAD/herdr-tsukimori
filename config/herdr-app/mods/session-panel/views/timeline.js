@@ -28,6 +28,7 @@ import {
   stat,
   timeColor,
   tint,
+  titleOf,
   total,
   valueColor,
   whole,
@@ -468,7 +469,7 @@ function ribbon(panel, t, turn) {
           .tooltip(
             run.calls.length > 1
               ? `${run.calls.length} × ${run.calls[0].tool}${run.failed ? ", failed" : ""}`
-              : `${run.calls[0].tool}: ${run.calls[0].desc || run.calls[0].label}`,
+              : `${run.calls[0].tool}: ${titleOf(run.calls[0])}`,
           )
           .on_click((_e, cx) => {
             cx.stop_propagation();
@@ -905,6 +906,54 @@ function looked(t, call, failed) {
     .children(nodes);
 }
 
+// Names of programs that say which language they are in, so that a tag for it would say it again.
+/** @type {Record<string, RegExp | undefined>} */
+const SAYS_LANGUAGE = {
+  python: /^python|^py$|\.py$/i,
+  powershell: /^(?:pwsh|powershell)$|\.ps1$/i,
+  bash: /^(?:ba|z|da)?sh$|\.(?:ba|z)?sh$/i,
+};
+const ALSO_NAMED = 8; // in the tooltip
+
+// What a command does: its program in the colour of commands, the verb beside it, and how much else it runs.
+/**
+ * @param {Theme} t
+ * @param {string} id
+ * @param {NonNullable<Call["gist"]>} gist
+ * @param {Colour} color
+ */
+function gistChip(t, id, { does, also }, color) {
+  const [program, ...verbs] = does.split(" ");
+  const chip = h_flex()
+    .id(`does-${id}`)
+    .flex_none()
+    .items_center()
+    .gap(5)
+    .px(4)
+    .rounded(4)
+    .bg(t.raised)
+    .font_family(codeFont())
+    .text_size(10.5)
+    .child(div().text_color(color).child(program));
+  if (verbs.length > 0) chip.child(div().text_color(t.foreground).child(verbs.join(" ")));
+  if (also.length > 0) {
+    const named = also.slice(0, ALSO_NAMED).join(", ");
+    chip
+      .child(div().text_color(t.dim).child(`+${also.length}`))
+      .tooltip(`Also runs ${named}${also.length > ALSO_NAMED ? ", …" : ""}`);
+  }
+  return chip;
+}
+
+// The words beside the chip of a command nobody described: the rest of the step the chip names.
+/** @param {Call} call */
+function besideChip({ gist, label }) {
+  if (!gist) return label;
+  // With options before the verb, only the program's name is in the chip already.
+  const said = [gist.does, gist.does.split(" ")[0]].find((each) => `${gist.line} `.startsWith(`${each} `));
+  return said === undefined ? gist.line : gist.line.slice(said.length).trimStart();
+}
+
 /**
  * @param {Panel} panel
  * @param {Theme} t
@@ -915,19 +964,7 @@ function callNode(panel, t, call) {
   const failed = call.failed;
   const look = sectionOf(call.kind).key === "look";
   const main = look ? looked(t, call, failed) : h_flex().flex_1().min_w(0).gap(6).items_center();
-  if (call.program) {
-    main.child(
-      div()
-        .flex_none()
-        .px(4)
-        .rounded(4)
-        .bg(t.raised)
-        .font_family(codeFont())
-        .text_size(10.5)
-        .text_color(kindColor(t, call.kind))
-        .child(call.program),
-    );
-  }
+  if (call.gist) main.child(gistChip(t, call.id, call.gist, kindColor(t, call.kind)));
   if (!look)
     main.child(
       div()
@@ -935,11 +972,12 @@ function callNode(panel, t, call) {
         .min_w(0)
         .truncate()
         .text_color(failed ? t.ansi1 : t.muted)
-        .child(call.desc || call.label),
+        .child(call.desc || besideChip(call)),
     );
   /** @type {Element[]} */
   const trailing = [];
-  for (const lang of call.runs ?? []) trailing.push(languageTag(t, lang));
+  for (const lang of call.runs ?? [])
+    if (!SAYS_LANGUAGE[lang]?.test(call.gist?.does.split(" ")[0] ?? "")) trailing.push(languageTag(t, lang));
   if (call.agent?.model) trailing.push(badge(t, call.agent.model));
   if (!call.done) trailing.push(icon("running", t.working, 11));
   if (failed) trailing.push(icon("cross", t.ansi1, 11));

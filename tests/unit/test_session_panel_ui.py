@@ -262,13 +262,40 @@ def _with_subagent(tmp_path) -> None:
     _ = (folder / "agent-one.meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
 
+_CHAINS = [
+    _prompt("chains", 1),
+    _record(
+        "assistant",
+        2,
+        _tool("Bash", "told", command="export A=1; git status; git push origin main", description="Send it"),
+        _tool("PowerShell", "bare", command="$env:A = 'x'; Set-Location C:\\dev; dotnet test --no-build"),
+        _tool("Bash", "both", command="python3 -c 'print(1)'; gh pr create --fill", description="Open it"),
+        _tool("PowerShell", "path", command="$s = 'C:\\tmp'; python $s\\fix.py --all"),
+        _tool("PowerShell", "opts", command="git -C C:\\dev log -3"),
+    ),
+]
+
+
+@pytest.mark.parametrize("panel", [_CHAINS], indirect=True)
+def test_a_commands_row_says_what_it_does_and_not_what_it_starts_with(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+    assert "git push +1 Send it" in shown
+    assert "dotnet test --no-build" in shown
+    assert "fix.py --all" in shown
+    assert "$s\\fix.py" not in shown
+    assert "git log -C C:\\dev log -3" in shown
+    assert "export" not in shown
+    assert "$env" not in shown
+    assert "gh pr create +1 Open it py" in shown
+
+
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
-def test_a_command_opens_to_its_steps_and_says_it_runs_python(panel):
+def test_a_command_opens_to_its_steps_and_is_named_by_its_script(panel):
     closed, opened = panel(_SHOW, {"click": "call-row-sh"}, _SHOW)["outlines"]
 
-    assert "py" in closed.split("Build", 1)[1].split("\n", 1)[0]
+    assert "build.py Build" in closed
     assert "Out-Null" not in closed
-    steps = [line for line in opened.split("\n") if "build.py" in line or "Out-Null" in line]
+    steps = [line for line in opened.split("\n") if "python build.py" in line or "Out-Null" in line]
     assert len(steps) == 2
     assert "|" in opened
 

@@ -24,8 +24,8 @@ const ask = (n) =>
     message: { content: `request number ${n}, long enough to be a request` },
   });
 
-/** @returns {string} what Claude Code writes when the person names the session */
-const rename = () => JSON.stringify({ type: "custom-title", customTitle: "mine" });
+/** @returns {string} what Claude Code writes when the session is given a title */
+const rename = (title = "mine") => JSON.stringify({ type: "custom-title", customTitle: title });
 
 /**
  * @param {string[]} lines the file's lines, each completed with a break
@@ -86,16 +86,27 @@ test("a last line with no break yet waits for it", async () => {
   assert.equal(done.turns.length, 2);
 });
 
-test("a name given by /rename long after the first look is seen, and stays seen", async () => {
+test("a title given long after the first look is read, holds, and gives way to a later one", async () => {
   const w = world([ask(1), ask(2)]);
   const state = newReadState();
-  assert.equal((await readClaudeSession(w.host, PATH, { state })).renamed, false);
+  assert.equal((await readClaudeSession(w.host, PATH, { state })).title, "");
 
-  w.append([rename(), ask(3)]);
-  assert.equal((await readClaudeSession(w.host, PATH, { state })).renamed, true);
+  w.append([rename("first"), rename("second"), ask(3)]);
+  assert.equal((await readClaudeSession(w.host, PATH, { state })).title, "second");
   w.append([ask(4)]);
+  assert.equal((await readClaudeSession(w.host, PATH, { state })).title, "second");
+  w.append([rename("third")]);
 
-  assert.equal((await readClaudeSession(w.host, PATH, { state })).renamed, true);
+  assert.equal((await readClaudeSession(w.host, PATH, { state })).title, "third");
+});
+
+test("a line that only prints a title record gives the session no title", async () => {
+  const printed = JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: rename() }] } });
+  const nested = JSON.stringify({ type: "user", toolUseResult: { type: "custom-title", customTitle: "mine" } });
+  const cut = rename().slice(0, -1);
+  const w = world([ask(1), printed, nested, cut]);
+
+  assert.equal((await readClaudeSession(w.host, PATH)).title, "");
 });
 
 test("a file `hc` will not read gives the same answer, by byte range, and a file that outgrows `hc` changes over", async () => {
@@ -153,4 +164,13 @@ test("a tail with too few turns parses the whole file, once, and then reads only
 
   assert.equal(grown.turns.length, 31);
   assert.deepEqual(w.reads, [`lines ${PATH} 31`]);
+});
+
+test("a title outside the tail survives the parse of the whole file", async () => {
+  const w = world([rename(), ...Array.from({ length: 30 }, (_, i) => ask(i))]);
+
+  const read = await readClaudeSession(w.host, PATH, { tailBytes: 300, enoughTurns: 20 });
+
+  assert.equal(read.turns.length, 30);
+  assert.equal(read.title, "mine");
 });

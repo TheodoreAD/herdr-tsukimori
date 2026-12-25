@@ -1,9 +1,11 @@
-// Name: rename Herdr tabs after what their agent session has been doing lately. A session is looked at
+// Name: rename Herdr tabs after their agent session. A session given a title (`claude --name`,
+// `/rename`) has it put on its tab, and no model is asked. Any other is named after what it has been
+// doing lately: it is looked at
 // again once two turns that counted have passed, or one and twenty minutes, so a name only changes when
 // the session has moved. Only a name nobody typed is replaced: an unnamed tab, one still showing the
 // terminal's title or the agent's name, or the one set here before.
 
-import { CLAUDE, candidates, due, PER_RUN, parseNameState, replaceable, screenDue } from "../core/namer.js";
+import { CLAUDE, candidates, due, PER_RUN, parseNameState, replaceable, screenDue, titleName } from "../core/namer.js";
 import { TranscriptGone } from "../shared/append-reader.js";
 import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
@@ -23,7 +25,7 @@ const STATE_FILE = "names.json";
  * What naming needs from the outside, as functions, so a test hands in fakes.
  * @typedef {object} NamingDeps
  * @property {(session: string) => Promise<string | undefined>} findTranscript
- * @property {(path: string, session: string) => Promise<(NamingSession & { renamed: boolean, lines: number }) | undefined>} readSession
+ * @property {(path: string, session: string) => Promise<(NamingSession & { title: string, lines: number }) | undefined>} readSession
  *   what the transcript holds, and how many lines it has (what says it has not changed); undefined when it is gone
  * @property {(terminal: string) => Promise<string>} screenText
  * @property {(current: string, session: NamingSession) => Promise<string | undefined>} ask
@@ -33,13 +35,14 @@ const STATE_FILE = "names.json";
  */
 
 /**
- * A tab's session, what to remember it by, and why it is left as it is (undefined: name it).
+ * A tab's session, what to remember it by, and why it is left as it is (undefined: name it). A session
+ * with a title of its own answers with that instead: it is the name, however little was said.
  * @param {NamingDeps} deps
  * @param {Candidate} tab
  * @param {Kept | undefined} kept
  * @param {number} now epoch milliseconds
  * @param {boolean} force
- * @returns {Promise<{ session?: NamingSession, mark: Kept, reason?: string }>}
+ * @returns {Promise<{ session?: NamingSession, title?: string, mark: Kept, reason?: string }>}
  */
 async function look(deps, tab, kept, now, force) {
   if (tab.app !== CLAUDE) {
@@ -53,8 +56,9 @@ async function look(deps, tab, kept, now, force) {
   // Reading is the check: a transcript that has not grown costs one call and answers with its line count.
   const session = await deps.readSession(transcript, tab.session);
   if (session === undefined) return { mark: {}, reason: "no transcript" };
+  const title = titleName(session.title);
+  if (title !== "") return { title, mark: {} };
   if (kept && kept.lines === session.lines && !force) return { mark: {}, reason: "unchanged" };
-  if (session.renamed) return { mark: {}, reason: "renamed with /rename" };
   const last = session.turns.at(-1);
   if (!last) return { mark: {}, reason: "no requests yet" };
   if (!(force || due(session, kept, now))) return { mark: {}, reason: "nothing new enough" };
@@ -83,7 +87,22 @@ export async function nameTabs(deps, tabs, previous, { force, dryRun, now }) {
       said.push(`${shown}: left, its name was typed`);
       continue;
     }
-    const { session, mark, reason } = await look(deps, tab, kept, now, force);
+    const { session, title, mark, reason } = await look(deps, tab, kept, now, force);
+    if (title !== undefined) {
+      // No model is asked, so this waits for no turns and does not count towards PER_RUN.
+      if (title === tab.name) said.push(`${shown}: kept`);
+      else if (dryRun) said.push(`${shown}: would be named`);
+      else {
+        await deps.renameTab(tab.tab, title);
+        said.push(`${shown} -> ${title}`);
+      }
+      // Remembered also when the tab showed it already, so that a later `/rename` is followed.
+      if (!dryRun && kept?.name !== title) {
+        state[tab.session] = { name: title, checked: now };
+        await deps.saveState(state);
+      }
+      continue;
+    }
     if (reason !== undefined || session === undefined) {
       said.push(`${shown}: left, ${reason}`);
       continue;

@@ -71,14 +71,21 @@ it looked. Regular expressions and globs are coloured by their parts, there and 
 pattern of `rg`, `grep`, `sed` and `Select-String`, and what follows `-match`, `-replace` or
 `-split`.
 
-**A command is drawn as its steps**, one chip a line, with the `|`, `&&` or `||` that joins it in
-the margin (hover it for what it means). Blocks and `case` arms are indented, and redirects stand on
-their own ground. A here-string, a heredoc or a program given to `python -c` or `bash -lc` is a
-block under the step that takes it, highlighted as Python, PowerShell or Bash; a commit message is
-shown as prose. A block shows its first six lines and `⋯ N more lines` opens all of it in place, as
-`⋯ N more steps` does for a long chain. A row that runs a script says so with a `py`, `ps` or `sh`
-tag. Under the steps is the start of the output, with buttons to copy either and to open the whole
-in a window.
+**A command's row says what it does**: the program that matters with its verb (`git commit`,
+`gh pr merge`, `inv quality.fix`), then the description its agent gave it, or the rest of that step
+where there is none. What only gets things ready is left out: `export`, variables, `cd`, loops,
+waits, and wrappers such as `timeout`, `uv run`, `wsl` and `Start-Process`. Of a chain it is the
+first step that does something, before those that only look, and a dim `+3` counts what else it
+runs; hover the name to read them. Bash and PowerShell are both read this way.
+
+**An opened command is drawn as its steps**, one chip a line, with the `|`, `&&` or `||` that joins
+it in the margin (hover it for what it means). Blocks and `case` arms are indented, and redirects
+stand on their own ground. A here-string, a heredoc or a program given to `python -c` or `bash -lc`
+is a block under the step that takes it, highlighted as Python, PowerShell or Bash; a commit message
+is shown as prose. A block shows its first six lines and `⋯ N more lines` opens all of it in place,
+as `⋯ N more steps` does for a long chain. A row that runs a script says so with a `py`, `ps` or
+`sh` tag, unless the program's name does. Under the steps is the start of the output, with buttons
+to copy either and to open the whole in a window.
 
 **A subagent opens** to its kind, model, time and tokens, what it was asked (`⋯ N more lines` shows
 all of a long request), every call it made (each opening like the session's own) and the report it

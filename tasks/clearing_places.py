@@ -205,7 +205,9 @@ def table() -> str:
     """The module the mod reads: where each place is, and where in it a creature sits."""
 
     def spots(at: Spot, some: tuple[Spot, ...]) -> str:
-        return ", ".join(f"[{at[0] + dx}, {at[1] + dy}]" for dx, dy in some)
+        """As Biome formats a list of pairs: more than one stand on lines of their own."""
+        pairs = [f"[{at[0] + dx}, {at[1] + dy}]" for dx, dy in some]
+        return "".join(f"\n      {pair}," for pair in pairs) + "\n    " if len(pairs) > 1 else "".join(pairs)
 
     lines = [
         "// Written by `inv herdr.render-clearing` from tasks/clearing_places.py. Change that, not this.",

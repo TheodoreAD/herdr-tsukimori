@@ -48,6 +48,7 @@ THEMES: dict[str, dict[str, Ramp]] = {
         "front": ("#040d13", "#08191f", "#0f2b2e"),
         "wood": ("#2a1c18", "#4a3226", "#6f4c36", "#97704e", "#c39a6c"),
         "dusk": ("#5c5470", "#9184a8", "#cfc4dc"),
+        "hay": ("#4d3f26", "#8a7038", "#c9a95a"),
     },
     "light": {
         "sky": ("#8a8cc3", "#a19bcb", "#b9a9d0", "#d1b7d1", "#e5c5cd", "#f2d3c8", "#fae1c8", "#fdecd0", "#fff6df"),
@@ -69,6 +70,7 @@ THEMES: dict[str, dict[str, Ramp]] = {
         "front": ("#3f6c5c", "#4f7f68", "#669575"),
         "wood": ("#6b5146", "#86674f", "#a5835f", "#c4a279", "#e3c79b"),
         "dusk": ("#8f7ab0", "#b9a4d3", "#f1e6fa"),
+        "hay": ("#a8874c", "#d3b469", "#f3dd9c"),
     },
 }
 

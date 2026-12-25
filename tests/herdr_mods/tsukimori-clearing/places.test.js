@@ -24,7 +24,7 @@ const projects = (sizes) =>
 const lives = ({ homes }) => Object.fromEntries([...homes].map(([place, grove]) => [grove.name, place]));
 
 test("a new project takes the smallest free place that is large enough", () => {
-  assert.deepEqual(lives(settle(projects({ river: 2, atlas: 8, moss: 4, kite: 5 }), {}, 0)), {
+  assert.deepEqual(lives(settle(projects({ river: 3, atlas: 8, moss: 4, kite: 5 }), {}, 0)), {
     river: "stones",
     atlas: "fire",
     moss: "fireflies",
@@ -33,27 +33,28 @@ test("a new project takes the smallest free place that is large enough", () => {
 });
 
 test("a project keeps its place when it grows, when others come, and when its space is made anew", () => {
-  const { tenants } = settle(projects({ river: 1 }), {}, 0);
+  const { tenants } = settle(projects({ river: 3 }), {}, 0);
   const later = projects({ atlas: 1, river: 7 }).map((grove) => ({ ...grove, id: `new-${grove.id}` }));
   assert.equal(lives(settle(later, readTenants(JSON.parse(JSON.stringify(tenants))), HOUR)).river, "stones");
 });
 
 test("a place is kept for who is away until no other is free, and then the longest away gives way", () => {
-  let { tenants } = settle(projects({ a: 1 }), {}, 0);
+  let { tenants } = settle(projects({ a: 3 }), {}, 0);
   ({ tenants } = settle(projects({ b: 1 }), tenants, HOUR));
   assert.equal(tenants.stones?.project, "/work/a");
-  ({ tenants } = settle(projects({ b: 1, c: 1, d: 1, e: 1, f: 1 }), tenants, 2 * HOUR));
-  const homes = lives(settle(projects({ b: 1, g: 1 }), tenants, 3 * HOUR));
-  assert.equal(homes.g, "stones");
+  const others = Object.fromEntries("cdefghij".split("").map((name) => [name, 1]));
+  ({ tenants } = settle(projects({ b: 1, ...others }), tenants, 2 * HOUR));
+  const homes = lives(settle(projects({ b: 1, late: 1 }), tenants, 3 * HOUR));
+  assert.equal(homes.late, "stones");
   assert.notEqual(homes.b, "stones");
 });
 
-test("a seventh project has no place, and the six keep theirs", () => {
-  const six = projects({ a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 });
-  const { tenants } = settle(six, {}, 0);
-  const settled = settle([...projects({ late: 2 }), ...six], tenants, 1);
+test("an eleventh project has no place, and the ten keep theirs", () => {
+  const ten = projects(Object.fromEntries("abcdefghij".split("").map((name) => [name, 1])));
+  const { tenants } = settle(ten, {}, 0);
+  const settled = settle([...projects({ late: 2 }), ...ten], tenants, 1);
   assert.deepEqual(settled.without.map((grove) => grove.name), ["late"]);
-  assert.equal(settled.homes.size, 6);
+  assert.equal(settled.homes.size, 10);
 });
 
 test("nothing is written again while nothing is new, but once an hour", () => {

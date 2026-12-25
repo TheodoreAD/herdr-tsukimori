@@ -54,7 +54,7 @@ function setup(scenario = {}) {
       sessions.includes(session)
         ? {
             turns: (scenario.turns?.[session] ?? []).map((t) => turn(t.at)),
-            renamed: scenario.renamed?.includes(session) ?? false,
+            title: scenario.renamed?.includes(session) ? "mine" : "",
             lines: scenario.lines ?? 10,
           }
         : undefined,

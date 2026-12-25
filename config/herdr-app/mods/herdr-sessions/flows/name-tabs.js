@@ -23,7 +23,7 @@ const STATE_FILE = "names.json";
  * What naming needs from the outside, as functions, so a test hands in fakes.
  * @typedef {object} NamingDeps
  * @property {(session: string) => Promise<string | undefined>} findTranscript
- * @property {(path: string, session: string) => Promise<(NamingSession & { renamed: boolean, lines: number }) | undefined>} readSession
+ * @property {(path: string, session: string) => Promise<(NamingSession & { title: string, lines: number }) | undefined>} readSession
  *   what the transcript holds, and how many lines it has (what says it has not changed); undefined when it is gone
  * @property {(terminal: string) => Promise<string>} screenText
  * @property {(current: string, session: NamingSession) => Promise<string | undefined>} ask
@@ -54,7 +54,7 @@ async function look(deps, tab, kept, now, force) {
   const session = await deps.readSession(transcript, tab.session);
   if (session === undefined) return { mark: {}, reason: "no transcript" };
   if (kept && kept.lines === session.lines && !force) return { mark: {}, reason: "unchanged" };
-  if (session.renamed) return { mark: {}, reason: "renamed with /rename" };
+  if (session.title !== "") return { mark: {}, reason: "renamed with /rename" };
   const last = session.turns.at(-1);
   if (!last) return { mark: {}, reason: "no requests yet" };
   if (!(force || due(session, kept, now))) return { mark: {}, reason: "nothing new enough" };

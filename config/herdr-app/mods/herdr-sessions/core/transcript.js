@@ -161,10 +161,28 @@ export function splitLines(text) {
 }
 
 /**
- * Whether the person named the session with `/rename`: a record of that kind is anywhere in it.
- * @param {string} text
- * @returns {boolean}
+ * The title the session was given, with `claude --name` or `/rename`: the newest `custom-title` record
+ * in these lines. A line that only quotes such a record, inside what was said or what a tool answered,
+ * is another kind of record and does not count. Read from the end, so that of the many copies Claude
+ * Code appends only one is parsed.
+ * @param {readonly string[]} lines
+ * @returns {string | undefined} undefined when no title was given in them
  */
-export function mentionsRename(text) {
-  return text.includes('"custom-title"');
+export function lastTitle(lines) {
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i];
+    if (line === undefined || !line.includes('"custom-title"')) continue;
+    /** @type {unknown} */
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch (error) {
+      if (error instanceof SyntaxError) continue; // not JSON: a cut line or a damaged one
+      throw error;
+    }
+    if (!isRecord(record) || record.type !== "custom-title") continue;
+    const title = stripSpace(textOf(record.customTitle));
+    if (title !== "") return title;
+  }
+  return undefined;
 }

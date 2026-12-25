@@ -290,3 +290,24 @@ test("a chord is not the scene's", async (t) => {
   send("on_key_down", "n", { modifiers: { ...NO_MODIFIERS, control: true } });
   assert.equal(sheet(), null);
 });
+
+test("what is safe to close is marked and counted, and a click in the bar shows one after the other", async (t) => {
+  const { click, draw, ids, world } = await open(t, {
+    agents: [agent("t1", "a", { status: "idle" }), agent("t2", "a", { status: "idle" }), agent("t3", "a", { status: "idle" })],
+    spaces: [space("a", "river")],
+    terminals: [],
+  });
+  assert.ok(!ids().includes("safe"), "nothing is known yet");
+  assert.match(byId(draw(), "touch-t1")?.tooltip ?? "", /Not safe to close: not known whether its work is saved/u);
+  world.shared.set("tsukimori.unsaved", { t1: { files: 0, commits: 0 }, t2: { files: 1, commits: 0 }, t3: { files: 0, commits: 0 } });
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t1"))), "✓ agent t1");
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "name-t2"))), "agent t2");
+  assert.match(byId(draw(), "touch-t2")?.tooltip ?? "", /Not safe to close: 1 file not committed/u);
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "safe"))), "2 safe to close");
+  world.ran.length = 0;
+  for (let i = 0; i < 3; i++) click("safe");
+  assert.deepEqual(
+    world.ran.filter(([name]) => name === "pane.focus").map(([, args]) => args?.pane),
+    ["pane-t1", "pane-t3", "pane-t1"],
+  );
+});

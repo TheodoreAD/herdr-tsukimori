@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { actAt, NIGHT, night } from "../../../config/herdr-app/mods/tsukimori-clearing/core/festival.js";
-import { arrange, groves, tally } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
+import { arrange, groves, keepsOpen, tally } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
 import { ago, entries, following, withPutOff } from "../../../config/herdr-app/mods/tsukimori-clearing/core/queue.js";
 import { STRIDE } from "../../../config/herdr-app/mods/tsukimori-clearing/core/sprites.js";
 import {
@@ -200,8 +200,41 @@ test("the count in the bar is by state", () => {
   const one = all[1]?.sessions[0];
   assert.ok(one);
   one.status = "blocked";
-  assert.deepEqual(tally(all, new Set([one.address])), { working: 3, blocked: 1, done: 0, idle: 0, later: 0 });
-  assert.deepEqual(tally(all, new Set()), { working: 3, blocked: 0, done: 0, idle: 0, later: 1 }, "put off");
+  assert.deepEqual(tally(all, new Set([one.address])), { working: 3, blocked: 1, done: 0, idle: 0, later: 0, safe: 0 });
+  assert.deepEqual(tally(all, new Set()), { working: 3, blocked: 0, done: 0, idle: 0, later: 1, safe: 0 }, "put off");
+});
+
+const SAVED = { files: 0, commits: 0 };
+
+for (const [what, [subagents, workers, unsaved], reasons] of /** @type {const} */ ([
+  ["nothing", [0, 0, SAVED], []],
+  ["files and a commit", [0, 0, { files: 2, commits: 1 }], ["2 files not committed", "1 commit on no remote"]],
+  ["a subagent and a worker", [1, 1, SAVED], ["1 subagent at work", "1 session it started"]],
+  ["git that did not answer", [0, 0, undefined], ["not known whether its work is saved"]],
+  ["an answer in a form not known here", [0, 0, { files: 0 }], ["not known whether its work is saved"]],
+]))
+  test(`what keeps a session open: ${what}`, () => assert.deepEqual(keepsOpen(subagents, workers, unsaved), reasons));
+
+test("only a session that was read, asks nothing and is nobody's worker can be safe to close", () => {
+  const all = groves({
+    ...NOTHING,
+    agents: [
+      agent("read", "a", { status: "idle" }),
+      agent("unread", "a", { status: "done" }),
+      agent("asks", "a", { status: "idle" }),
+      agent("works", "a"),
+      agent("driver", "a", { status: "idle" }),
+      agent("worker", "a", { status: "idle" }),
+    ],
+    spaces: [space("a", "river")],
+    terminals: [{ address: "worker", parent: "driver" }],
+    questions: [{ address: "asks" }],
+    unsaved: Object.fromEntries(["read", "unread", "asks", "works", "driver", "worker"].map((one) => [one, SAVED])),
+  });
+  const keeps = Object.fromEntries(all.flatMap((grove) => grove.sessions.map((one) => [one.address, one.keeps])));
+  assert.deepEqual(keeps, { read: [], unread: null, asks: null, works: null, driver: ["1 session it started"], worker: null });
+  assert.equal(tally(all, new Set(["asks"])).safe, 1);
+  assert.equal(tally(all, new Set(["asks"])).idle, 2, "the driver and the worker");
 });
 
 const ASKED = [

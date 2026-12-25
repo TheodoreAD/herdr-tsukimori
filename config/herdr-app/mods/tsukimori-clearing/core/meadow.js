@@ -39,6 +39,7 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {string | null} starter the name of the session that started it
  * @property {Helper[]} helpers its running subagents, at most HELPERS of them
  * @property {number} more how many more it runs
+ * @property {string[] | null} keeps what speaks against closing it; none means that it is safe, null that it is not at rest
  */
 
 /** @typedef {{ id: string, name: string, sessions: Session[] }} Grove */
@@ -83,13 +84,38 @@ export function helpersOf(published, models, address) {
  * @property {unknown} published
  * @property {unknown} models
  * @property {unknown} [questions] the open ones, as herdr-sessions published them
+ * @property {unknown} [unsaved] by address, what git says is not saved; without an entry it is not known
  */
+
+/** @param {number} n @param {string} one @param {string} many */
+const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * What speaks against closing a session that has been read and asks nothing. Whatever is not known does.
+ * @param {number} subagents
+ * @param {number} workers the sessions it started that are still there
+ * @param {unknown} unsaved
+ * @returns {string[]}
+ */
+export function keepsOpen(subagents, workers, unsaved) {
+  const reasons = [
+    ...(subagents > 0 ? [`${some(subagents, "subagent", "subagents")} at work`] : []),
+    ...(workers > 0 ? [`${some(workers, "session", "sessions")} it started`] : []),
+  ];
+  if (!isRecord(unsaved) || typeof unsaved.files !== "number" || typeof unsaved.commits !== "number")
+    return [...reasons, "not known whether its work is saved"];
+  return [
+    ...reasons,
+    ...(unsaved.files > 0 ? [`${some(unsaved.files, "file", "files")} not committed`] : []),
+    ...(unsaved.commits > 0 ? [`${some(unsaved.commits, "commit", "commits")} on no remote`] : []),
+  ];
+}
 
 /**
  * @param {Facts} facts
  * @returns {Grove[]} the spaces that have an agent, in the sidebar's order
  */
-export function groves({ agents, spaces, terminals, published, models, questions }) {
+export function groves({ agents, spaces, terminals, published, models, questions, unsaved }) {
   const asked = askedBySession(questions);
   const byAddress = new Map(agents.map((agent) => [agent.address, agent]));
   /** @type {Map<string, string>} */
@@ -112,6 +138,10 @@ export function groves({ agents, spaces, terminals, published, models, questions
     if (seen.has(agent.address)) return [];
     seen.add(agent.address);
     const starter = byAddress.get(starters.get(agent.address) ?? "");
+    const started = agents.filter((other) => starters.get(other.address) === agent.address);
+    const status = shownStatus(agent.status, asked.get(agent.address) ?? []);
+    const theirs = helpersOf(published, models, agent.address);
+    const saved = isRecord(unsaved) ? unsaved[agent.address] : undefined;
     /** @type {Session} */
     const session = {
       address: agent.address,
@@ -120,13 +150,18 @@ export function groves({ agents, spaces, terminals, published, models, questions
       pane: agent.pane,
       name: nameOf(agent),
       home: home.get(agent.space)?.name ?? "",
-      status: shownStatus(agent.status, asked.get(agent.address) ?? []),
+      status,
       dialog: agent.status === "blocked",
       focused: agent.focused,
       starter: starter === undefined ? null : nameOf(starter),
-      ...helpersOf(published, models, agent.address),
+      ...theirs,
+      // One that another session started is that session's to close.
+      keeps:
+        status === "idle" && starter === undefined
+          ? keepsOpen(theirs.helpers.length + theirs.more, started.length, saved)
+          : null,
     };
-    return [session, ...agents.filter((other) => starters.get(other.address) === agent.address).flatMap(family)];
+    return [session, ...started.flatMap(family)];
   };
   /** @param {(agent: AgentFacts) => boolean} heads */
   const gather = (heads) =>
@@ -278,13 +313,15 @@ export function arrange(all, left, right) {
  * How many sessions are in each state, for the bar.
  * @param {readonly Grove[]} all
  * @param {ReadonlySet<string>} needing the sessions with something that waits and was not put off
- * @returns {Record<Status | "later", number>} `later` are those whose every question was put off
+ * @returns {Record<Status | "later" | "safe", number>} `later` are those whose every question was put off, `safe` those
+ *   that can be closed, which are not among the idle
  */
 export function tally(all, needing) {
-  const count = { working: 0, blocked: 0, done: 0, idle: 0, later: 0 };
-  for (const { address, status } of all.flatMap((grove) => grove.sessions)) {
+  const count = { working: 0, blocked: 0, done: 0, idle: 0, later: 0, safe: 0 };
+  for (const { address, status, keeps } of all.flatMap((grove) => grove.sessions)) {
     if (needing.has(address)) count.blocked += 1;
     else if (status === "blocked") count.later += 1;
+    else if (keeps?.length === 0) count.safe += 1;
     else if (status in count) count[status] += 1;
   }
   return count;

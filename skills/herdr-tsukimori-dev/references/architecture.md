@@ -25,7 +25,7 @@ A mod cannot import from another one's folder, so they speak through Herdr's **s
 flowchart LR
   files["Files of Claude Code, Codex,<br>Copilot and Antigravity"] --> sessions[herdr-sessions]
   files --> panel[session-panel]
-  sessions -- "models, subagents, questions" --> shared[(shared state)]
+  sessions -- "models, subagents, questions, what is not saved" --> shared[(shared state)]
   panel -- "models of the other three" --> shared
   shared --> sidebar[tsukimori-sidebar]
   shared --> clearing[tsukimori-clearing]

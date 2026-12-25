@@ -66,6 +66,8 @@ export class SceneView {
     /** @type {Set<string>} */
     this.dialogsOff = new Set(); // put off until the scene opens again: a dialog has no id to know the next one by
     this.enter = false; // whether Enter went down here
+    /** @type {string | null} */
+    this.toured = null; // the last session that "safe to close" showed
   }
 
   /**
@@ -181,6 +183,7 @@ export class SceneView {
       published: host.shared("tsukimori.subagents"),
       models: host.shared("tsukimori.agent-models"),
       questions: host.shared("tsukimori.questions"),
+      unsaved: host.shared("tsukimori.unsaved"),
     });
   }
 
@@ -217,6 +220,15 @@ export class SceneView {
     if (entry.dialog) this.dialogsOff.add(entry.key);
     else this.host.setShared(PUT_OFF_KEY, withPutOff(this.host.shared(PUT_OFF_KEY), entry.key));
     this.chosen = next === null || next.key === entry.key ? null : next.key;
+  }
+
+  /** Shows the next session that is safe to close in the panel on the right. Closing it is the person's. */
+  tour() {
+    const safe = this.groves().flatMap((grove) => grove.sessions.filter((one) => one.keeps?.length === 0));
+    const next = safe[(safe.findIndex((one) => one.address === this.toured) + 1) % safe.length];
+    if (next === undefined) return;
+    this.toured = next.address;
+    this.open(next, 1);
   }
 
   bringBack() {
@@ -318,7 +330,7 @@ export class SceneView {
     /** @type {[number, string, string][]} */
     const said = [
       [count.working, "at work", look.dim],
-      [count.done, "done", look.dim],
+      [count.done, "to read", look.dim],
       [count.idle, "asleep", look.dim],
     ];
     const show = (/** @type {string} */ mode) => () => host.setShared(MODE_KEY, mode);
@@ -368,6 +380,17 @@ export class SceneView {
                   .text_color(/** @type {`#${string}`} */ (colour))
                   .child(`${n} ${word}`),
               ),
+          )
+          .when(count.safe > 0, (el) =>
+            el.child(
+              this.button(
+                "safe",
+                `${count.safe} safe to close`,
+                "Click to see them on the right, one by one",
+                false,
+                () => this.tour(),
+              ),
+            ),
           )
           .when(count.later > 0, (el) =>
             el.child(

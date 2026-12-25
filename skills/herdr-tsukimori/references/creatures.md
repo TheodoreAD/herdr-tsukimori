@@ -124,6 +124,13 @@ light theme shows the same place at dusk.
 - **"1 for later"** in the bar is what you put off: it has no lantern here until you click that. The
   sidebar and the status bar still count it. A dialog of the agent's own is put off only until you
   open the clearing again.
+- **"2 to read"** in the bar are sessions that finished and that you have not looked at since.
+- **"✓" before a name, and "3 safe to close"** in the bar: you have read it, it asks nothing, no
+  subagent and no session it started is there, and git finds nothing in its folder that is not
+  committed and pushed. Click the bar to see them on the right, one after the other; closing is
+  yours. Any other that sleeps says in its tooltip what speaks against it. What is not known is
+  never called safe: a folder without git, and any program but Claude Code. Git is asked once a
+  minute at most, so a file changed just now may not be counted yet.
 - **Small lights** over a session are its running subagents: seven, and a number for the rest. Hover
   over one for its name.
 - **"3 not shown"** in the bar at the foot: the meadow is full. Who sleeps is left out first, and

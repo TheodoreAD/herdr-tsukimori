@@ -75,14 +75,23 @@ test("each session is drawn with its name, the one that needs you with a lantern
   assert.match(byId(draw(), "touch-t2")?.tooltip ?? "", /needs you\nIn atlas, started by agent t1/u);
 });
 
-test("a subagent is the same creature here as in the sidebar, which knows it by its id alone", async (t) => {
+test("a subagent is a light over its session, and says whose it is", async (t) => {
   const { draw, world } = await open(t);
   const one = { id: "agent-moth", name: "Read", model: "claude-sonnet-5-6", effort: null };
-  world.shared.set("tsukimori.subagents", { t1: [one], t2: [one] });
-  const frames = (/** @type {string} */ address) => called(byId(draw(), `helper-${address}-agent-moth-picture`), "frames");
-  assert.equal(frames("t1").length, 2);
-  assert.deepEqual(frames("t1"), frames("t2"));
+  world.shared.set("tsukimori.subagents", { t1: [one] });
+  assert.equal(byId(draw(), "helper-t1-agent-moth")?.tooltip, "Read, a subagent of agent t1");
+  assert.equal(called(byId(draw(), "helper-t1-agent-moth-picture"), "frames").length, 2);
 });
+
+test("the bar says how many found no room and who they are, and nothing when all have a place", async (t) => {
+  const { draw, ids, world } = await open(t);
+  assert.ok(!ids().includes("no-room"));
+  world.agents = Array.from({ length: 150 }, (_, i) => agent(`c${i}`, "a", { status: "idle" }));
+  const drawn = ids().filter((id) => /^spirit-c\d+$/u.test(id)).length;
+  assert.equal(textOf(/** @type {never} */ (byId(draw(), "no-room"))), `${150 - drawn} not shown`);
+  assert.match(byId(draw(), "no-room")?.tooltip ?? "", /\nagent c149(?:\n|$)/u);
+});
+
 test("a click selects the session and keeps the scene, a double click goes to its terminal", async (t) => {
   const { click, command, showing, world } = await open(t);
   await command("clearing");

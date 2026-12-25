@@ -113,11 +113,14 @@ light theme shows the same place at dusk.
 
 - **A stone lantern** is a space, with its name. Click it to select the space.
 - **A creature** is a session: the same [forest spirit](#agent-states-as-forest-spirits) as in the
-  sidebar, at work, asleep, done, or in need of you, then with a red lantern over it. Click it to
-  see the session in the panel on the right; double-click to go to its terminal.
+  sidebar and as large, at work, asleep, done, or in need of you, then with a red lantern over it.
+  Click it to see the session in the panel on the right; double-click to go to its terminal.
 - **Lights on the ground** lead from a session to one it started, which stands beside it even when
   it works in another space. Its tooltip names both.
-- **Small creatures** before a session are its running subagents: three, and a number for the rest.
+- **Small lights** over a session are its running subagents: seven, and a number for the rest. Hover
+  over one for its name.
+- **"3 not shown"** in the bar at the foot: the meadow is full. Who sleeps is left out first, and
+  who needs you last. Hover over it for their names; the sidebar has them all.
 - **The stag** walks through when an agent finishes, and wild flowers grow where he treads. Click
   the moon in the picture to call him, or run **Moonlit clearing: call the stag**.
 
@@ -139,4 +142,5 @@ A pixel of the picture is 2 of the window's, or 3 or 4 in a scene over 1,600 wid
 zoom: any size between smears it. A changed font takes the next number (`FAMILY` in
 `tasks/clearing_font.py`), as the spirits' does.
 
-To have the layout without it, delete its blocks `clearing-gate` and `clearing`.
+The sessions are drawn with the sidebar's font, which comes with the `tsukimori-forest` mod. To have
+the layout without the clearing, delete its blocks `clearing-gate` and `clearing`.

@@ -4,7 +4,7 @@
 
 import { div, image } from "gpui-kit";
 import { night, STAG_Y } from "../core/festival.js";
-import { groves, tally } from "../core/meadow.js";
+import { arrange, groves, tally } from "../core/meadow.js";
 import { listen, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
 import { clearing } from "./clearing.js";
@@ -160,8 +160,14 @@ export class SceneView {
       .child(label);
   }
 
-  /** @param {readonly Grove[]} all */
-  bar(all) {
+  /** Who stands where in what shows of the meadow. @param {readonly Grove[]} all */
+  stand(all) {
+    const { left, right } = this.edges();
+    return arrange(all, Math.max(20, left + 12), Math.min(780, right - 12));
+  }
+
+  /** @param {readonly Grove[]} all @param {readonly Session[]} hidden who has no place in the meadow */
+  bar(all, hidden) {
     const { host } = this;
     const look = lookOf(host.look().dark);
     const festive = this.isFestival();
@@ -210,6 +216,18 @@ export class SceneView {
                   .child(`${n} ${word}`),
               ),
           )
+          .when(hidden.length > 0 && !festive, (el) =>
+            el.child(
+              div()
+                .id("no-room")
+                .px(5)
+                .text_color(look.text)
+                .tooltip(
+                  ["No room for these here. The sidebar has them all.", ...hidden.map((one) => one.name)].join("\n"),
+                )
+                .child(`${hidden.length} not shown`),
+            ),
+          )
           .child(line())
           .child(
             this.button("back", "Back to work", "Show the sidebar and the terminals", false, () => toggle(host, false)),
@@ -217,8 +235,8 @@ export class SceneView {
       );
   }
 
-  /** @param {Brush} paint @param {readonly Grove[]} all */
-  things(paint, all) {
+  /** @param {Brush} paint @param {ReturnType<typeof arrange>} stand */
+  things(paint, stand) {
     const { host, stag } = this;
     const { dark } = host.look();
     const edges = this.edges();
@@ -229,7 +247,7 @@ export class SceneView {
     }
     const look = lookOf(dark);
     const go = (/** @type {string} */ id) => host.run("space.select", { id });
-    return [...he, ...clearing({ groves: all, edges, paint, look, go, open: (one, clicks) => this.open(one, clicks) })];
+    return [...he, ...clearing({ stand, paint, look, go, open: (one, clicks) => this.open(one, clicks) })];
   }
 
   render() {
@@ -246,6 +264,7 @@ export class SceneView {
       models: host.shared("tsukimori.agent-models"),
       questions: host.shared("tsukimori.questions"),
     });
+    const stand = this.stand(all);
     // The lower edge and the middle stay where they are, on even px, which are whole pixels of the screen.
     const left = (Math.round((this.size.width - WIDE * pixel) / 4) * 2) / zoom;
     const top = (Math.round((this.size.height - HIGH * pixel) / 2) * 2) / zoom;
@@ -277,8 +296,8 @@ export class SceneView {
           .children((dark ? STARS : []).map(([x, y], i) => sprite(`star-${i}`, "star", x, y, { ms: 600 })))
           .child(moon)
           .children(FIREFLIES.map(([x, y], i) => sprite(`firefly-${i}`, "firefly", x, y, { ms: 450 })))
-          .children(this.things(paint, all)),
+          .children(this.things(paint, stand)),
       )
-      .child(this.bar(all));
+      .child(this.bar(all, stand.hidden));
   }
 }

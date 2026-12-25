@@ -23,7 +23,7 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {{ name: string }} program
  */
 
-/** @typedef {{ id: string, name: string, tabs: readonly { id: string, name: string, named: boolean }[] }} SpaceFacts */
+/** @typedef {{ id: string, name: string, folder?: string, tabs: readonly { id: string, name: string, named: boolean }[] }} SpaceFacts */
 
 /**
  * @typedef {object} Session
@@ -42,7 +42,7 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {string[] | null} keeps what speaks against closing it; none means that it is safe, null that it is not at rest
  */
 
-/** @typedef {{ id: string, name: string, sessions: Session[] }} Grove */
+/** @typedef {{ id: string, name: string, folder: string, sessions: Session[] }} Grove */
 
 /** How many subagents are drawn over a session. The rest are a number. */
 export const HELPERS = 7;
@@ -168,6 +168,7 @@ export function groves({ agents, spaces, terminals, published, models, questions
     spaces.map((space) => ({
       id: space.id,
       name: space.name,
+      folder: space.folder ?? "",
       sessions: agents.filter((agent) => agent.space === space.id && heads(agent)).flatMap(family),
     }));
   const first = gather((agent) => !starters.has(agent.address));
@@ -189,7 +190,7 @@ const GAP = 16; // between two groves
 // the fifth row, which is behind the pond.
 const ROWS = [[396], [356, 412], [336, 380, 424], [320, 358, 396, 434], [256, 320, 358, 396, 434]];
 /** @type {readonly Status[]} who is left out first where there is no room for all */
-const LEAVES = ["idle", "done", "working", "blocked"];
+export const LEAVES = ["idle", "done", "working", "blocked"];
 
 /** @param {string} text */
 export function jitter(text) {

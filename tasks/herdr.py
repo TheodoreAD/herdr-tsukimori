@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import clearing_font, clearing_scenery, creature_font, deploy, herdr_preview, herdr_shared
+from . import clearing_font, clearing_places, clearing_scenery, creature_font, deploy, herdr_preview, herdr_shared
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -31,10 +31,12 @@ _CREATURE_MODS = ("tsukimori-clearing", "tsukimori-sidebar")
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).
 _CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-10.ttf"
-# What `render-clearing` makes: the letters of the clearing's sprites, the table of them, and the landscape.
+# What `render-clearing` makes: the letters of the clearing's sprites, the table of them, the landscape, where its
+# places are, and the light over each.
 _CLEARING = "config/herdr-app/mods/tsukimori-clearing"
 _CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-2.ttf"
 _CLEARING_TABLE = f"{_CLEARING}/core/sprites.js"
+_CLEARING_SPOTS = f"{_CLEARING}/core/spots.js"
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
 # This repo's own colour themes; Settings → Look lists whatever is in Herdr's `themes/`.
@@ -108,14 +110,20 @@ def render_creatures(c: Context):
 
 @task
 def render_clearing(c: Context):
-    """Rebuild what the moonlit clearing is drawn with: the sprites' font, their table and the landscape."""
+    """Rebuild what the moonlit clearing is drawn with: the sprites' font, their table, the landscape and its places."""
     made = {
         _CLEARING_FONT: clearing_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")),
         _CLEARING_TABLE: clearing_font.table().encode(),
+        _CLEARING_SPOTS: clearing_places.table().encode(),
         **{
             f"{_CLEARING}/pictures/clearing-{theme}.png": clearing_scenery.paint(theme)
             for theme in clearing_scenery.THEMES
         },
+        **{
+            f"{_CLEARING}/pictures/places-{theme}.png": clearing_places.landscape(theme)
+            for theme in clearing_scenery.THEMES
+        },
+        **{f"{_CLEARING}/pictures/light-{name}.png": clearing_places.light(name) for name in clearing_places.PLACES},
     }
     for name, content in made.items():
         path = _REPO_ROOT / name

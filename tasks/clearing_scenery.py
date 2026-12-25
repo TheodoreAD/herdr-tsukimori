@@ -46,6 +46,8 @@ THEMES: dict[str, dict[str, Ramp]] = {
         "stem": ("#6f8f8a", "#d8ead9"),
         "petal": ("#5f77b5", "#93a9e0", "#d7e2ff"),
         "front": ("#040d13", "#08191f", "#0f2b2e"),
+        "wood": ("#2a1c18", "#4a3226", "#6f4c36", "#97704e", "#c39a6c"),
+        "dusk": ("#5c5470", "#9184a8", "#cfc4dc"),
     },
     "light": {
         "sky": ("#8a8cc3", "#a19bcb", "#b9a9d0", "#d1b7d1", "#e5c5cd", "#f2d3c8", "#fae1c8", "#fdecd0", "#fff6df"),
@@ -65,6 +67,8 @@ THEMES: dict[str, dict[str, Ramp]] = {
         "stem": ("#cbb9a4", "#fff8ea"),
         "petal": ("#c78fb0", "#efb7cb", "#fff0f0"),
         "front": ("#3f6c5c", "#4f7f68", "#669575"),
+        "wood": ("#6b5146", "#86674f", "#a5835f", "#c4a279", "#e3c79b"),
+        "dusk": ("#8f7ab0", "#b9a4d3", "#f1e6fa"),
     },
 }
 
@@ -80,7 +84,7 @@ def _hash(x: int, y: int, salt: int) -> float:
     return ((n ^ (n >> 16)) & 0xFFFFFF) / 0x1000000
 
 
-def _noise(x: float, y: float, salt: int) -> float:
+def noise(x: float, y: float, salt: int) -> float:
     """Smooth noise from 0 to 1."""
     ix, iy = math.floor(x), math.floor(y)
     fx, fy = x - ix, y - iy
@@ -92,7 +96,7 @@ def _noise(x: float, y: float, salt: int) -> float:
 
 def _clumps(x: float, y: float, salt: int) -> float:
     """Noise gathered into blotches, from -1 to 1."""
-    value = _noise(x, y, salt) * 0.68 + _noise(x * 2.3, y * 2.3, salt + 1) * 0.32
+    value = noise(x, y, salt) * 0.68 + noise(x * 2.3, y * 2.3, salt + 1) * 0.32
     return max(-1.0, min(1.0, (value - 0.5) * 3.2))
 
 
@@ -125,6 +129,14 @@ class Painting:
             value = self.rows[row][column]
             first = max(start for start in self._first.values() if start <= value)
             self.rows[row][column] = max(first, value - round(steps * _FINE))
+
+    def lighten(self, x: float, y: float, steps: float) -> None:
+        """Light: the pixel that is there, some shades up its own ramp."""
+        column, row = math.floor(x), math.floor(y)
+        if 0 <= column < WIDTH and 0 <= row < HEIGHT:
+            value = self.rows[row][column]
+            name = max((first, name) for name, first in self._first.items() if first <= value)[1]
+            self.rows[row][column] = min(self._last[name], value + round(steps * _FINE))
 
     def png(self) -> bytes:
         def chunk(kind: bytes, body: bytes) -> bytes:
@@ -165,7 +177,7 @@ def _sky(p: Painting) -> None:  # noqa: C901 - one picture, painted from back to
             away = max(0.0, math.hypot(x - mx, (y - my) * 1.05) - radius)
             glow = 2.7 * math.exp(-away / 26) + 1.9 * math.exp(-away / 110)
             # The band of the galaxy, from the upper left down to the hills.
-            band = math.exp(-(((y - 20 - x * 0.27) / 34) ** 2)) * (0.45 + 0.75 * _noise(x / 23, y / 15, 8))
+            band = math.exp(-(((y - 20 - x * 0.27) / 34) ** 2)) * (0.45 + 0.75 * noise(x / 23, y / 15, 8))
             p.dot(x, y, "sky", min(8.0, base + glow + band * 0.95))
     chance = Random(11)
     for i in range(330):
@@ -196,20 +208,20 @@ def _sky(p: Painting) -> None:  # noqa: C901 - one picture, painted from back to
     ):
         for x in range(round(cx - long), round(cx + long) + 1):
             t = 1 - ((x - cx) / long) ** 2
-            top = high * math.sqrt(t) * (0.35 + 1.1 * _noise(x / 9, cy, 9))
+            top = high * math.sqrt(t) * (0.35 + 1.1 * noise(x / 9, cy, 9))
             for up in range(round(top) + 1):
                 near = math.exp(-abs(x - mx) / 90)
                 level = 3.0 + near * 3.6 + up / (top + 1) * (0.8 + near) - 1.6 * (1 - t)
-                if up < top * 0.9 or _noise(x / 3, 1.5, 10) > 0.5:
+                if up < top * 0.9 or noise(x / 3, 1.5, 10) > 0.5:
                     p.dot(x, cy - up, "sky", min(8.0, level))
 
 
 def _hills(p: Painting) -> None:
     for layer, (rise, wide, salt) in enumerate(((78, 96, 31), (56, 70, 32), (36, 52, 33))):
         ridge = [
-            _noise(x / wide, 0.5, salt) * 0.68
-            + _noise(x / (wide / 3.1), 0.5, salt + 9) * 0.24
-            + _noise(x / 7, 0.5, salt + 17) * 0.08
+            noise(x / wide, 0.5, salt) * 0.68
+            + noise(x / (wide / 3.1), 0.5, salt + 9) * 0.24
+            + noise(x / 7, 0.5, salt + 17) * 0.08
             for x in range(WIDTH + 24)
         ]
         for x in range(WIDTH):
@@ -217,7 +229,7 @@ def _hills(p: Painting) -> None:
             for y in range(top, HORIZON + 11):
                 # Slopes that face the moon are lit, in folds that run down from the ridge.
                 side = 1 if x < MOON[0] else -1
-                bend = _noise(x / 11, y / 8, salt + 21) * 15 - 7
+                bend = noise(x / 11, y / 8, salt + 21) * 15 - 7
                 fold = min(WIDTH + 14, max(0, round(x + bend + side * (y - top) * 0.5)))
                 slope = (ridge[fold + 9] - ridge[fold]) * side
                 lit = max(0.0, 0.75 - (y - top) / 46) if slope < -0.012 else 0.0
@@ -226,7 +238,7 @@ def _hills(p: Painting) -> None:
     # Mist that lies between the hills and the wood, in banks with round tops.
     for row, (high, wide, shade) in enumerate(((26, 34, 1.0), (15, 22, 1.7))):
         for x in range(WIDTH):
-            top = high * (0.3 + 0.8 * _noise(x / wide, 3.5, 36 + row)) + 3 * abs(math.sin(x / 9 + row))
+            top = high * (0.3 + 0.8 * noise(x / wide, 3.5, 36 + row)) + 3 * abs(math.sin(x / 9 + row))
             for y in range(HORIZON - round(top), HORIZON + 11):
                 p.dot(
                     x, y, "mist", shade + 0.35 * _clumps(x / 30, y / 6, 38) - (0.35 if y == HORIZON - round(top) else 0)
@@ -297,7 +309,7 @@ def _meadow(p: Painting) -> None:
         depth = (y - HORIZON) / (HEIGHT - HORIZON)
         grain = 4 + depth * 15  # what is near is larger
         for x in range(WIDTH):
-            if y < HORIZON + 3 * _noise(x / 40, 0.5, 51):
+            if y < HORIZON + 3 * noise(x / 40, 0.5, 51):
                 continue
             light = 5.2 - 4.2 * math.pow(_pool(x, y), 1.4)
             light += _clumps(x / (grain * 3.4), y / (grain * 0.62), 52) * 0.42
@@ -310,37 +322,37 @@ def _meadow(p: Painting) -> None:
     )
     for y, x in spots:
         # Grass grows in drifts and leaves the middle of the light open.
-        if _noise(x / 34, y / 13, 56) + _pool(x, y) * 0.22 < 0.56:
+        if noise(x / 34, y / 13, 56) + _pool(x, y) * 0.22 < 0.56:
             continue
         depth = (y - HORIZON) / (HEIGHT - HORIZON)
         light = 2.5 - 2.3 * min(1.0, _pool(x, y))
         _tuft(p, x, y, 1.1 + depth * 2.7, light, chance)
-        if _noise(x / 26, y / 11, 57) > 0.7:
+        if noise(x / 26, y / 11, 57) > 0.7:
             _flower(p, x + chance.uniform(-4, 4), y + 1, 1 + depth * 1.5)
 
 
-def _shadow(p: Painting, x: float, y: float, wide: float, high: float, steps: float) -> None:
+def shadow(p: Painting, x: float, y: float, wide: float, high: float, steps: float) -> None:
     for dy in range(-math.ceil(high), math.ceil(high) + 1):
         for dx in range(-math.ceil(wide), math.ceil(wide) + 1):
-            if math.hypot(dx / wide, dy / high) <= 1 + (_noise((x + dx) / 5, (y + dy) / 2, 58) - 0.5) * 0.3:
+            if math.hypot(dx / wide, dy / high) <= 1 + (noise((x + dx) / 5, (y + dy) / 2, 58) - 0.5) * 0.3:
                 p.darken(x + dx, y + dy, steps)
 
 
-def _stone(p: Painting, x: int, y: int, wide: int, salt: int) -> None:
+def stone(p: Painting, x: int, y: int, wide: int, salt: int) -> None:
     """A boulder in facets, with moss on top and the grass before it."""
     tall = wide * 0.72
     side = 1 if x < MOON[0] else -1
-    _shadow(p, x - side * wide * 0.35, y + 1, wide * 1.25, max(1.6, wide * 0.2), 0.8)
+    shadow(p, x - side * wide * 0.35, y + 1, wide * 1.25, max(1.6, wide * 0.2), 0.8)
     for dy in range(-round(tall), 1):
-        half = wide * math.pow(max(0.0, 1 - math.pow(-dy / tall, 2.4)), 0.5) * (0.9 + 0.16 * _noise(dy / 3, x, salt))
+        half = wide * math.pow(max(0.0, 1 - math.pow(-dy / tall, 2.4)), 0.5) * (0.9 + 0.16 * noise(dy / 3, x, salt))
         for dx in range(-round(half), round(half) + 1):
             face = (
                 side * dx / wide
                 - dy / tall * 0.9
-                + (_noise((x + dx) / (wide * 0.5), (y + dy) / (wide * 0.4), salt) - 0.5) * 0.9
+                + (noise((x + dx) / (wide * 0.5), (y + dy) / (wide * 0.4), salt) - 0.5) * 0.9
             )
             p.dot(x + dx, y + dy, "stone", 3.3 if face > 1.0 else 2.2 if face > 0.55 else 1.2 if face > 0 else 0.4)
-            if -dy > tall * (0.66 + 0.2 * _noise((x + dx) / 3, 0.5, salt + 1)):
+            if -dy > tall * (0.66 + 0.2 * noise((x + dx) / 3, 0.5, salt + 1)):
                 p.dot(x + dx, y + dy, "leaf", 4.6 if side * dx > 0 else 3.2)
     chance = Random(salt)
     for i in range(max(2, wide // 4)):
@@ -352,7 +364,7 @@ def _pond(p: Painting) -> None:  # noqa: C901 - one picture, painted from back t
     chance = Random(61)
     for y in range(cy - ry - 6, cy + ry + 7):
         for x in range(cx - rx - 12, cx + rx + 13):
-            shore = math.hypot((x - cx) / rx, (y - cy) / ry) + (_noise(x / 17, y / 6, 62) - 0.5) * 0.22
+            shore = math.hypot((x - cx) / rx, (y - cy) / ry) + (noise(x / 17, y / 6, 62) - 0.5) * 0.22
             depth = (y - cy + ry) / (2 * ry)
             if shore > 1.1:
                 continue
@@ -361,13 +373,13 @@ def _pond(p: Painting) -> None:  # noqa: C901 - one picture, painted from back t
                 continue
             level = 2.9 - 2.5 * depth + (0.35 if _clumps(x / 20, y / 1.8, 63) > 0.3 else 0)
             # The wood on the far side stands in the water, upside down.
-            if depth < 0.16 + 0.24 * _noise(x / 6, 0.5, 66):
+            if depth < 0.16 + 0.24 * noise(x / 6, 0.5, 66):
                 level = 0.9
             p.dot(x, y, "water", level)
             # The moon lies on it in strokes that part as they come nearer.
             spread = 11 + 24 * depth
             off = abs(x - MOON[0] - 3 * math.sin(y * 0.9)) / spread
-            if off < 1 and _noise(x / 9, y * 0.95, 64) > 0.3 + off * 0.45:
+            if off < 1 and noise(x / 9, y * 0.95, 64) > 0.3 + off * 0.45:
                 p.dot(x, y, "glint", 2.2 - off * 2.2)
     for dx, dy, wide in ((-52, 8, 7), (-38, 12, 5), (-63, 3, 4), (48, 10, 7), (62, 5, 5), (36, 14, 4)):  # lily pads
         for y in range(-2, 3):
@@ -403,7 +415,7 @@ def _pond(p: Painting) -> None:  # noqa: C901 - one picture, painted from back t
         (cx + 101, cy + 9, 7),
         (cx + 14, cy + 25, 6),
     ):
-        _stone(p, x, y, wide, 65 + wide)
+        stone(p, x, y, wide, 65 + wide)
 
 
 def _leaves(p: Painting, cx: float, cy: float, radius: float, light: float, chance: Random) -> None:
@@ -425,7 +437,7 @@ def _crown(p: Painting, clumps: Sequence[tuple[float, float, float]], light: flo
     for cx, cy, radius in clumps:
         for i in range(-round(radius * 1.1), round(radius * 1.1)):  # what shows between them is dark
             for j in range(round(-radius * 0.55), round(radius * 0.55)):
-                if math.hypot(i / radius / 1.2, j / radius * 1.6) < 0.84 + 0.12 * _noise(i / 4, j / 4, salt):
+                if math.hypot(i / radius / 1.2, j / radius * 1.6) < 0.84 + 0.12 * noise(i / 4, j / 4, salt):
                     p.dot(cx + i, cy + j, "leaf", light)
         boughs = [
             (chance.uniform(-1, 1), chance.uniform(-0.62, 0.62), chance.uniform(0.2, 0.34))
@@ -456,7 +468,7 @@ def _great_tree(p: Painting, foot: tuple[int, int], girth: int, lean: float, sal
     """An old tree that goes up out of the picture: furrowed bark, a lit edge, and roots that hold the ground."""
     fx, fy = foot
     toward = 1 if fx < MOON[0] else -1
-    _shadow(p, fx - toward * girth * 0.7, fy + 8, girth * 2.3, 13, 0.9)
+    shadow(p, fx - toward * girth * 0.7, fy + 8, girth * 2.3, 13, 0.9)
     roots = [(-1.0, 1.5, 8), (-0.62, 0.95, 15), (-0.1, 0.35, 19), (0.45, 0.8, 17), (0.95, 1.6, 9)]
     for start, reach, drop in roots:
         long = girth * reach
@@ -475,8 +487,8 @@ def _great_tree(p: Painting, foot: tuple[int, int], girth: int, lean: float, sal
         for x in range(round(middle - half), round(middle + half) + 1):
             across = (x - middle) / half * toward
             # Furrows run up the trunk, closer together toward its edges, as on anything round.
-            turn = math.asin(max(-1.0, min(1.0, across))) * girth * 0.16 + 1.6 * _noise(y / 26, across * 2, salt)
-            ridge = _noise(turn, y / 40, salt + 2)
+            turn = math.asin(max(-1.0, min(1.0, across))) * girth * 0.16 + 1.6 * noise(y / 26, across * 2, salt)
+            ridge = noise(turn, y / 40, salt + 2)
             level = 1.5 + across * 1.2 + (0.8 if ridge > 0.62 else -0.7 if ridge < 0.4 else 0)
             if across > 0.86:
                 level = 4.8  # the edge the moon catches
@@ -484,15 +496,15 @@ def _great_tree(p: Painting, foot: tuple[int, int], girth: int, lean: float, sal
                 level = 0.5
             p.dot(x, y, "bark", level)
             # Moss wraps the lit side in long tongues and thickens toward the foot.
-            tongue = _noise(across * 3 + 9, y / 34, salt + 4) * 0.7 + 0.3 * _noise(across * 9, y / 9, salt + 5)
+            tongue = noise(across * 3 + 9, y / 34, salt + 4) * 0.7 + 0.3 * noise(across * 9, y / 9, salt + 5)
             if across > 0.12 and tongue > 0.6 - 0.16 * (1 - up):
-                p.dot(x, y, "leaf", 2.4 + across * 1.8 + (0.9 if _noise(x / 2.4, y / 2.4, salt + 6) > 0.6 else 0))
+                p.dot(x, y, "leaf", 2.4 + across * 1.8 + (0.9 if noise(x / 2.4, y / 2.4, salt + 6) > 0.6 else 0))
     chance = Random(salt)
     for i in range(9):
         _tuft(p, fx + (i / 8 - 0.5) * girth * 2.4, fy + 8 + 7 * abs(i / 8 - 0.5), 3, 0.7, chance)
 
 
-def _mushrooms(p: Painting, spots: Sequence[tuple[int, int, int]]) -> None:
+def mushrooms(p: Painting, spots: Sequence[tuple[int, int, int]]) -> None:
     """Mushrooms that glow, and light the grass round their feet."""
     for x, y, size in spots:
         for dy in range(-3, 4):
@@ -531,7 +543,7 @@ def _front(p: Painting) -> None:
         x = -4.0
         while x < WIDTH + 4:
             edge = abs(x - MIDDLE) / MIDDLE
-            tall = more + 5 + 26 * math.pow(edge, 2.4) + 9 * _noise(x / 23, row, 82) + chance.uniform(0, 5)
+            tall = more + 5 + 26 * math.pow(edge, 2.4) + 9 * noise(x / 23, row, 82) + chance.uniform(0, 5)
             lean = chance.uniform(-1, 1) * tall * 0.3
             for up in range(round(tall)):
                 t = up / tall
@@ -543,10 +555,16 @@ def _front(p: Painting) -> None:
         _fern(p, x, HEIGHT + 2, size, shade)
 
 
-def paint(theme: str) -> bytes:
-    """The whole landscape in one theme, as a PNG."""
+def _nothing(_p: Painting) -> None:
+    pass
+
+
+def paint(
+    theme: str, on_meadow: Callable[[Painting], None] = _nothing, by_trees: Callable[[Painting], None] = _nothing
+) -> bytes:
+    """The whole landscape in one theme, as a PNG. `on_meadow` paints more before the great trees, `by_trees` after them."""
     p = Painting(theme)
-    layers: list[Callable[[Painting], None]] = [_sky, _hills, _woods, _meadow, _pond]
+    layers: list[Callable[[Painting], None]] = [_sky, _hills, _woods, _meadow, _pond, on_meadow]
     for layer in layers:
         layer(p)
     left, right = MIDDLE - 274, MIDDLE + 286
@@ -577,8 +595,8 @@ def paint(theme: str) -> bytes:
         (right - 62, 340, 14, 93),
         (right - 82, 347, 8, 94),
     ):
-        _stone(p, x, y, wide, salt)
-    _mushrooms(
+        stone(p, x, y, wide, salt)
+    mushrooms(
         p,
         [
             (left + 42, 352, 4),
@@ -589,5 +607,6 @@ def paint(theme: str) -> bytes:
             (left + 112, 374, 3),
         ],
     )
+    by_trees(p)
     _front(p)
     return p.png()

@@ -16,7 +16,7 @@ from typing import cast
 import pytest
 from fontTools.ttLib import TTFont
 
-from tasks import clearing_font, clearing_scenery, clearing_sprites, creature_font, herdr
+from tasks import clearing_font, clearing_places, clearing_scenery, clearing_sprites, creature_font, herdr
 
 _MOD = herdr._REPO_ROOT / "config/herdr-app/mods/tsukimori-clearing"
 _MAPS = (herdr._REPO_ROOT / herdr._CREATURE_MAPS).read_text(encoding="utf-8")
@@ -53,6 +53,22 @@ def test_the_committed_landscape_is_what_the_code_paints(theme):
     same = _unpacked(committed) == _unpacked(clearing_scenery.paint(theme))  # a bare name: a diff of it takes minutes
 
     assert same, _REDRAW
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_the_committed_places_are_what_the_code_paints(theme):
+    committed = (_MOD / f"pictures/places-{theme}.png").read_bytes()
+    same = _unpacked(committed) == _unpacked(clearing_places.landscape(theme))
+
+    assert same, _REDRAW
+
+
+def test_the_mod_knows_the_places_that_are_painted_and_has_a_light_for_each():
+    assert (_MOD / "core/spots.js").read_text(encoding="utf-8") == clearing_places.table(), _REDRAW
+    for name in clearing_places.PLACES:
+        committed = (_MOD / f"pictures/light-{name}.png").read_bytes()
+        same = _unpacked(committed) == _unpacked(clearing_places.light(name))
+        assert same, f"{name}: {_REDRAW}"
 
 
 def test_every_letter_the_table_and_the_spirits_name_is_in_the_font():

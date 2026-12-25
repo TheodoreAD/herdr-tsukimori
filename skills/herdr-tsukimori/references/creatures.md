@@ -147,7 +147,8 @@ light theme shows the same place at dusk.
   else the same line says what speaks against it, such as "2 files not committed". A session that
   another one started has no "close", since its starter may still need it.
 - **"5 to close"** in the bar, or **C**, shows them in the panel on the right, one after the other.
-  **X** closes the one shown and goes on to the next. The conversation stays on your disk, where
+  **X** closes the one shown and goes on to the next. Before the last session of a space closes,
+  Herdr asks, because the space goes with it. The conversation stays on your disk, where
   `claude --resume` finds it. In a smaller window "✓" before a name marks them.
 - **What is not known is never called safe**: a folder without git, and any program but Claude Code.
   Git is asked once a minute at most, so a file changed just now may not be counted yet; closing

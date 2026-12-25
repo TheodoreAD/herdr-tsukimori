@@ -41,6 +41,9 @@ version rules (`inv semver.verify`) on every pull request.
 
 ## Rules that fire while you are editing something else
 
+- **A change to a mod or a theme is seen in the owner's Herdr without a release**: once it is
+  merged, or sooner for them to try, run `inv herdr.reload-mods` and say what it changed. Run it
+  from a checkout that holds `origin/develop`, or it takes back what others merged.
 - **No stretch of script may run longer than about 300 ms without a pause.** Herdr's engine ends one
   at roughly half a second with no error, and a task that set `busy` first then never clears it.
   Parsing or walking anything that grows with a transcript goes through `shared/slices.js`'s

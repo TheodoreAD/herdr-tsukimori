@@ -159,6 +159,37 @@ def reload_mod(c: Context, mod: str = "session-panel"):
     print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
 
 
+@task
+def reload_mods(c: Context):
+    """Put everything this checkout's mods and themes hold into the running Herdr, without a release.
+
+    Copies only what differs, checks each mod it changed, and restarts Herdr where a font changed,
+    which it otherwise loads only at its own start; the terminals keep running. A layout is a
+    person's own and is left alone. `inv herdr.install-mods` puts the released tag back.
+    """
+    changed = [m for m in managed_files() if m.mechanism is deploy.Mechanism.MANAGED_FILE and deploy.deploy(m)]
+    head = c.run(f'git -C "{_REPO_ROOT}" log -1 --format="%h %D"', hide=True, warn=True).stdout.strip()
+    behind = c.run(f'git -C "{_REPO_ROOT}" rev-list --count HEAD..origin/develop', hide=True, warn=True)
+    print(f"[herdr] from {head}: {len(changed)} files changed")
+    if behind.ok and behind.stdout.strip() != "0":
+        print(f"[herdr] {behind.stdout.strip()} commits behind origin/develop: what they changed is not in the app")
+    mods = sorted({m.path.relative_to(MODS_DIR).parts[0] for m in changed if m.path.is_relative_to(MODS_DIR)})
+    failed: list[str] = []
+    for name in mods:
+        checked = c.run(f'herdr-app check "{MODS_DIR / name}"', hide=True, warn=True)
+        print(f"[herdr] {name}: {(checked.stdout + checked.stderr).strip() or checked.exited}")
+        if not checked.ok:
+            failed.append(name)
+    if failed:
+        raise Exit(f"[herdr] failed the check: {', '.join(failed)}")
+    if any(m.path.suffix in {".ttf", ".otf"} for m in changed):
+        print("[herdr] a font changed: restarting Herdr")
+        _ = c.run("herdr-app do app.restart", hide=True)
+    elif changed:
+        status = c.run("herdr-app status", hide=True, warn=True)
+        print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
+
+
 @task(
     iterable=["click"],
     help={

@@ -1,6 +1,6 @@
 // Who stands in the clearing, and where. A space is a grove with a stone lantern; each session in it is a
 // spirit; a session that another one started stands after it, whatever space it works in, since the scene
-// shows who works for whom; and a session's subagents sit small before it. Pure: facts in, places out.
+// shows who works for whom; and a session's subagents are lights over it. Pure: facts in, places out.
 //
 // Places are in pixels of the painted landscape (tasks/clearing_scenery.py), `x` from its left and `y`
 // from its top, and are where something's feet are.
@@ -42,8 +42,8 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
 
 /** @typedef {{ id: string, name: string, sessions: Session[] }} Grove */
 
-/** How many subagents are drawn before a session. The rest are a number. */
-export const HELPERS = 3;
+/** How many subagents are drawn over a session. The rest are a number. */
+export const HELPERS = 7;
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -145,11 +145,14 @@ export function groves({ agents, spaces, terminals, published, models, questions
 /** @typedef {{ session: Session, x: number, y: number, from: number | null }} Place `from` is where its starter's line of lights begins */
 
 const SIGN = 44;
-const CELLS = [76, 68, 60, 50]; // the widest that needs no further row, so that names have room
+const CELLS = [76, 68, 60, 48]; // the widest that needs no further row, so that names have room
 const TIGHT = 40;
 const GAP = 16; // between two groves
-// The rows, by how many are needed: where the feet stand. The pond and the great trees end above them.
-const ROWS = [[396], [350, 416], [322, 378, 434]];
+// The rows, by how many are needed: where the feet stand. The pond and the great trees end above them, but for
+// the fifth row, which is behind the pond.
+const ROWS = [[396], [356, 412], [336, 380, 424], [320, 358, 396, 434], [256, 320, 358, 396, 434]];
+/** @type {readonly Status[]} who is left out first where there is no room for all */
+const LEAVES = ["idle", "done", "working", "blocked"];
 
 /** @param {string} text */
 export function jitter(text) {
@@ -159,12 +162,14 @@ export function jitter(text) {
 }
 
 /**
- * Fills rows from the left; a grove that does not fit what is left of a row starts the next one.
+ * Fills rows from the left; a grove that does not fit what is left of a row starts the next one, or, `packed`,
+ * begins there and runs on.
  * @param {readonly Grove[]} all
  * @param {number} width
  * @param {number} cell
+ * @param {boolean} [packed]
  */
-function flow(all, width, cell) {
+function flow(all, width, cell, packed = false) {
   /** @returns {{ items: (Grove | Session)[], used: number }} */
   const empty = () => ({ items: [], used: 0 });
   let row = empty();
@@ -174,7 +179,7 @@ function flow(all, width, cell) {
     rows.push(row);
   };
   for (const grove of all) {
-    const needs = SIGN + grove.sessions.length * cell;
+    const needs = SIGN + (packed ? 1 : grove.sessions.length) * cell;
     if (row.items.length > 0 && row.used + GAP + needs > width) nextRow();
     row.used += (row.items.length > 0 ? GAP : 0) + SIGN;
     row.items.push(grove);
@@ -188,31 +193,53 @@ function flow(all, width, cell) {
 }
 
 /**
+ * Those there is room for. Who sleeps is left out first and who needs the person last, from the end of the list.
+ * @param {readonly Grove[]} all
+ * @param {number} width
+ * @returns {{ shown: Grove[], hidden: Session[] }}
+ */
+function fitting(all, width) {
+  let shown = [...all];
+  /** @type {Session[]} */
+  const hidden = [];
+  const leaving = LEAVES.flatMap((status) =>
+    all.flatMap((grove) => grove.sessions.filter((one) => one.status === status)).toReversed(),
+  );
+  for (const one of leaving) {
+    if (flow(shown, width, TIGHT, true).length <= ROWS.length) break;
+    hidden.push(one);
+    shown = shown
+      .map((grove) => ({ ...grove, sessions: grove.sessions.filter((other) => other !== one) }))
+      .filter((grove) => grove.sessions.length > 0);
+  }
+  return { shown, hidden };
+}
+
+/**
  * Where everyone stands between `left` and `right`.
  * @param {readonly Grove[]} all
  * @param {number} left
  * @param {number} right
- * @returns {{ signs: Sign[], places: Place[], cell: number, hidden: number }} `cell` is the width each has; `hidden` found no room
+ * @returns {{ signs: Sign[], places: Place[], cell: number, hidden: Session[] }} `cell` is the width each has; `hidden` found no room
  */
 export function arrange(all, left, right) {
   const width = right - left;
+  const { shown, hidden } = fitting(all, width);
   const narrowest = CELLS.at(-1) ?? TIGHT;
-  const needed = flow(all, width, narrowest).length;
+  const needed = flow(shown, width, narrowest).length;
+  const packed = flow(shown, width, TIGHT).length > ROWS.length;
   const cell =
-    needed > ROWS.length ? TIGHT : (CELLS.find((one) => flow(all, width, one).length === needed) ?? narrowest);
-  const rows = flow(all, width, cell);
-  const feet = ROWS[Math.min(rows.length, ROWS.length) - 1] ?? [];
+    needed > ROWS.length ? TIGHT : (CELLS.find((one) => flow(shown, width, one).length === needed) ?? narrowest);
+  const rows = flow(shown, width, cell, packed);
+  const feet = ROWS[rows.length - 1] ?? [];
   /** @type {Sign[]} */
   const signs = [];
   /** @type {Place[]} */
   const places = [];
-  let hidden = 0;
+  /** @type {Set<string>} */
+  let family = new Set(); // the names in this grove so far: the lights begin only where a starter stands
   rows.forEach(({ items, used }, r) => {
-    const y = feet[r];
-    if (y === undefined) {
-      hidden += items.filter((item) => "address" in item).length;
-      return;
-    }
+    const y = feet[r] ?? 0;
     const breaks = items.filter((item, i) => i > 0 && "sessions" in item).length;
     const spare = Math.min(44, breaks > 0 ? (width - used) / (breaks + 1) : 0);
     let x = left + (width - used - spare * breaks) / 2;
@@ -224,6 +251,7 @@ export function arrange(all, left, right) {
         signs.push({ id: item.id, name: item.name, x: Math.round(x + SIGN / 2), y });
         x += SIGN;
         before = null;
+        family = new Set();
         return;
       }
       // Forward when it needs the person, and otherwise a little up or down so that no row is a parade.
@@ -233,8 +261,9 @@ export function arrange(all, left, right) {
         session: item,
         x: Math.round(x + cell / 2),
         y: y + step,
-        from: item.starter === null || before === null ? null : before.x,
+        from: item.starter === null || before === null || !family.has(item.starter) ? null : before.x,
       };
+      family.add(item.name);
       places.push(place);
       before = place;
       x += cell;

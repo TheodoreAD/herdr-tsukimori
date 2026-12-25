@@ -12,7 +12,7 @@ import { EM, FAMILY, SPIRITS, SPRITES } from "../core/sprites.js";
 export const WIDE = 800;
 export const HIGH = 480;
 const SPIRIT = 30; // pixels: a spirit's picture, square
-const SMALL = 15; // the same for a subagent, from the sidebar's own font
+const SMALL = 15; // the same from the sidebar's own font, as a session has it
 const SMALL_FAMILY = "Tsukimori Spirits 10";
 const SHADOW = /** @type {const} */ ({ dark: "#10312f", light: "#6f9f78" });
 
@@ -97,7 +97,7 @@ export function brush(pixel, { dark, zoom }) {
       return box(id, x, y, width, height).child(text(`${id}-picture`, letters, ms));
     },
     /**
-     * A spirit at full size.
+     * A spirit at full size, as the festival has them.
      * @param {string} id
      * @param {number} x
      * @param {number} y
@@ -109,7 +109,7 @@ export function brush(pixel, { dark, zoom }) {
       return box(id, x, y + 2, SPIRIT, SPIRIT).child(text(`${id}-picture`, mine, ms));
     },
     /**
-     * A small one, with a shadow of its own, since the sidebar's letters have none.
+     * A small one, as large as in the sidebar, with a shadow of its own, since those letters have none.
      * @param {string} id
      * @param {number} x
      * @param {number} y

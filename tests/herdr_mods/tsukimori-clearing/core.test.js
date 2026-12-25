@@ -15,7 +15,8 @@ import {
 import { agent, space } from "./support/fake-host.js";
 
 const NOTHING = { terminals: [], published: undefined, models: undefined };
-const SPIRIT = 30; // pixels: the width of a creature
+const SPIRIT = 15; // pixels: the width of a creature
+const DANCER = 30; // the same in the festival
 
 test("a space with agents is a grove, in the sidebar's order, and one without is not there", () => {
   const all = groves({
@@ -96,8 +97,8 @@ test("a named tab names the session, and otherwise its title without the mark be
   );
 });
 
-test("three subagents are drawn and the rest are a number; one without a model runs on its session's", () => {
-  const some = Array.from({ length: 5 }, (_, i) => ({ id: `s${i}`, name: `Reader ${i}`, model: i === 0 ? "haiku" : null }));
+test("seven subagents are drawn and the rest are a number; one without a model runs on its session's", () => {
+  const some = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, name: `Reader ${i}`, model: i === 0 ? "haiku" : null }));
   const [grove] = groves({
     ...NOTHING,
     agents: [agent("t1", "a")],
@@ -109,11 +110,7 @@ test("three subagents are drawn and the rest are a number; one without a model r
   assert.equal(session?.more, 2);
   assert.deepEqual(
     session?.helpers.map((one) => one.runs),
-    [
-      { model: "haiku", effort: null },
-      { model: "opus", effort: "medium" },
-      { model: "opus", effort: "medium" },
-    ],
+    [{ model: "haiku", effort: null }, ...Array.from({ length: 6 }, () => ({ model: "opus", effort: "medium" }))],
   );
 });
 
@@ -141,7 +138,7 @@ for (const [left, right] of /** @type {const} */ ([
     ])) {
       const { signs, places, hidden } = arrange(crowd(spaces, each), left, right);
       const what = `${spaces} spaces of ${each}`;
-      assert.equal(places.length + hidden, spaces * each, what);
+      assert.equal(places.length + hidden.length, spaces * each, what);
       for (const { x } of places) assert.ok(x - SPIRIT / 2 >= left && x + SPIRIT / 2 <= right, `${what}: ${x}`);
       const all = [...places, ...signs];
       for (const [i, one] of all.entries())
@@ -151,8 +148,39 @@ for (const [left, right] of /** @type {const} */ ([
   });
 }
 
-test("fourteen sessions in six spaces all have a place in half a window", () => {
-  assert.equal(arrange(crowd(6, 2), 190, 610).hidden, 0);
+for (const [spaces, each] of /** @type {const} */ ([
+  [7, 2],
+  [8, 3],
+  [6, 5],
+])) {
+  test(`${spaces * each} sessions in ${spaces} spaces all have a place in half a window`, () => {
+    assert.deepEqual(arrange(crowd(spaces, each), 190, 610).hidden, []);
+  });
+}
+
+test("where there is no room, who sleeps is left out and who needs you never is", () => {
+  const all = crowd(9, 9);
+  const sessions = all.flatMap((grove) => grove.sessions);
+  for (const [i, one] of sessions.entries()) one.status = i % 4 === 0 ? "idle" : "working";
+  const last = sessions.at(-1);
+  assert.ok(last);
+  last.status = "blocked";
+  const { places, hidden } = arrange(all, 190, 610);
+  assert.ok(hidden.length > 0);
+  assert.ok(places.some(({ session }) => session.address === last.address));
+  assert.ok(places.every(({ session }) => session.status !== "idle"));
+});
+
+test("no lights lead to a session whose starter found no room", () => {
+  const all = crowd(9, 9);
+  const grove = all[0];
+  const [starter, started] = grove?.sessions.slice(3) ?? [];
+  assert.ok(starter && started);
+  starter.status = "idle";
+  started.starter = starter.name;
+  const { places } = arrange(all, 190, 610);
+  assert.ok(!places.some(({ session }) => session.address === starter.address));
+  assert.equal(places.find(({ session }) => session.address === started.address)?.from, null);
 });
 
 test("one that needs you stands further forward than anybody in its row", () => {
@@ -244,5 +272,5 @@ test("in a narrow scene the festival moves closer, and only who sits on a bough 
     for (let second = 0; second < NIGHT; second += 3)
       for (const { name, x } of night(second, half).actors)
         if (name !== "owl" && name !== "bird")
-          assert.ok(Math.abs(x - 400) + SPIRIT / 2 <= half + 8, `${name} at ${x} with ${half}`);
+          assert.ok(Math.abs(x - 400) + DANCER / 2 <= half + 8, `${name} at ${x} with ${half}`);
 });

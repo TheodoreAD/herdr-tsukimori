@@ -42,6 +42,7 @@ _THEMES = "config/herdr-app/themes"
 _TYPES = _REPO_ROOT / "config" / "herdr-app" / "types"
 # Herdr writes both on every start, so the installed copies are the running app's own.
 _APP_TYPE_FILES = ("gpui-kit.d.ts", "herdr.d.ts")
+_FONTS = {".ttf", ".otf"}
 
 
 def own_mod_names() -> list[str]:
@@ -159,18 +160,24 @@ def reload_mod(c: Context, mod: str = "session-panel"):
     print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
 
 
-@task
-def reload_mods(c: Context):
+@task(help={"restart": "copy a changed font too and restart Herdr for it; ask the person at the computer first"})
+def reload_mods(c: Context, restart: bool = False):
     """Put everything this checkout's mods and themes hold into the running Herdr, without a release.
 
     WARNING: this changes at once what the person at this computer sees and works in, with everything merged
-    since, not only your own change. Ask them first.
+    since, not only your own change.
 
-    Copies only what differs, checks each mod it changed, and restarts Herdr where a font changed,
-    which it otherwise loads only at its own start; the terminals keep running. A layout is a
-    person's own and is left alone. `inv herdr.install-mods` puts the released tag back.
+    Copies only what differs and checks each mod it changed. Herdr loads a font only at its own start, so where
+    one changed this copies nothing and says so, unless `--restart` is given: the terminals keep running through
+    a restart, but the window goes for a moment, what is half typed in a field of Herdr's own is lost, and an
+    update of Herdr that is ready goes in. A layout is a person's own and is left alone.
+    `inv herdr.install-mods` puts the released tag back.
     """
-    changed = [m for m in managed_files() if m.mechanism is deploy.Mechanism.MANAGED_FILE and deploy.deploy(m)]
+    waiting = [m for m in managed_files() if m.mechanism is deploy.Mechanism.MANAGED_FILE and deploy.differs(m)]
+    fonts = [m.path.name for m in waiting if m.path.suffix in _FONTS]
+    if fonts and not restart:
+        raise Exit(f"[herdr] nothing copied: {', '.join(fonts)} needs a restart of Herdr. Ask first, then --restart")
+    changed = [m for m in waiting if deploy.deploy(m)]
     head = c.run(f'git -C "{_REPO_ROOT}" log -1 --format="%h %D"', hide=True, warn=True).stdout.strip()
     behind = c.run(f'git -C "{_REPO_ROOT}" rev-list --count HEAD..origin/develop', hide=True, warn=True)
     print(f"[herdr] from {head}: {len(changed)} files changed")
@@ -185,7 +192,7 @@ def reload_mods(c: Context):
             failed.append(name)
     if failed:
         raise Exit(f"[herdr] failed the check: {', '.join(failed)}")
-    if any(m.path.suffix in {".ttf", ".otf"} for m in changed):
+    if fonts:
         print("[herdr] a font changed: restarting Herdr")
         _ = c.run("herdr-app do app.restart", hide=True)
     elif changed:

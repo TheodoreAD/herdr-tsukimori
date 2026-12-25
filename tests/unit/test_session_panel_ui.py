@@ -279,14 +279,36 @@ _CHAINS = [
 @pytest.mark.parametrize("panel", [_CHAINS], indirect=True)
 def test_a_commands_row_says_what_it_does_and_not_what_it_starts_with(panel):
     (shown,) = panel(_SHOW)["outlines"]
-    assert "git push +1 Send it" in shown
+    assert "git push Send it" in shown  # the look before it has no pill
     assert "dotnet test --no-build" in shown
     assert "fix.py --all" in shown
     assert "$s\\fix.py" not in shown
     assert "git log -C C:\\dev log -3" in shown
     assert "export" not in shown
     assert "$env" not in shown
-    assert "gh pr create +1 Open it py" in shown
+    assert "python3 gh pr create Open it py" in shown  # a pill for each, in their order
+
+
+_FIVE_STEPS = "git fetch; git add a; git commit -m x; git push; dotnet test"
+_MANY = [
+    _prompt("many", 1),
+    _record(
+        "assistant",
+        2,
+        _tool("Bash", "bare", command=_FIVE_STEPS),
+        _tool("Bash", "told", command="git add a; inv quality.precommit; herdr-app check", description="Ship it"),
+        _tool("PowerShell", "loop", command="foreach ($f in $all) { dprint check $f }"),
+    ),
+]
+
+
+@pytest.mark.parametrize("panel", [_MANY], indirect=True)
+def test_a_row_of_many_steps_shows_the_main_one_and_those_there_is_room_for(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+    # the program named once, three at most, and no arguments of one step beside several
+    assert "git add commit push +1  [running]  #call-row-bare" in shown
+    assert "[terminal] inv quality.precommit +1 Ship it" in shown  # a description leaves them less room
+    assert "each dprint check" in shown
 
 
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)

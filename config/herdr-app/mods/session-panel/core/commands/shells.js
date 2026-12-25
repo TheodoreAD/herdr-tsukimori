@@ -22,6 +22,8 @@ import { RANK, setOf } from "./programs.js";
  * @property {(words: readonly string[]) => string[] | null} wrapped the command that one of the shell's own runs
  * @property {(name: string) => number | null} rank of one of the shell's own commands, by its name in lower case
  * @property {(name: string) => boolean} filters whether it only passes on what is piped to it
+ * @property {(name: string, args: readonly string[]) => string | null} writes the file a command of that
+ *   name writes, empty where it cannot be told, or null where it is no writer
  */
 
 /** @param {string} text */
@@ -52,6 +54,7 @@ export const bash = {
   wrapped: () => null,
   rank: (name) => (BASH_READY.has(name) ? RANK.ready : null),
   filters: (name) => BASH_FILTERS.has(name),
+  writes: (name, args) => (name === "tee" ? (args.find((arg) => !arg.startsWith("-")) ?? "") : null),
 };
 
 // The aliases that sessions use, by what they stand for.
@@ -82,8 +85,20 @@ const ALIASES = new Map([
 /** @param {string} name */
 const canonical = (name) => ALIASES.get(name) ?? name;
 
+const PS_WRITERS = /^(?:set-content|add-content|out-file|tee-object)$/u;
+const PS_FILE = /^-(?:path|literalpath|filepath)$/iu;
+const PS_TAKES_A_WORD = /^-(?:encoding|value|width|inputobject|stream|delimiter|variable)$/iu;
+
+/** @param {readonly string[]} args of a command that writes a file */
+function written(args) {
+  const named = args.findIndex((arg) => PS_FILE.test(arg));
+  if (named >= 0) return args[named + 1] ?? "";
+  if (args.some((arg) => /^-variable$/iu.test(arg))) return "";
+  return args.find((arg, at) => !arg.startsWith("-") && !PS_TAKES_A_WORD.test(args[at - 1] ?? "")) ?? "";
+}
+
 const PS_READY =
-  /^(?:write|out-null|set-location|push-location|pop-location|get-location|resolve-path|join-path|split-path|start-sleep|set-strictmode|set-variable|import-module|add-type|foreach-object|get-date|trap)(?:-|$)/u;
+  /^(?:new-object|write|out-null|set-location|push-location|pop-location|get-location|resolve-path|join-path|split-path|start-sleep|set-strictmode|set-variable|import-module|add-type|foreach-object|get-date|trap)(?:-|$)/u;
 const PS_LOOKS =
   /^(?:get|select|test|measure|where|format|sort|compare|resolve|find|group|join|split|convert|convertto|convertfrom|out)-/u;
 const PS_TIDIES = /^(?:new|copy|move|remove|rename|clear|set-content|add-content|out-file|tee-object)(?:-|$)/u;
@@ -148,4 +163,5 @@ export const powershell = {
     return PS_LOOKS.test(name) ? RANK.look : null;
   },
   filters: (name) => PS_FILTERS.test(canonical(name)),
+  writes: (name, args) => (PS_WRITERS.test(canonical(name)) ? written(args) : null),
 };

@@ -915,40 +915,97 @@ const SAYS_LANGUAGE = {
 };
 const ALSO_NAMED = 8; // in the tooltip
 
-// What a command does: its program in the colour of commands, the verb beside it, and how much else it runs.
+// The steps of a command that get a pill: the main one always, and others in their order while there is
+// room. A description takes the rest of the row, so it leaves them less.
+const MOST_PILLS = 3;
+const PILL_CHARS = 48;
+const PILL_CHARS_DESCRIBED = 28;
+
+/** @typedef {NonNullable<Call["gist"]>["steps"][number] & { words: string }} Pill */
+
+/**
+ * @param {NonNullable<Call["gist"]>} gist
+ * @param {number} chars
+ * @returns {Pill[]}
+ */
+function pillsOf({ steps }, chars) {
+  let last = "";
+  const all = steps.map((step) => {
+    const [program, ...verbs] = step.does.split(" ");
+    // `git add`, `commit`, `push`: the program is named once
+    const words = program === last && verbs.length > 0 ? verbs.join(" ") : step.does;
+    last = program;
+    return { ...step, words };
+  });
+  const length = (/** @type {Pill} */ pill) => (pill.when ? pill.when.length + 1 : 0) + pill.words.length + 2;
+  const shown = new Set(all.filter((pill) => pill.main));
+  let used = [...shown].reduce((sum, pill) => sum + length(pill), 0);
+  for (const pill of all) {
+    if (shown.size >= MOST_PILLS || used + length(pill) > chars) break;
+    if (shown.has(pill)) continue;
+    shown.add(pill);
+    used += length(pill);
+  }
+  // one left alone by the cut has nobody before it to have named its program
+  return all.flatMap((pill, at) =>
+    shown.has(pill) ? [shown.has(all[at - 1]) ? pill : { ...pill, words: pill.does }] : [],
+  );
+}
+
+// One step of a command: the main one's program in the colour of commands, the others faint.
+/**
+ * @param {Theme} t
+ * @param {Pill} pill
+ * @param {Colour} color
+ */
+function stepPill(t, { words, main, when }, color) {
+  const [program, ...verbs] = words.split(" ");
+  const chip = h_flex().flex_none().items_center().gap(5).px(4).rounded(4).bg(t.raised).font_family(codeFont());
+  chip.text_size(10.5);
+  if (when) chip.child(div().text_color(t.dim).child(when));
+  chip.child(
+    div()
+      .text_color(main ? color : t.dim)
+      .child(program),
+  );
+  if (verbs.length > 0)
+    chip.child(
+      div()
+        .text_color(main ? t.foreground : t.dim)
+        .child(verbs.join(" ")),
+    );
+  return chip;
+}
+
+// What a command runs, in its order, and how many steps found no room. All are named on hover.
 /**
  * @param {Theme} t
  * @param {string} id
  * @param {NonNullable<Call["gist"]>} gist
+ * @param {Pill[]} pills
  * @param {Colour} color
  */
-function gistChip(t, id, { does, also }, color) {
-  const [program, ...verbs] = does.split(" ");
-  const chip = h_flex()
+function gistPills(t, id, { steps }, pills, color) {
+  const row = h_flex()
     .id(`does-${id}`)
     .flex_none()
     .items_center()
-    .gap(5)
-    .px(4)
-    .rounded(4)
-    .bg(t.raised)
-    .font_family(codeFont())
-    .text_size(10.5)
-    .child(div().text_color(color).child(program));
-  if (verbs.length > 0) chip.child(div().text_color(t.foreground).child(verbs.join(" ")));
-  if (also.length > 0) {
-    const named = also.slice(0, ALSO_NAMED).join(", ");
-    chip
-      .child(div().text_color(t.dim).child(`+${also.length}`))
-      .tooltip(`Also runs ${named}${also.length > ALSO_NAMED ? ", …" : ""}`);
+    .gap(3)
+    .children(pills.map((pill) => stepPill(t, pill, color)));
+  const more = steps.length - pills.length;
+  if (more > 0) row.child(div().text_color(t.dim).text_size(10.5).child(`+${more}`));
+  if (steps.length > 1) {
+    const named = steps.slice(0, ALSO_NAMED).map((step) => step.does);
+    row.tooltip(`Runs ${named.join(", ")}${steps.length > ALSO_NAMED ? ", …" : ""}`);
   }
-  return chip;
+  return row;
 }
 
-// The words beside the chip of a command nobody described: the rest of the step the chip names.
+// The words beside the pill of a command nobody described and that does one thing: the rest of that step.
 /** @param {Call} call */
 function besideChip({ gist, label }) {
   if (!gist) return label;
+  if (gist.steps.length > 1) return "";
   // With options before the verb, only the program's name is in the chip already.
   const said = [gist.does, gist.does.split(" ")[0]].find((each) => `${gist.line} `.startsWith(`${each} `));
   return said === undefined ? gist.line : gist.line.slice(said.length).trimStart();
@@ -964,7 +1021,10 @@ function callNode(panel, t, call) {
   const failed = call.failed;
   const look = sectionOf(call.kind).key === "look";
   const main = look ? looked(t, call, failed) : h_flex().flex_1().min_w(0).gap(6).items_center();
-  if (call.gist) main.child(gistChip(t, call.id, call.gist, kindColor(t, call.kind)));
+  if (call.gist) {
+    const pills = pillsOf(call.gist, call.desc ? PILL_CHARS_DESCRIBED : PILL_CHARS);
+    main.child(gistPills(t, call.id, call.gist, pills, kindColor(t, call.kind)));
+  }
   if (!look)
     main.child(
       div()

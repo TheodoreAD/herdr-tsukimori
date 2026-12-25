@@ -71,6 +71,14 @@ def test_the_mod_knows_the_places_that_are_painted_and_has_a_light_for_each():
         assert same, f"{name}: {_REDRAW}"
 
 
+@pytest.mark.parametrize("heap", range(len(clearing_places.LEAVES)))
+def test_the_committed_leaves_are_what_the_code_draws(heap):
+    for turn in range(clearing_places.TURNS):
+        committed = (_MOD / f"pictures/leaves-{heap}-{turn}.png").read_bytes()
+        same = _unpacked(committed) == _unpacked(clearing_places.leaves(heap, turn))
+        assert same, _REDRAW
+
+
 def test_every_letter_the_table_and_the_spirits_name_is_in_the_font():
     letters = set(TTFont(BytesIO((herdr._REPO_ROOT / herdr._CLEARING_FONT).read_bytes())).getBestCmap() or {})
     table = (_MOD / "core/sprites.js").read_text(encoding="utf-8")

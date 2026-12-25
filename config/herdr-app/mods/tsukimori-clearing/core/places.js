@@ -90,32 +90,51 @@ export function settle(all, before, now) {
   return { homes, tenants: changed ? tenants : before, without };
 }
 
+/** How high the leaves lie on a session that has finished: from a few in the first hour to a heap after a day. */
+const HEAPS = [1, 4, 24]; // hours
+
+/** @param {number} ms since it finished @returns {number} which of the pictures, from 0 */
+export const heapOf = (ms) => HEAPS.filter((hours) => ms >= hours * FRESH_MS).length;
+
 /**
- * Who sits where. When a place and the grass beside it are full, who sleeps goes without a seat first, and who needs
+ * Who sits where. Whoever has a seat keeps it when another one goes, so that nobody moves under the pointer. When a place and the grass beside it are full, who sleeps goes without a seat first, and who needs
  * the person never does while anybody else could.
  * @param {ReadonlyMap<PlaceName, Grove>} homes
- * @returns {{ boards: Board[], seats: Seat[] }}
+ * @param {ReadonlyMap<string, number>} [before] the number of the seat each session had, by address
+ * @returns {{ boards: Board[], seats: Seat[], taken: Map<string, number> }}
  */
-export function seat(homes) {
+export function seat(homes, before = new Map()) {
   /** @type {Board[]} */
   const boards = [];
   /** @type {Seat[]} */
   const seats = [];
+  /** @type {Map<string, number>} */
+  const taken = new Map();
   for (const [place, grove] of homes) {
     const { sign, seats: own, beside } = PLACES[place];
     const spots = [...own, ...beside];
     const leaving = LEAVES.flatMap((status) => grove.sessions.filter((one) => one.status === status).toReversed());
     const more = new Set(leaving.slice(0, Math.max(0, grove.sessions.length - spots.length)));
-    grove.sessions
-      .filter((one) => !more.has(one))
-      .forEach((session, i) => {
-        const [x, y] = spots[i] ?? sign;
-        seats.push({ session, x, y });
-      });
+    const sitting = grove.sessions.filter((one) => !more.has(one));
+    /** @type {Set<number>} */
+    const used = new Set();
+    for (const { address } of sitting) {
+      const old = before.get(address);
+      if (old === undefined || old >= spots.length || used.has(old)) continue;
+      taken.set(address, old);
+      used.add(old);
+    }
+    for (const session of sitting) {
+      const i = taken.get(session.address) ?? spots.findIndex((_, n) => !used.has(n));
+      used.add(i);
+      taken.set(session.address, i);
+      const [x, y] = spots[i] ?? sign;
+      seats.push({ session, x, y });
+    }
     const hidden = grove.sessions.filter((one) => more.has(one));
     boards.push({ place, id: grove.id, name: grove.name, x: sign[0], y: sign[1], more: hidden });
   }
-  return { boards, seats };
+  return { boards, seats, taken };
 }
 
 const EDGE = 10; // pixels between a creature or a name and the edge of the window

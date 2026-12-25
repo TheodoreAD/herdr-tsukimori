@@ -14,6 +14,7 @@ const LOOK = /** @type {const} */ ({
     pencil: "#80603f",
     press: "#ead9b4",
     beyond: "#070b1e",
+    close: "#ffe3a3",
   },
   light: {
     panel: "#fdf8ec",
@@ -28,6 +29,7 @@ const LOOK = /** @type {const} */ ({
     pencil: "#80603f",
     press: "#efe3c4",
     beyond: "#8a8cc3",
+    close: "#8a5a12",
   },
 });
 

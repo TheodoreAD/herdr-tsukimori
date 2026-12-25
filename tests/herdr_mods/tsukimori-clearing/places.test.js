@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { groves } from "../../../config/herdr-app/mods/tsukimori-clearing/core/meadow.js";
-import { hasRoom, lines, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
+import { hasRoom, heapOf, lines, readTenants, seat, settle } from "../../../config/herdr-app/mods/tsukimori-clearing/core/places.js";
 import { PLACES } from "../../../config/herdr-app/mods/tsukimori-clearing/core/spots.js";
 import { agent, space } from "./support/fake-host.js";
 
@@ -81,6 +81,24 @@ test("a full place counts who has no seat: who sleeps first, and nobody who need
   assert.ok(boards[0]?.more.some((one) => one.status === "idle"));
   assert.ok(!boards[0]?.more.some((one) => one.status === "blocked"));
 });
+
+test("whoever has a seat keeps it when another goes, and who comes takes the first free one", () => {
+  const [grove] = projects({ river: 3 });
+  assert.ok(grove);
+  const [first, second, third] = grove.sessions;
+  assert.ok(first && second && third);
+  const before = seat(new Map([["fire", grove]]));
+  const after = seat(new Map([["fire", { ...grove, sessions: [third, { ...first, address: "new" }] }]]), before.taken);
+  assert.deepEqual([...after.taken], [["river2", 2], ["new", 0]]);
+});
+
+for (const [hours, heap] of [
+  [0, 0],
+  [1, 1],
+  [23, 2],
+  [24, 3],
+])
+  test(`after ${hours} hours the leaves are heap ${heap}`, () => assert.equal(heapOf((hours ?? 0) * HOUR), heap));
 
 test("no creature or name lies on another, or under a sign, with every place full", () => {
   /** @type {{ what: string, left: number, right: number, top: number, bottom: number }[]} */

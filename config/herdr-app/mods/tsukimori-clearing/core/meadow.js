@@ -20,6 +20,7 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {string} title
  * @property {Status} status
  * @property {boolean} focused
+ * @property {number | null} [since] when its state last changed, in epoch milliseconds
  * @property {{ name: string }} program
  */
 
@@ -39,7 +40,9 @@ import { askedBySession, shownStatus } from "../shared/waiting.js";
  * @property {string | null} starter the name of the session that started it
  * @property {Helper[]} helpers its running subagents, at most HELPERS of them
  * @property {number} more how many more it runs
- * @property {string[] | null} keeps what speaks against closing it; none means that it is safe, null that it is not at rest
+ * @property {number | null} since when its state last changed
+ * @property {string[] | null} keeps what speaks against closing it; none means that it is safe, null that it is not at
+ *   rest, or that another session started it, whose it is to close
  */
 
 /** @typedef {{ id: string, name: string, folder: string, sessions: Session[] }} Grove */
@@ -87,11 +90,14 @@ export function helpersOf(published, models, address) {
  * @property {unknown} [unsaved] by address, what git says is not saved; without an entry it is not known
  */
 
+/** What is said where git gave no answer. */
+export const NOT_KNOWN = "not known whether its work is saved";
+
 /** @param {number} n @param {string} one @param {string} many */
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * What speaks against closing a session that has been read and asks nothing. Whatever is not known does.
+ * What speaks against closing a session that has finished and asks nothing. Whatever is not known does.
  * @param {number} subagents
  * @param {number} workers the sessions it started that are still there
  * @param {unknown} unsaved
@@ -103,7 +109,7 @@ export function keepsOpen(subagents, workers, unsaved) {
     ...(workers > 0 ? [`${some(workers, "session", "sessions")} it started`] : []),
   ];
   if (!isRecord(unsaved) || typeof unsaved.files !== "number" || typeof unsaved.commits !== "number")
-    return [...reasons, "not known whether its work is saved"];
+    return [...reasons, NOT_KNOWN];
   return [
     ...reasons,
     ...(unsaved.files > 0 ? [`${some(unsaved.files, "file", "files")} not committed`] : []),
@@ -153,11 +159,12 @@ export function groves({ agents, spaces, terminals, published, models, questions
       status,
       dialog: agent.status === "blocked",
       focused: agent.focused,
+      since: agent.since ?? null,
       starter: starter === undefined ? null : nameOf(starter),
       ...theirs,
       // One that another session started is that session's to close.
       keeps:
-        status === "idle" && starter === undefined
+        (status === "idle" || status === "done") && starter === undefined
           ? keepsOpen(theirs.helpers.length + theirs.more, started.length, saved)
           : null,
     };
@@ -315,15 +322,18 @@ export function arrange(all, left, right) {
  * @param {readonly Grove[]} all
  * @param {ReadonlySet<string>} needing the sessions with something that waits and was not put off
  * @returns {Record<Status | "later" | "safe", number>} `later` are those whose every question was put off, `safe` those
- *   that can be closed, which are not among the idle
+ *   that can be closed: not among the idle, but one that was not read yet is among the done too
  */
 export function tally(all, needing) {
   const count = { working: 0, blocked: 0, done: 0, idle: 0, later: 0, safe: 0 };
   for (const { address, status, keeps } of all.flatMap((grove) => grove.sessions)) {
     if (needing.has(address)) count.blocked += 1;
     else if (status === "blocked") count.later += 1;
-    else if (keeps?.length === 0) count.safe += 1;
-    else if (status in count) count[status] += 1;
+    else {
+      const safe = keeps?.length === 0;
+      if (safe) count.safe += 1;
+      if (status in count && !(safe && status === "idle")) count[status] += 1;
+    }
   }
   return count;
 }

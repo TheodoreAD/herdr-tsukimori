@@ -2,7 +2,9 @@
 // its name beside it. core/places.js says who sits where; this draws them.
 
 import { div, image } from "gpui-kit";
-import { lines } from "../core/places.js";
+import { NOT_KNOWN } from "../core/meadow.js";
+import { heapOf, lines } from "../core/places.js";
+import { ago } from "../core/queue.js";
 import { PLACES } from "../core/spots.js";
 import { helpers, told } from "./clearing.js";
 import { spirit } from "./creature.js";
@@ -32,7 +34,12 @@ const WOOD = /** @type {const} */ ({
  * @property {string | null} chosen the session whose question is on the sheet
  * @property {(session: Session, clicks: number) => void} open
  * @property {(space: string) => void} go
+ * @property {number} now
+ * @property {string | null} toured the session that "to close" showed last
+ * @property {(session: Session, clicks: number) => void} close
  */
+
+const HEAP = /** @type {const} */ ([26, 10]); // pixels: a picture of leaves
 
 /** @param {Gathering} scene @param {PlaceName} name @returns {Element} */
 function light({ paint, dark }, name) {
@@ -79,13 +86,66 @@ function sign({ paint, go }, { id, name, x, y, more }) {
     .child(board);
 }
 
+/** @param {Gathering} scene @param {Seat} seat @returns {Element} the leaves that gather on who has finished */
+function leaves({ paint, now }, { session, x, y }) {
+  const heap = heapOf(now - (session.since ?? now));
+  const [wide, high] = HEAP;
+  const turn = session.address.length > 0 ? (session.address.codePointAt(session.address.length - 1) ?? 0) % 2 : 0;
+  return image(`mods/tsukimori-clearing/pictures/leaves-${heap}-${turn}.png`)
+    .absolute()
+    .left(paint.px(x - wide / 2))
+    .top(paint.px(y + 2 - high))
+    .w(paint.px(wide))
+    .h(paint.px(high));
+}
+
+/**
+ * Under the name of who has finished: how long ago, and that a press closes it or why it had better stay.
+ * @param {Gathering} scene
+ * @param {Seat} seat
+ * @returns {Element}
+ */
+function tag({ paint, look, now, toured, close }, { session, x, y }) {
+  const { address, since, keeps } = session;
+  const safe = keeps?.length === 0;
+  const [reason] = keeps ?? [];
+  const says = safe
+    ? toured === address
+      ? "close  X"
+      : "close"
+    : reason === NOT_KNOWN
+      ? "not known if saved"
+      : reason;
+  const parts = [...(since === null ? [] : [ago(now - since)]), ...(says === undefined ? [] : [says])];
+  const label = div()
+    .id(`close-${address}`)
+    .absolute()
+    .left(paint.px(x + 8))
+    .top(paint.px(y + 0.5))
+    .px(4)
+    .rounded(5)
+    .bg(`${look.paper}${safe ? "d9" : "80"}`)
+    .text_size(10)
+    .line_height(`${LINE}px`)
+    .text_color(safe ? look.close : look.dim)
+    .whitespace_nowrap()
+    .child(parts.join(" · "));
+  return safe
+    ? label
+        .cursor_pointer()
+        .hover((s) => s.bg(look.close).text_color(look.paper))
+        .tooltip("Close this session. Its work is committed and pushed, and the conversation can be resumed")
+        .on_click((event) => close(session, event.click_count))
+    : label.tooltip(told(session).join("\n"));
+}
+
 /** @param {Gathering} scene @param {Seat} seat @returns {Element[]} */
 function member(scene, { session, x, y }) {
   const { paint, look, needing, chosen, open } = scene;
   const { px } = paint;
   const { address, status } = session;
   const alarm = needing.has(address);
-  const safe = session.keeps?.length === 0;
+  const finished = !alarm && (status === "done" || status === "idle");
   const shows = spirit(address, status);
   const spot = paint
     .box(`spot-${address}`, x, y + 4, 28, 8)
@@ -100,15 +160,16 @@ function member(scene, { session, x, y }) {
     .px(4)
     .py(1)
     .rounded(5)
-    .bg(alarm ? look.alarm : `${look.paper}${status === "idle" && !safe ? "80" : "ad"}`)
+    .bg(alarm ? look.alarm : `${look.paper}${status === "idle" ? "80" : "ad"}`)
     .text_size(11)
     .line_height(`${LINE}px`)
     .text_color(alarm ? look.paper : look.text)
     .whitespace_nowrap()
-    .children(lines(safe ? `✓ ${session.name}` : session.name).map((line) => div().child(line)));
+    .children(lines(session.name).map((line) => div().child(line)));
   return [
     ...(session.focused || chosen === address ? [spot] : []),
     ...(shows === null ? [] : [paint.small(`spirit-${address}`, x, y, shows.letters, shows.ms)]),
+    ...(finished ? [leaves(scene, { session, x, y })] : []),
     plate,
     // What takes the click lies over the creature and its name; the lights over it have tooltips of their own.
     paint
@@ -116,6 +177,8 @@ function member(scene, { session, x, y }) {
       .cursor_pointer()
       .tooltip(told(session).join("\n"))
       .on_click((event) => open(session, event.click_count)),
+    // Over what takes the click, since a press here closes it.
+    ...(finished ? [tag(scene, { session, x, y })] : []),
     ...helpers(scene, { session, x, y, from: null }),
   ];
 }

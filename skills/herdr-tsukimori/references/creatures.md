@@ -131,6 +131,12 @@ light theme shows the same place at dusk.
   yours. Any other that sleeps says in its tooltip what speaks against it. What is not known is
   never called safe: a folder without git, and any program but Claude Code. Git is asked once a
   minute at most, so a file changed just now may not be counted yet.
+- **D**, or "Decide" in the bar, opens the page where you answer the agents' questions, in a window
+  without tabs. When it is open already, that window comes forward. Outside the clearing the command
+  palette has it as "Decision page". The button shows only when the page was there as the clearing
+  opened; without a page you are told so. On Windows it opens in your default browser, which has to
+  be Chrome, Edge, Brave or Vivaldi for a window without tabs; elsewhere it opens as a tab, and an
+  open one is not found.
 - **Small lights** over a session are its running subagents: seven, and a number for the rest. Hover
   over one for its name.
 - **"3 not shown"** in the bar at the foot: the meadow is full. Who sleeps is left out first, and

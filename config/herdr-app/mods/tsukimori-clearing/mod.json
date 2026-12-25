@@ -16,6 +16,11 @@
       "title": "Moonlit clearing: call the stag",
       "command": "tsukimori-clearing.stag",
       "words": "forest spirit deer flowers"
+    },
+    {
+      "title": "Decision page: open it, or bring it forward",
+      "command": "tsukimori-clearing.decide",
+      "words": "decide questions answer browser window"
     }
   ]
 }

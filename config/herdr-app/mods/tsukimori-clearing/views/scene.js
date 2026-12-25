@@ -6,7 +6,7 @@ import { div, image } from "gpui-kit";
 import { night, STAG_Y } from "../core/festival.js";
 import { arrange, groves, tally } from "../core/meadow.js";
 import { entries, following, putOffIds, withPutOff } from "../core/queue.js";
-import { listen, stagCalled } from "../flows/commands.js";
+import { decisions, listen, openDecisions, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
 import { clearing } from "./clearing.js";
 import { brush, fitPixel, HIGH, WIDE } from "./draw.js";
@@ -61,6 +61,7 @@ export class SceneView {
     /** @type {Set<string> | null} */
     this.finished = null; // who was done at the last look
     this.shown = false; // at the last look
+    this.opened = false; // since the last second: whether the decision page is there is looked up once a visit
     /** @type {string | null} */
     this.chosen = null; // the key of what is on the sheet of paper
     /** @type {Set<string>} */
@@ -83,6 +84,12 @@ export class SceneView {
     };
     cx.timer.every(1000, (cx) => {
       if (this.step()) cx.notify();
+      if (!this.opened) return;
+      this.opened = false;
+      cx.spawn(async (cx) => {
+        await decisions(this.host).look();
+        cx.notify();
+      });
     });
     cx.spawn((cx) =>
       listen(this.host, () => {
@@ -103,6 +110,7 @@ export class SceneView {
       this.chosen = null;
       this.dialogsOff.clear();
       this.handle?.focus();
+      this.opened = true;
     }
     this.shown = shown;
     return shown;
@@ -245,6 +253,7 @@ export class SceneView {
       else this.chosen = null;
       return;
     }
+    if (key === "d") openDecisions(this.host);
     if (this.isFestival()) return;
     if (key === "n" || key === "right") this.choose(1);
     if (key === "left") this.choose(-1);
@@ -410,6 +419,15 @@ export class SceneView {
                 )
                 .child(`${hidden.length} not shown`),
             ),
+          )
+          .when(decisions(host).isThere(), (el) =>
+            el
+              .child(line())
+              .child(
+                this.button("decide", "Decide  D", "Open the decision page, or bring it forward", false, () =>
+                  openDecisions(host),
+                ),
+              ),
           )
           .child(line())
           .child(

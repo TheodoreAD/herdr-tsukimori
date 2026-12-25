@@ -23,6 +23,10 @@
  * @property {() => number} now epoch milliseconds
  * @property {() => Promise<string>} nextCommand waits for the next `tsukimori-clearing.<command>`
  * @property {() => boolean} checking true while `herdr-app check` loads the mod, which runs init for real
+ * @property {string} platform "windows", "win32", "macos", "darwin" or "linux"
+ * @property {(note: { title: string, body: string, level: "info" | "warning" | "error" }) => void} notify
+ * @property {(command: string, args: string[]) => Promise<{ out: string, failure: string | null }>} exec what it
+ *   printed, and what went wrong
  * @property {(message: string) => void} warn a line in the app's log, never shown to the person
  */
 

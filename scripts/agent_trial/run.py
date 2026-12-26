@@ -622,7 +622,11 @@ def table(out: Path) -> None:
         mine = [r for r in results if r["agent"] == name]
         if not mine:
             continue
+        refused = sum(r["limit_hit"] for r in mine)
+        mine = [r for r in mine if not r["limit_hit"]]  # a limit's refusal says nothing of the model
         cells = [f"{name}: passed {sum(r['passed'] for r in mine)}/{len(mine)}"]
+        if refused:
+            cells.append(f"refused for its limit {refused}")
         cells.append(f"minutes {sum(r['minutes'] for r in mine):.1f}")
         for key in ("replies", "tokens_in", "tokens_out", "tokens_cached"):
             told = [r[key] for r in mine if r[key] is not None]

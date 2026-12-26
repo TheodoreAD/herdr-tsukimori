@@ -511,12 +511,13 @@ def answered(task: Task, answer: str) -> bool:
     return bool(found) and re.sub(r"[,_ .]|minutes|tokens", "", found[-1].strip().lower()) == task.answer
 
 
-def one_run(name: str, task: Task, rep: int, out: Path, model: str | None = None) -> Json:
+def one_run(name: str, task: Task, rep: int, out: Path, model: str | None = None, clones: Path | None = None) -> Json:
     agent, run = AGENTS[name], out / f"{name}-{task.id}-{rep}"
-    repo = run / "repo"
+    repo = (clones or out) / run.name / "repo"
     if run.exists():
         raise RuntimeError(f"{run} is already there: a run is never written over")
     prepare(task, repo)
+    run.mkdir(parents=True, exist_ok=True)
     brief = PREAMBLE + "\n" + task.brief + (LOOKUP_END if task.kind == "lookup" else CHANGE_END)
     (run / "brief.md").write_text(brief, encoding="utf-8")
     command, stdin = agent.command(model or agent.model, repo, brief, str(uuid.uuid4()))
@@ -526,6 +527,9 @@ def one_run(name: str, task: Task, rep: int, out: Path, model: str | None = None
     minutes = (time.monotonic() - started) / 60
     (run / "stdout.jsonl").write_text(stdout, encoding="utf-8")
     (run / "stderr.txt").write_text(stderr, encoding="utf-8")
+    usage = repo.parent / "usage.json"  # Copilot writes it beside the clone
+    if usage.exists() and repo.parent != run:
+        shutil.move(usage, run / usage.name)
     told = agent.told(stdout, run)
     git(repo, "add", "--intent-to-add", "--all")
     diff = git(repo, "diff", task.parent, "--stat=200", "--patch")
@@ -570,7 +574,7 @@ def line(result: Json) -> str:
     return "  ".join(f"{key}={result.get(key)}" for key in (*shown, "exit", "limit_hit"))
 
 
-def batch(names: list[str], chosen: list[Task], reps: int, out: Path) -> None:
+def batch(names: list[str], chosen: list[Task], reps: int, out: Path, clones: Path | None = None) -> None:
     """Two runs at a time, never two of one agent, so that a limit read before and after belongs to one run."""
     queue = [(name, task, rep) for rep in range(1, reps + 1) for task in chosen for name in names]
     queue = [job for job in queue if not (out / f"{job[0]}-{job[1].id}-{job[2]}" / "result.json").exists()]
@@ -585,7 +589,7 @@ def batch(names: list[str], chosen: list[Task], reps: int, out: Path) -> None:
                     queue.remove(job)
                 elif len(running) < 2 and name not in running.values():
                     queue.remove(job)
-                    running[pool.submit(one_run, name, job[1], job[2], out)] = name
+                    running[pool.submit(one_run, name, job[1], job[2], out, None, clones)] = name
             if not running:
                 break
             done, _ = wait(running, return_when=FIRST_COMPLETED)
@@ -653,6 +657,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["check", "run", "batch", "table", "reread"])
     parser.add_argument("--out", type=Path, required=True, help="where the clones and the results go")
+    parser.add_argument("--clones", type=Path, help="clone there, not under --out: an agent is told its path")
     parser.add_argument("--agent", action="append", choices=list(AGENTS))
     parser.add_argument("--task", action="append")
     parser.add_argument("--model", help="another model for one `run`")
@@ -661,6 +666,9 @@ def main() -> int:
     args = parser.parse_args()
     out: Path = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    clones: Path | None = args.clones.resolve() if args.clones else None
+    if args.action in ("run", "batch") and HOME.name in str(clones or out):
+        print("note: the clones' path holds your user name, and each agent sends it on; see --clones", flush=True)
     known = tasks()
     chosen = [known[name] for name in args.task or known]
     if args.action == "check":
@@ -670,11 +678,11 @@ def main() -> int:
     elif args.action == "reread":
         reread(out)
     elif args.action == "batch":
-        batch(args.agent or list(AGENTS), chosen, args.reps, out)
+        batch(args.agent or list(AGENTS), chosen, args.reps, out, clones)
     else:
         for name in args.agent or []:
             for task in chosen:
-                print(line(one_run(name, task, args.rep, out, args.model)), flush=True)
+                print(line(one_run(name, task, args.rep, out, args.model, clones)), flush=True)
     return 0
 
 

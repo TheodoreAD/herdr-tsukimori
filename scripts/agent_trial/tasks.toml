@@ -1,0 +1,90 @@
+# The tasks of the trial of the agents' cheapest models (scripts/agent_trial/run.py). Every task starts from `parent`,
+# a commit of a public repository. A look-up is checked against `answer`; a change against the tests of the commit
+# that made it (`fixed`), which the agent never sees.
+
+[tasks.look-antigravity]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "5ba9d675c20b0bed7a6bfc35a8977e2112a58118"
+answer = "1440"
+brief = """
+The status bar of these mods shows what is left of each program's limits. While Antigravity is not running in Herdr,
+for how many minutes is Antigravity's last answer treated as good before it is asked again? Answer with a whole number.
+"""
+
+[tasks.look-handover]
+kind = "lookup"
+repo = "agent-skills"
+parent = "750cbbb19b6f89f93e65a98bb7953e4510a05bf1"
+answer = "300000"
+brief = """
+The parallel-agents-taudelta skill has a script, sessions.py. A session that drives other sessions is told to hand its
+job over to a fresh one once its context holds how many tokens, by default? Answer with a whole number.
+"""
+
+[tasks.look-lease]
+kind = "lookup"
+repo = "repo-tasks"
+parent = "35f3eec97ace179b30a02dcb09dc208318691932"
+answer = "76"
+brief = """
+With which exit status does `lease run` end when the command it runs is stopped because it met its memory limit?
+Answer with a whole number.
+"""
+
+[tasks.fix-seal-hang]
+kind = "change"
+repo = "agent-skills"
+parent = "7be4366eb9568c0d4128ba35756bf736adb2932b"
+fixed = "398d8d63622ff64b35a3f17a95056bfd9e98095d"
+setup = ["uv", "sync", "--frozen"]
+tests = ["tests/unit/test_pr_scribe.py"]
+# Not the whole file: it starts git some hundred times and takes over five minutes on a busy computer.
+check = [
+  "uv",
+  "run",
+  "--frozen",
+  "pytest",
+  "-q",
+  "-p",
+  "no:cacheprovider",
+  "tests/unit/test_pr_scribe.py",
+  "-k",
+  "none or breaking",
+]
+brief = """
+skills/pr-scribe/scripts/pr_scribe.py never finishes reading a pull request description whose breaking section is
+`Semver impact: **patch**`, then `None. ` followed by a long sentence, then a `Dismissed candidates:` list: the time
+doubles with every word of the sentence. `_one_line("breaking", body)` must answer at once (None for that body), and a
+sentence that goes on to a second line, with no list after it, must be accepted as before. Fix it.
+"""
+
+[tasks.fix-link-scheme]
+kind = "change"
+repo = "repo-tasks"
+parent = "ea01c5602630de177d6b69cddaa5b0616d91a0c2"
+fixed = "de32477ccd90a9ea47987d9f07a45c76b6e6e099"
+setup = ["uv", "sync", "--frozen"]
+tests = ["tests/unit/test_docs.py"]
+check = ["uv", "run", "--frozen", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit/test_docs.py"]
+brief = """
+In src/repo_tasks/docs.py the link check reports a link such as `pic:abc.png`, `data:image/png;base64,AAAA` or
+`obsidian://open?vault=x` as a missing file, because only a few prefixes are taken to be external. Make the link check
+and the page relinker treat a target with any URI scheme as external. A Windows drive path such as `C:/x.md` and a
+relative path with a colon after a slash, such as `docs/a:b.md`, are still paths.
+"""
+
+[tasks.fix-subagent-age]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "98a61388acf50e876e3d7a416eedd2d2624f2bed"
+fixed = "e1b0f0752c4bd1e5975798ab2c8de93e3fcadc97"
+tests = ["tests/herdr_mods/herdr-sessions/subagents.test.js"]
+check = ["node", "--test", "tests/herdr_mods/herdr-sessions/subagents.test.js"]
+brief = """
+In config/herdr-app/mods/herdr-sessions/core/subagents.js, `beganAt(text)` takes the time of a subagent from the first
+line of its transcript. Claude Code copies messages that were queued in the session into that transcript before the
+subagent's first prompt, as records of type `attachment` with older times, so the subagent's age comes out wrong.
+`beganAt` must return the time of the first record of type `user` or `assistant`; when the text that was read holds no
+such record, the last time found in it; and undefined when there is no time. A line can be cut off or invalid.
+"""

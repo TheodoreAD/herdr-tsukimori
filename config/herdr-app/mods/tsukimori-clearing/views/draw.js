@@ -12,7 +12,7 @@ import { EM, FAMILY, SPIRITS, SPRITES } from "../core/sprites.js";
 export const WIDE = 800;
 export const HIGH = 480;
 const SPIRIT = 30; // pixels: a spirit's picture, square
-const SMALL = 15; // the same for a subagent, from the sidebar's own font
+const SMALL = 15; // the same from the sidebar's own font, as a session has it
 const SMALL_FAMILY = "Tsukimori Spirits 10";
 const SHADOW = /** @type {const} */ ({ dark: "#10312f", light: "#6f9f78" });
 
@@ -97,7 +97,7 @@ export function brush(pixel, { dark, zoom }) {
       return box(id, x, y, width, height).child(text(`${id}-picture`, letters, ms));
     },
     /**
-     * A spirit at full size.
+     * A spirit at full size, as the festival has them.
      * @param {string} id
      * @param {number} x
      * @param {number} y
@@ -109,25 +109,26 @@ export function brush(pixel, { dark, zoom }) {
       return box(id, x, y + 2, SPIRIT, SPIRIT).child(text(`${id}-picture`, mine, ms));
     },
     /**
-     * A small one, with a shadow of its own, since the sidebar's letters have none.
+     * A small one, as large as in the sidebar, with a shadow of its own, since those letters have none.
      * @param {string} id
      * @param {number} x
      * @param {number} y
      * @param {readonly number[]} letters
      * @param {number} ms
+     * @param {number} [scale] half for a subagent
      */
-    small(id, x, y, letters, ms) {
+    small(id, x, y, letters, ms, scale = 1) {
       const shadow = div()
         .absolute()
-        .left(px(2))
+        .left(px(2 * scale))
         .bottom(0)
-        .w(px(10))
-        .h(px(2))
+        .w(px(10 * scale))
+        .h(px(2 * scale))
         .bg(SHADOW[dark ? "dark" : "light"]);
       const mine = letters.map((letter) => 0xe000 + letter);
-      return box(id, x, y + 1, SMALL, SMALL)
+      return box(id, x, y + scale, SMALL * scale, SMALL * scale)
         .child(shadow)
-        .child(text(`${id}-picture`, mine, ms, { family: SMALL_FAMILY, em: SMALL }));
+        .child(text(`${id}-picture`, mine, ms, { family: SMALL_FAMILY, em: SMALL * scale }));
     },
   };
 }

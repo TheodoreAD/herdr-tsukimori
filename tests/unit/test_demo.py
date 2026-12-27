@@ -1,6 +1,8 @@
 """The made-up computer of the site's pictures: that it leads nowhere near the person's own."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -34,6 +36,30 @@ def test_every_home_folder_the_demo_is_told_of_is_its_own() -> None:
     for name in folders:
         assert Path(env[name]).is_relative_to(window.HOME), name
     assert env["HC_SESSION"] != "default"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the demo runs on Windows only")
+def test_a_closed_window_is_gone_before_the_next_one_opens(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[int] = []
+    wait = window._wait_until_gone
+    monkeypatch.setattr(window, "_PID", tmp_path / "app.pid")
+    monkeypatch.setattr(window, "_wait_until_gone", lambda pid: (asked.append(pid), wait(pid)))
+    with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]) as stand_in:
+        _ = window._PID.write_text(str(stand_in.pid))
+        window._close()
+        assert stand_in.poll() is not None
+        assert asked == [stand_in.pid]
+    assert not window._PID.exists()
+    wait(stand_in.pid)  # one that is gone already is no error
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the demo runs on Windows only")
+def test_a_window_that_does_not_die_is_said_and_not_passed_over(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(window, "_DYING", 0.1)
+    with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]) as stand_in:
+        with pytest.raises(TimeoutError, match=str(stand_in.pid)):
+            window._wait_until_gone(stand_in.pid)
+        stand_in.kill()
 
 
 def test_a_transcript_has_the_turns_in_order_and_each_result_with_its_call(

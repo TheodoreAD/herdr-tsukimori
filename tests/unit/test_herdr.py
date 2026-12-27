@@ -11,8 +11,11 @@ from typing import cast, override
 
 import pytest
 from invoke import Context, Result
+from invoke.exceptions import Exit
 
 from tasks import deploy, herdr
+
+_RESTART = "herdr-app do app.restart"
 
 
 @pytest.fixture
@@ -155,3 +158,53 @@ def test_the_sidebar_is_deployed_whole_with_the_spirit() -> None:
     layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
     assert layout.count('"mod": "tsukimori-sidebar"') == 4
     assert "better-sidebar" not in layout
+
+
+def _herdr(ran: list[str], behind: str = "0") -> Context:
+    """Stands in for git and the app, and keeps what was asked of them."""
+
+    class Recorder(Context):
+        @override
+        def run(self, command: str, **kwargs: object) -> Result:
+            ran.append(command)
+            return Result(stdout=behind if "rev-list" in command else '{"errors": []}')
+
+    return Recorder()
+
+
+def test_reload_mods_copies_nothing_where_a_font_would_need_a_restart(app_home: Path) -> None:
+    _deploy_all()
+    old = [
+        app_home / "mods" / "tsukimori-forest" / "fonts" / "tsukimori-spirits-10.ttf",
+        app_home / "mods" / "session-panel" / "main.js",
+    ]
+    for path in old:
+        _ = path.write_text("old", encoding="utf-8")
+    ran: list[str] = []
+
+    with pytest.raises(Exit, match=r"nothing copied: tsukimori-spirits-10\.ttf needs a restart"):
+        herdr.reload_mods(_herdr(ran))
+
+    assert [path.read_text(encoding="utf-8") for path in old] == ["old", "old"]
+    assert ran == []
+
+
+def test_reload_mods_takes_what_differs_and_restarts_only_for_a_font(app_home: Path) -> None:
+    first: list[str] = []
+    herdr.reload_mods(_herdr(first), restart=True)
+    changed_later = app_home / "mods" / "session-panel" / "main.js"
+    _ = changed_later.write_text("old", encoding="utf-8")
+    second: list[str] = []
+    herdr.reload_mods(_herdr(second), restart=True)
+
+    assert _RESTART in first  # a new machine gets the fonts
+    assert [c for c in second if "herdr-app check" in c] == [f'herdr-app check "{app_home / "mods" / "session-panel"}"']
+    assert _RESTART not in second
+    assert changed_later.read_text(encoding="utf-8") != "old"
+    assert not (app_home / "layouts").exists()  # a layout is a person's own
+
+
+def test_reload_mods_says_when_it_is_behind(app_home: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    herdr.reload_mods(_herdr([], behind="3"), restart=True)
+
+    assert "3 commits behind origin/develop:" in capsys.readouterr().out

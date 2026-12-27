@@ -53,4 +53,7 @@ export function toggle(host, on = !isShown(host)) {
   host.run("layout.show", { id: TERMINALS });
   if (host.shared(SIDEBAR_KEY) !== false) host.run("layout.show", { id: SIDEBAR });
   host.run("layout.hide", { id: BLOCK });
+  // The scene had the keyboard. Without this, what is typed next would go nowhere.
+  const pane = host.panes().find((one) => one.focused);
+  if (pane !== undefined) host.run("pane.focus", { pane: pane.pane });
 }

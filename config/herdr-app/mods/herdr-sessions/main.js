@@ -42,6 +42,8 @@ const MODELS_KEY = "tsukimori.agent-models"; // read by shared/creature.js and t
 const OTHER_MODELS_KEY = "tsukimori.other-models"; // written by session-panel
 const SUBAGENTS_KEY = "tsukimori.subagents"; // read by tsukimori-sidebar
 const QUESTIONS_KEY = "tsukimori.questions"; // read by tsukimori-sidebar, session-panel and tsukimori-clearing
+const UNSAVED_KEY = "tsukimori.unsaved"; // read by tsukimori-clearing
+const DRIVERS_KEY = "tsukimori.drivers"; // read by tsukimori-clearing
 const DISMISSED_KEY = "tsukimori.dismissed-questions"; // written by tsukimori-sidebar
 
 /** @typedef {import("herdr").HexColour} HexColour */
@@ -155,7 +157,7 @@ export default class HerdrSessions extends View {
   }
 
   /**
-   * Tells the other mods what each agent runs on, its subagents, and what waits for the user. Setting a shared
+   * Tells the other mods what each agent runs on, its subagents, what waits for the user and what is not saved. Setting a shared
    * value draws every mod again, so only a change is told.
    * @param {Cx} cx
    */
@@ -176,6 +178,8 @@ export default class HerdrSessions extends View {
           [MODELS_KEY, withOthers(told.models, shared(OTHER_MODELS_KEY), addresses)],
           [SUBAGENTS_KEY, told.subagents],
           [QUESTIONS_KEY, told.questions],
+          [UNSAVED_KEY, told.unsaved],
+          [DRIVERS_KEY, told.drivers],
         ]))
           if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
       } catch (error) {

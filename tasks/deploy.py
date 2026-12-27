@@ -31,11 +31,16 @@ class Managed:
         return _REPO_ROOT / self.source
 
 
+def differs(managed: Managed) -> bool:
+    """Whether `deploy` would write the file."""
+    if not managed.path.exists():
+        return True
+    return managed.mechanism is Mechanism.MANAGED_FILE and managed.path.read_bytes() != managed.src.read_bytes()
+
+
 def deploy(managed: Managed) -> bool:
     """Copy one file; returns whether the destination changed."""
-    if managed.mechanism is Mechanism.CONFIG_FILE and managed.path.exists():
-        return False
-    if managed.path.exists() and managed.path.read_bytes() == managed.src.read_bytes():
+    if not differs(managed):
         return False
     managed.path.parent.mkdir(parents=True, exist_ok=True)
     _ = shutil.copyfile(managed.src, managed.path)

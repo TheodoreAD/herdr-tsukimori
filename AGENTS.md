@@ -41,6 +41,11 @@ version rules (`inv semver.verify`) on every pull request.
 
 ## Rules that fire while you are editing something else
 
+- **Put a finished change to a mod or a theme into the owner's Herdr without asking**: once it is
+  merged, run `inv herdr.reload-mods` from a clean checkout of `origin/develop` and say what they
+  will see differently. An older checkout takes back what others merged, and one with unmerged work
+  brings that too. **Never restart Herdr for it without their yes** (`--restart`, which a changed
+  font needs): agents work in it, and somebody may be typing.
 - **No stretch of script may run longer than about 300 ms without a pause.** Herdr's engine ends one
   at roughly half a second with no error, and a task that set `busy` first then never clears it.
   Parsing or walking anything that grows with a transcript goes through `shared/slices.js`'s
@@ -66,6 +71,9 @@ version rules (`inv semver.verify`) on every pull request.
   release or a hotfix goes to `main` through a pull request merged with a **merge commit**, and the
   sync of `main` back into `develop` is merged the same way. A squash there leaves `develop` with a
   conflict at the next release.
+- **Keep moving on `develop`: merge your own pull request into it once its checks pass** on the head
+  commit, without asking. The owner is the only reviewer. A release, a hotfix and anything that
+  publishes still wait for the owner's word.
 - **Never push to `main` or `develop`**; the rulesets refuse it. The `guard` check fails any pull
   request into `main` that is not `release/*` or `hotfix/*`.
 - Releases are `inv gitflow.release-start`, `release-push`, `release-finish`, `release-finalize`;

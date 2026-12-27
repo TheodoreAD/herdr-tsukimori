@@ -12,8 +12,13 @@ const gist = (command, powershell) => commandGist(layout(command, powershell), p
 function said(command, powershell) {
   const found = gist(command, powershell);
   if (found === null) return "";
-  return [found.does, ...(found.also.length > 0 ? [`+ ${found.also.join(", ")}`] : [])].join(" ");
+  const others = found.steps.filter((step) => !step.main).map((step) => step.does);
+  return [found.does, ...(others.length > 0 ? [`+ ${others.join(", ")}`] : [])].join(" ");
 }
+
+/** @param {string} command @param {boolean} powershell @returns {string} each step in its order, and when it runs */
+const ran = (command, powershell) =>
+  (gist(command, powershell)?.steps ?? []).map(({ does, when }) => (when ? `${when} ${does}` : does)).join(" · ");
 
 /** @type {[name: string, command: string, expected: string][]} */
 const BASH = [
@@ -24,7 +29,7 @@ const BASH = [
   ["a wait in a loop", "for i in {1..9}; do gh pr checks 1 | rg -q pending || break; sleep 5; done", "gh pr checks"],
   ["wrappers in a row", "env -u VIRTUAL_ENV timeout 60 uv run --quiet inv herdr.reload-mod --mod x", "inv herdr.reload-mod"],
   ["time with a format", '/usr/bin/time -f "%e s" inv docs.build', "inv docs.build"],
-  ["what acts, not what looks", "git fetch -q && git status -sb; git push", "git push + git fetch, git status"],
+  ["what acts, not what looks", "git fetch -q && git status -sb; git push", "git push"],
   ["a commit after its add", 'git add -u && git commit -m "a; b && c"', "git commit + git add"],
   ["options before the verb", "git -C /x -c a.b=c commit -m y", "git commit"],
   ["two words where one says little", "gh pr merge 114 --squash", "gh pr merge"],
@@ -42,10 +47,10 @@ const BASH = [
   ["a function given what to run", 'run() { "$@" >$1.log; }\nrun ui pytest tests/a.py &\nwait', "pytest"],
   ["a function that runs one", "check() { git diff --quiet; }\ncheck a", "git diff"],
   ["a subshell", "(cd /x && mkdir y && git clone --quiet z)", "git clone + mkdir"],
-  ["a condition", 'if ! git diff --quiet; then git commit -m "x"; fi', "git commit + git diff"],
-  ["a value asked for first", 'C=$(gh pr create --fill) && L=$(mktemp -d); git push', "git push + gh pr create"],
+  ["a condition", 'if ! git diff --quiet; then git commit -m "x"; fi', "git commit"],
+  ["a value asked for first", 'C=$(gh pr create --fill) && L=$(mktemp -d); git push', "git push"],
   ["a value and nothing else", "url=$(gh pr create --fill)", "gh pr create"],
-  ["sed that writes", "cat a; sed -i s/a/b/ a", "sed + cat"],
+  ["sed that writes", "cat a; sed -i s/a/b/ a", "sed"],
   ["nothing but setup", "cd /x", "cd"],
   ["nothing at all", "A=1", ""],
 ];
@@ -60,18 +65,18 @@ const POWERSHELL = [
   ["a started process", "Start-Process herdr-app -ArgumentList 'check', 'C:\\x' -Wait -PassThru", "herdr-app check"],
   ["one by its options", 'Start-Process -FilePath "gh.exe" -ArgumentList "pr merge 12" -Wait', "gh pr merge"],
   ["cmd", 'cmd /c "npm run build"', "npm run build"],
-  ["a block in a pipe", "Get-ChildItem | ForEach-Object { git add $_ } | Out-Null", "git add + Get-ChildItem"],
+  ["a block in a pipe", "Get-ChildItem | ForEach-Object { git add $_ } | Out-Null", "git add"],
   ["a loop", "foreach ($m in 'a','b') { inv herdr.reload-mod --mod $m }", "inv herdr.reload-mod"],
-  ["a condition", "if (Test-Path x) { Remove-Item x }; dotnet test", "dotnet test + Test-Path, Remove-Item"],
-  ["a place and a look first", "Set-Location C:\\dev; git status; git push origin main", "git push + git status"],
+  ["a condition", "if (Test-Path x) { Remove-Item x }; dotnet test", "dotnet test + Remove-Item"],
+  ["a place and a look first", "Set-Location C:\\dev; git status; git push origin main", "git push"],
   ["a listing and its filters", "Get-Process | Where-Object { $_.Name -match 'a|b' } | Select-Object -First 5", "Get-Process"],
   ["names in any case", "SET-LOCATION x; get-content a", "get-content"],
   ["aliases", "gci | % { $_.Name } | ? { $_ -like '*.py' }", "gci"],
-  ["a here-string to a script", "@'\nimport os\n'@ | Set-Content run.py; python run.py", "run.py + Set-Content"],
-  ["bash in WSL", 'wsl -d Ubuntu -- bash -lc "cd /x && export A=1 && git pull && ls"', "git pull + ls"],
+  ["a here-string to a script", "@'\nimport os\n'@ | Set-Content run.py; python run.py", "run.py + write run.py"],
+  ["bash in WSL", 'wsl -d Ubuntu -- bash -lc "cd /x && export A=1 && git pull && ls"', "git pull"],
   ["a function", "function Go($a) { git push $a }\nGo main", "git push"],
   ["only a value", "$ErrorActionPreference = 'Stop'", ""],
-  ["a method of what a bracket closed", "$t = (Get-Content a -Raw).Replace('x', 'y'); Set-Content a $t", "Set-Content + Get-Content"],
+  ["a method of what a bracket closed", "$t = (Get-Content a -Raw).Replace('x', 'y'); Set-Content a $t", "write a"],
   ["a count of what a command says", "(git status --short).Count", "git status"],
   ["a sum turned into megabytes", '"{0} MB" -f ((Get-ChildItem x | Measure-Object Length -Sum).Sum/1MB)', "Get-ChildItem"],
   ["a string is a value", 'Get-ChildItem | ForEach-Object { "https://example.com/$_.png" }', "Get-ChildItem"],
@@ -115,4 +120,36 @@ test("the tool says which shell it is, and only a command has a gist", () => {
   assert.equal(newCall("PowerShell", "1", { command: "$x = git push" }).gist?.does, "git push");
   assert.equal(newCall("Monitor", "1", { command: "until gh pr checks 1; do sleep 5; done" }).gist?.does, "gh pr checks");
   assert.equal(newCall("Read", "1", { file_path: "/a" }).gist, undefined);
+});
+
+/** @type {[name: string, powershell: boolean, command: string, expected: string][]} */
+const STEPS = [
+  ["in their order", false, "git add a && git commit -m x && git push", "git add · git commit · git push"],
+  ["each program once", false, "git add a; git commit -m x; git add b", "git add · git commit"],
+  ["only reads are all kept", true, "Select-String x a.md; Get-Content b.md", "Select-String · Get-Content"],
+  ["a file by its cmdlet", true, "@'\nx\n'@ | Set-Content -Encoding utf8 -Path docs\\notes.md", "write notes.md"],
+  ["a file by place", true, "Add-Content b.log 'x'", "write b.log"],
+  ["a file nobody can name", true, "$t | Out-File $p", "write"],
+  ["a file through a variable", true, '$p = "a\\b.txt"; $t | Set-Content $p', "write b.txt"],
+  ["a redirect", false, "git log --oneline > out.txt", "git log · write out.txt"],
+  ["a log of what does the work", true, "pytest *> t.log; git push", "pytest · git push"],
+  ["a redirect with no space", false, "cat > a.py <<'E'\nx\nE\npython a.py", "write a.py · a.py"],
+  ["output thrown away", true, "git push *> $null; git fetch 2>&1", "git push"],
+  ["errors sent aside", false, "git push 2> err.log", "git push"],
+  ["a loop of PowerShell's", true, "foreach ($f in $all) {\n  dprint check $f\n}\ngit push", "each dprint · git push"],
+  ["a block in a pipe", true, "gci | ForEach-Object { git add $_ }; git push", "each git add · git push"],
+  ["both ways of a condition", true, "if ($x) { Remove-Item x } else { git push }", "if Remove-Item · if git push"],
+  ["a condition's own command", true, "if (Test-Path x) { git push }", "if git push"],
+  ["a block in a condition", true, "if ($a | Where-Object { $_ }) { git push }; git pull", "if git push · git pull"],
+  ["a loop of bash's", false, "for f in a b; do\n  git add $f\ndone; git push", "each git add · git push"],
+  ["a condition of bash's", false, "if ! git diff --quiet; then git commit -m x; fi; git push", "if git commit · git push"],
+  ["a function is no condition", false, "up() { git push; }\nup", "git push"],
+  ["a word that ends nothing", false, "for f in a; do echo done; git add $f; done", "each git add"],
+];
+
+for (const [name, powershell, command, expected] of STEPS)
+  test(`steps: ${name}`, () => assert.equal(ran(command, powershell), expected));
+
+test("a redirect is not shown as an argument", () => {
+  assert.equal(gist("git log --oneline > out.txt", false)?.line, "git log --oneline");
 });

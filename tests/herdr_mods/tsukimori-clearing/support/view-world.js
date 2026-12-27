@@ -21,8 +21,14 @@ export function createClearingCx() {
   const later = [];
   /** @type {Inner[]} */
   const inner = [];
+  const keyboard = { taken: 0 };
   const cx = {
     ...world.cx,
+    focus_handle: () => ({
+      focus: () => {
+        keyboard.taken += 1;
+      },
+    }),
     spawn: (/** @type {(cx: unknown) => unknown} */ body) => {
       world.tasks.push(Promise.resolve(body(cx)));
     },
@@ -48,6 +54,8 @@ export function createClearingCx() {
     ...world,
     cx: /** @type {Cx} */ (/** @type {unknown} */ (cx)),
     later,
+    /** How often the scene has taken the keyboard. */
+    keyboard,
     /** Lets every timer that was set once run out, and says after how long. */
     pass: () => later.splice(0).map(({ ms, body }) => (body(cx), ms)),
     /** A second of the scene's own clock. */

@@ -13,6 +13,7 @@
   ],
   "programs": [
     "claude",
+    "git",
     "herdr-app",
     "powershell.exe",
     "sh",
@@ -35,9 +36,11 @@
   "keys": [
     "tsukimori.agent-models",
     "tsukimori.dismissed-questions",
+    "tsukimori.drivers",
     "tsukimori.other-models",
     "tsukimori.questions",
-    "tsukimori.subagents"
+    "tsukimori.subagents",
+    "tsukimori.unsaved"
   ],
   "clipboard": false,
   "storage": true

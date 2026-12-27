@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import clearing_font, clearing_scenery, creature_font, deploy, herdr_preview, herdr_shared
+from . import clearing_font, clearing_places, clearing_scenery, creature_font, deploy, herdr_preview, herdr_shared
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -31,10 +31,12 @@ _CREATURE_MODS = ("tsukimori-clearing", "tsukimori-sidebar")
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # A changed font takes the next number (creature_font.FAMILY says why).
 _CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits-10.ttf"
-# What `render-clearing` makes: the letters of the clearing's sprites, the table of them, and the landscape.
+# What `render-clearing` makes: the letters of the clearing's sprites, the table of them, the landscape, where its
+# places are, the light over each, and the leaves on who has finished.
 _CLEARING = "config/herdr-app/mods/tsukimori-clearing"
 _CLEARING_FONT = f"{_CLEARING}/fonts/tsukimori-clearing-2.ttf"
 _CLEARING_TABLE = f"{_CLEARING}/core/sprites.js"
+_CLEARING_SPOTS = f"{_CLEARING}/core/spots.js"
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
 # This repo's own colour themes; Settings → Look lists whatever is in Herdr's `themes/`.
@@ -42,6 +44,7 @@ _THEMES = "config/herdr-app/themes"
 _TYPES = _REPO_ROOT / "config" / "herdr-app" / "types"
 # Herdr writes both on every start, so the installed copies are the running app's own.
 _APP_TYPE_FILES = ("gpui-kit.d.ts", "herdr.d.ts")
+_FONTS = {".ttf", ".otf"}
 
 
 def own_mod_names() -> list[str]:
@@ -107,13 +110,24 @@ def render_creatures(c: Context):
 
 @task
 def render_clearing(c: Context):
-    """Rebuild what the moonlit clearing is drawn with: the sprites' font, their table and the landscape."""
+    """Rebuild what the moonlit clearing is drawn with: the sprites' font, their table, the landscape and its places."""
     made = {
         _CLEARING_FONT: clearing_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")),
         _CLEARING_TABLE: clearing_font.table().encode(),
+        _CLEARING_SPOTS: clearing_places.table().encode(),
         **{
             f"{_CLEARING}/pictures/clearing-{theme}.png": clearing_scenery.paint(theme)
             for theme in clearing_scenery.THEMES
+        },
+        **{
+            f"{_CLEARING}/pictures/places-{theme}.png": clearing_places.landscape(theme)
+            for theme in clearing_scenery.THEMES
+        },
+        **{f"{_CLEARING}/pictures/light-{name}.png": clearing_places.light(name) for name in clearing_places.PLACES},
+        **{
+            f"{_CLEARING}/pictures/leaves-{heap}-{turn}.png": clearing_places.leaves(heap, turn)
+            for heap in range(len(clearing_places.LEAVES))
+            for turn in range(clearing_places.TURNS)
         },
     }
     for name, content in made.items():
@@ -157,6 +171,46 @@ def reload_mod(c: Context, mod: str = "session-panel"):
     status = c.run("herdr-app status", hide=True, warn=True)
     print(f"[herdr] check: {(checked.stdout + checked.stderr).strip() or checked.exited}")
     print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
+
+
+@task(help={"restart": "copy a changed font too and restart Herdr for it; ask the person at the computer first"})
+def reload_mods(c: Context, restart: bool = False):
+    """Put everything this checkout's mods and themes hold into the running Herdr, without a release.
+
+    WARNING: this changes at once what the person at this computer sees and works in, with everything merged
+    since, not only your own change.
+
+    Copies only what differs and checks each mod it changed. Herdr loads a font only at its own start, so where
+    one changed this copies nothing and says so, unless `--restart` is given: the terminals keep running through
+    a restart, but the window goes for a moment, what is half typed in a field of Herdr's own is lost, and an
+    update of Herdr that is ready goes in. A layout is a person's own and is left alone.
+    `inv herdr.install-mods` puts the released tag back.
+    """
+    waiting = [m for m in managed_files() if m.mechanism is deploy.Mechanism.MANAGED_FILE and deploy.differs(m)]
+    fonts = [m.path.name for m in waiting if m.path.suffix in _FONTS]
+    if fonts and not restart:
+        raise Exit(f"[herdr] nothing copied: {', '.join(fonts)} needs a restart of Herdr. Ask first, then --restart")
+    changed = [m for m in waiting if deploy.deploy(m)]
+    head = c.run(f'git -C "{_REPO_ROOT}" log -1 --format="%h %D"', hide=True, warn=True).stdout.strip()
+    behind = c.run(f'git -C "{_REPO_ROOT}" rev-list --count HEAD..origin/develop', hide=True, warn=True)
+    print(f"[herdr] from {head}: {len(changed)} files changed")
+    if behind.ok and behind.stdout.strip() != "0":
+        print(f"[herdr] {behind.stdout.strip()} commits behind origin/develop: what they changed is not in the app")
+    mods = sorted({m.path.relative_to(MODS_DIR).parts[0] for m in changed if m.path.is_relative_to(MODS_DIR)})
+    failed: list[str] = []
+    for name in mods:
+        checked = c.run(f'herdr-app check "{MODS_DIR / name}"', hide=True, warn=True)
+        print(f"[herdr] {name}: {(checked.stdout + checked.stderr).strip() or checked.exited}")
+        if not checked.ok:
+            failed.append(name)
+    if failed:
+        raise Exit(f"[herdr] failed the check: {', '.join(failed)}")
+    if fonts:
+        print("[herdr] a font changed: restarting Herdr")
+        _ = c.run("herdr-app do app.restart", hide=True)
+    elif changed:
+        status = c.run("herdr-app status", hide=True, warn=True)
+        print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
 
 
 @task(

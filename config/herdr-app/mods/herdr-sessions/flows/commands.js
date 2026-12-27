@@ -7,6 +7,7 @@ import { inOrder } from "../core/questions.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
 import { createAgentSessions } from "./agent-sessions.js";
 import { createClosings } from "./closings.js";
+import { readDrivers } from "./drivers.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
 import { nameSessions } from "./name-tabs.js";
@@ -16,6 +17,7 @@ import { createQuestions } from "./questions.js";
 import { noteRestore, restoreSessions } from "./restore.js";
 import { saveSnapshot } from "./save.js";
 import { createSubagents } from "./subagents.js";
+import { createUnsaved } from "./unsaved.js";
 
 /** @import { ReplyQuestion } from "../core/closing.js" */
 /** @import { Host } from "./host-type.js" */
@@ -77,6 +79,7 @@ export function createCommands(host, settings) {
   const subagents = createSubagents(host);
   const questions = createQuestions(host);
   const closings = createClosings(host, others);
+  const unsaved = createUnsaved(host);
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings, others),
@@ -107,6 +110,8 @@ export function createCommands(host, settings) {
         models: await models.read(sessions),
         subagents: await subagents.read(sessions),
         questions: joinQuestions(await questions.read(sessions), replies, dismissed),
+        unsaved: unsaved.read(sessions, resting),
+        drivers: await readDrivers(host, sessions),
       };
     },
     /** @returns {Promise<string[]>} */

@@ -59,23 +59,25 @@ back after a reboot, and names tabs after what their session is doing.
 [How it works](restore.md#getting-spaces-and-agent-sessions-back-after-a-reboot).
 
 - **Runs**: `hc` and `herdr-app do`; the system's own shell to list processes, read very large files
-  and delete the oldest of its own snapshots; `claude -p` to name a tab, or the command you set
-  instead; and, in the panes it restores, `claude --resume <id>`, `claude attach <id>`,
-  `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
+  and delete the oldest of its own snapshots; `git`, to read only, in the folder of each Claude Code
+  session at rest, once a minute at most, for whether its work is saved; `claude -p` to name a tab,
+  or the command you set instead; and, in the panes it restores, `claude --resume <id>`,
+  `claude attach <id>`, `codex resume <id>`, `copilot --resume=<id>` or `agy --conversation <id>`.
 - **Reads**: Herdr's own layout and terminals, Claude Code's session records, transcripts and the
   records of a session's subagents under `~/.claude/`, `~/.cache/claude-status/` for each session's
   model and effort, while a terminal runs one of them, which session it has from the files of Codex
   (`~/.codex/`), Copilot (`~/.copilot/session-state/`) or Antigravity
   (`~/.gemini/antigravity-cli/`), the questions agents put on your list
-  (`~/.local/state/parallel-agents-taudelta/questions/`), the end of a session's transcript once
-  each time it finishes, for a question to you, and, only with a naming command of your own, the
-  screens of other agents.
+  (`~/.local/state/parallel-agents-taudelta/questions/`), its record of who started each open
+  session (`sessions/` beside it), the end of a session's transcript once each time it finishes, for
+  a question to you, and, only with a naming command of your own, the screens of other agents.
 - **Writes**: `~/.local/state/herdr-sessions/`, whether naming is off in its own local storage, the
   names of tabs, the spaces it restores, and in Herdr's shared state
   (`~/.config/herdr-app/shared.json`) each agent's model and effort, for the
   [forest spirits](creatures.md#agent-states-as-forest-spirits), and what each running subagent was
   asked to do in a few words and the questions that wait for you, those at the end of a reply
-  included, for the [sidebar](sidebar.md#tsukimori-sidebar).
+  included, for the [sidebar](sidebar.md#tsukimori-sidebar), and how many files and commits of a
+  session at rest are not saved, for the [clearing](creatures.md#tsukimori-clearing).
 - **Sends**: **the latest prompts and replies of a session go to the model that names its tab**,
   through your own `claude` and on your plan. That is on from the start. Turn it off with **Turn
   session auto-naming on or off** in the command palette.
@@ -116,8 +118,11 @@ A moonlit clearing in the place of the sidebar and the terminals, with a creatur
 and its subagents, and a festival of all the creatures.
 [How it works](creatures.md#tsukimori-clearing).
 
-- **Runs**: only Herdr's own commands, to show and hide it and to select what you click.
+- **Runs**: Herdr's own commands, to show and hide it and to select what you click. For the decision
+  page, when you ask for it and once each time the clearing opens: the system's own shell on
+  Windows, `ss` on Linux, to see whether the page is there, and your browser to show it (through
+  `xdg-open` on Linux and `open` on macOS). The page itself is never asked anything.
 - **Reads**: Herdr's spaces, agents and terminals, and what herdr-sessions says of them.
-- **Writes**: two values in Herdr's shared state: which scene shows, and whether the sidebar was
-  open.
+- **Writes**: three values in Herdr's shared state: which scene shows, whether the sidebar was open,
+  and which questions you put off.
 - **Sends**: nothing.

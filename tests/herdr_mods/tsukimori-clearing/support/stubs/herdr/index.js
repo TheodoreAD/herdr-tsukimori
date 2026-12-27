@@ -7,8 +7,14 @@ const fake = () => /** @type {never} */ (/** @type {Record<string, unknown>} */ 
 
 export const agents = () => fake().host.agents();
 export const checking = () => fake().host.checking();
+export const exec = async (/** @type {string} */ command, /** @type {string[]} */ args) => {
+  const { out, failure } = await fake().host.exec(command, args);
+  return { code: failure === null ? 0 : 1, stdout: `${out}\n`, stderr: failure ?? "" };
+};
+export const notify = (/** @type {{ title: string, body: string, level: "info" | "warning" | "error" }} */ note) => fake().host.notify(note);
 export const layout = () => fake().host.layout();
 export const nextCommand = () => fake().host.nextCommand();
+export const panes = () => fake().host.panes();
 export const props = () => fake().host.props();
 export const run = (/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) => fake().host.run(name, args);
 export const setShared = (/** @type {string} */ key, /** @type {unknown} */ value) => fake().host.setShared(key, value);

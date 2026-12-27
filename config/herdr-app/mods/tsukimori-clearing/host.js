@@ -4,8 +4,11 @@
 import {
   agents,
   checking,
+  exec,
   layout,
   nextCommand,
+  notify,
+  panes,
   props,
   run,
   setShared,
@@ -16,8 +19,13 @@ import {
   theme,
   window,
 } from "herdr";
+// Herdr's engine names its built-in modules without the `node:` prefix.
+// biome-ignore lint/style/useNodejsImportProtocol: see above
+import process from "process";
 
 /** @import { Host } from "./flows/host-type.js" */
+
+const EXEC_TIMEOUT_MS = 15_000;
 
 /** @returns {Host} */
 export function createHost() {
@@ -25,6 +33,7 @@ export function createHost() {
     agents: () => agents(),
     spaces: () => spaces(),
     terminals: () => terminals(),
+    panes: () => panes(),
     layout: () => layout(),
     run: (name, args) => {
       run(name, args);
@@ -44,6 +53,21 @@ export function createHost() {
     now: () => Date.now(),
     nextCommand: () => nextCommand(),
     checking: () => checking(),
+    platform: process.platform,
+    notify: (note) => {
+      notify(note);
+    },
+    exec: async (command, args) => {
+      try {
+        const done = await exec(command, args, { timeout: EXEC_TIMEOUT_MS });
+        return {
+          out: done.stdout.trim(),
+          failure: done.code === 0 ? null : done.stderr.trim() || `exit code ${done.code}`,
+        };
+      } catch (error) {
+        return { out: "", failure: error instanceof Error ? error.message : String(error) };
+      }
+    },
     warn: (message) => console.warn(`tsukimori-clearing: ${message}`),
   };
 }

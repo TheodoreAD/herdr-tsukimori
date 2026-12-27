@@ -9,8 +9,9 @@
   programs a mod runs. For a new PATH entry: quit Herdr, end `herdr-core.exe` in Task Manager (this
   ends every running terminal and agent), start Herdr again.
 - **A restart can delete every space** (herdr-core 0.1.22, seen 2026-11-28; on 2026-11-30 the same
-  version kept every space, with the same terminal addresses, across a Start-menu restart, so it
-  doesn't happen every time). A terminal with `keep` should come back after a reboot as a shell in
+  version kept every space, with the same terminal addresses, across a Start-menu restart, and on
+  2026-12-23 herdr-core 0.1.23 kept all 7, with all 16 Claude Code sessions running again each in its
+  space, so it doesn't happen every time). A terminal with `keep` should come back after a reboot as a shell in
   its last folder. But Windows shutdown ends the shells so that the core records them as normal
   exits (`exited`, exit code 1, in `%LOCALAPPDATA%\herdr-core\default\terminals.json`) rather than
   as lost. A normal exit closes the pane, an empty tab closes, and so does its space. The mods

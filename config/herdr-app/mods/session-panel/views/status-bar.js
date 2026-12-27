@@ -21,6 +21,7 @@ import {
 } from "herdr";
 import { nextWaiting, waitingAgents } from "../core/need-you.js";
 import { fitBar, withModel } from "../core/status-bar.js";
+import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "../shared/polling.js";
 import { monoFont } from "./glyphs.js";
 import { cachePill, contextPill, gitPill, limitWindow, modelPill, pill, timeLeft, toolchainsPill } from "./pills.js";
@@ -226,6 +227,8 @@ export class StatusBar {
     const waiting = this.waiting();
     const limits = this.orderedLimits();
     const need = waiting.length === 0 ? null : `${waiting.length} ${waiting.length === 1 ? "needs" : "need"} you`;
+    const questions = deskTotal(shared(DESK_KEY)) ?? 0;
+    const desk = questions === 0 ? null : `✉ ${questions}`;
     const changes = [
       f.ahead ? `↑${f.ahead}` : "",
       f.behind ? `↓${f.behind}` : "",
@@ -244,6 +247,7 @@ export class StatusBar {
       context: f.context ? whole(f.context) : undefined,
       cache: f.cache_expires ? timeLeft(f.cache_expires) : undefined,
       need: need ?? undefined,
+      desk: desk ?? undefined,
       limits: limits.map((program) => program.windows.map((window) => timeLeft(window.resets))),
     });
 
@@ -275,6 +279,16 @@ export class StatusBar {
           .hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => this.goToNext(cx))
           .child(need),
+      );
+    if (desk !== null && shown.desk)
+      account.child(
+        pill(t, "st-desk")
+          .cursor_pointer()
+          .tooltip(`Crowley: ${questions} to decide`)
+          .bg(t.blocked)
+          .text_color(t.chrome)
+          .on_click(() => run("tsukimori-clearing.decide"))
+          .child(desk),
       );
     if (shown.limits)
       for (const program of shown.others ? this.limits : limits.slice(0, 1))

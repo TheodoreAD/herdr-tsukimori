@@ -9,6 +9,7 @@ import { hasRoom, readTenants, seat, settle } from "../core/places.js";
 import { entries, following, putOffIds, withPutOff } from "../core/queue.js";
 import { decisions, listen, openDecisions, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
+import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
 import { clearing } from "./clearing.js";
 import { brush, fitPixel, HIGH, WIDE } from "./draw.js";
 import { festival } from "./festival.js";
@@ -49,6 +50,11 @@ const STARS = [
   [330, 120],
 ];
 
+/** @param {unknown} desk the shared counts */
+const decideLabel = (desk) => {
+  const waiting = deskTotal(desk) ?? 0;
+  return waiting === 0 ? "Decide  D" : `Decide  ✉ ${waiting}  D`;
+};
 const PLACES_KEY = "tsukimori-clearing.places"; // which project lives where
 const PUT_OFF_KEY = "tsukimori-clearing.put-off"; // ids of questions
 const AGAIN_MS = 600; // no second session closes sooner: a double click must not close the next one
@@ -492,8 +498,12 @@ export class SceneView {
             el
               .child(line())
               .child(
-                this.button("decide", "Decide  D", "Open the decision page, or bring it forward", false, () =>
-                  openDecisions(host),
+                this.button(
+                  "decide",
+                  decideLabel(host.shared(DESK_KEY)),
+                  "Open the decision page, or bring it forward",
+                  false,
+                  () => openDecisions(host),
                 ),
               ),
           )

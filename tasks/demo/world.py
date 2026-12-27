@@ -305,6 +305,17 @@ def fetch(station: str) -> Json:
 '''
 
 
+def desk(name: str, folder: Path, questions: int) -> None:
+    """What a project's decision page says is waiting, in the form plan-conveyor's desk writes."""
+    subject = {"topic": "", "title": "Before the next release", "questions": questions, "blocking": 0, "put_off": 0}
+    put(
+        HOME / ".local" / "state" / "plan-conveyor" / "desk" / name / "waiting.json",
+        json.dumps(
+            {"schema": "desk-waiting/1", "repo": str(folder), "title": name, "private": False, "subjects": [subject]}
+        ),
+    )
+
+
 def build() -> list[tuple[str, list[Json]]]:
     put(
         HOME / ".gitconfig",
@@ -483,6 +494,8 @@ def build() -> list[tuple[str, list[Json]]]:
 
     copilot_id = sid("copilot")
     copilot(copilot_id, crane)
+    desk("tidepool", tide, questions=3)
+    desk("lantern-post", lamp, questions=1)
 
     return [
         (

@@ -69,7 +69,7 @@ test("parts leave a narrowing bar in one order, and what stays fits", () => {
     for (const part of DROP_ORDER) if (!shown[part] && !gone.includes(part)) gone.push(part);
     if (DROP_ORDER.some((part) => shown[part])) assert.ok(barWidth(FULL, shown) <= width, `at ${width}`);
   }
-  assert.deepEqual(gone, ["otherResets", "tools", "cache", "resets", "effort", "others", "changes", "context", "model", "limits", "need"]);
+  assert.deepEqual(gone, ["otherResets", "tools", "cache", "resets", "effort", "others", "changes", "context", "model", "limits", "need", "desk"]);
 });
 
 for (const { width, left } of [

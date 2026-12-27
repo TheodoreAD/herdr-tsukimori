@@ -31,10 +31,12 @@
     ".codex/sessions",
     ".copilot/session-state",
     ".gemini/antigravity-cli",
-    ".local/state/herdr-sessions"
+    ".local/state/herdr-sessions",
+    ".local/state/plan-conveyor/desk"
   ],
   "keys": [
     "tsukimori.agent-models",
+    "tsukimori.desk",
     "tsukimori.dismissed-questions",
     "tsukimori.drivers",
     "tsukimori.other-models",

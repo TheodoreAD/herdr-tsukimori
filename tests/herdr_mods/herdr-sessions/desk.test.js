@@ -1,7 +1,8 @@
 // What the decision pages say is waiting, in the form their `waiting.json` has.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deskSubjects } from "../../../config/herdr-app/mods/tsukimori-clearing/core/desk.js";
+import { deskCounts, deskSubjects } from "../../../config/herdr-app/mods/herdr-sessions/core/desk.js";
+import { deskTotal, repoCount } from "../../../config/herdr-app/mods/herdr-sessions/shared/desk-count.js";
 
 const OVENS = {
   topic: "ovens",
@@ -77,4 +78,21 @@ test("a file that is cut off, empty or of another form is passed over, and the o
 test("a field that is missing or wrong is nothing, never an error", () => {
   const [one] = deskSubjects([desk([{ questions: 1, blocking: "2", sessions: [3, "", "a"] }])]).subjects;
   assert.deepEqual([one?.title, one?.topic, one?.blocking, one?.sessions], ["No subject", "", 0, ["a"]]);
+});
+
+test("the total is every question that can be answered, and each project that may be named has its own", () => {
+  const counts = deskCounts([
+    desk([OVENS, { ...OVENS, title: "Flour", questions: 3 }], { repo: "C:\\Work\\Bakery" }),
+    desk([OVENS], { repo: "/work/secret", private: true }),
+    desk([{ ...OVENS, questions: 0, put_off: 4 }], { repo: "/work/mill" }),
+  ]);
+  assert.deepEqual(counts, { total: 7, repos: { "c:/work/bakery": 5 } });
+  assert.equal(repoCount(counts, "c:\\work\\bakery\\"), 5);
+  assert.equal(repoCount(counts, "/work/secret"), 0);
+});
+
+test("a shared value that is not there or not a count shows nothing", () => {
+  assert.equal(deskTotal(undefined), null);
+  assert.equal(deskTotal({ total: "3" }), 0);
+  assert.equal(repoCount({ repos: null }, "/work"), 0);
 });

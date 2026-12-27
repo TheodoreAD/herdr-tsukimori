@@ -24,6 +24,7 @@ import { menuAnchor } from "../core/top-row.js";
 import { groupOrder, groupRows } from "../core/worktrees.js";
 import { ASK_KEY } from "../flows/keys.js";
 import { MOD_NAME } from "../flows/settings-file.js";
+import { DESK_KEY, repoCount } from "../shared/desk-count.js";
 import { MOVE_MENU_WIDTH, moveMenuHeight } from "./move-menu.js";
 import { NameField } from "./name-field.js";
 import { insideCount } from "./questions.js";
@@ -283,6 +284,7 @@ export class SpacesPanel {
     const { id } = row.space;
     const offering = row.space.machine === null && this.hoveredSpace === id && this.drag.dragged() === null;
     const movable = offering && row.tree === null;
+    const waiting = row.space.machine === null ? repoCount(this.host.shared(DESK_KEY), row.space.folder) : 0;
     // No spirit on a space: the spirits are the sessions', on the tabs and agents beneath it.
     const lit = row.space.active && !model.quiet(row.space);
     const line = h_flex()
@@ -314,6 +316,26 @@ export class SpacesPanel {
         cx.notify();
       })
       .child(nameChip(row.name, row.wash, row.space.active ? t.foreground : t.muted))
+      .when(waiting > 0, (el) =>
+        el.child(
+          div()
+            .id(`desk-${id}`)
+            .flex_none()
+            .px(6)
+            .rounded(8)
+            .bg(t.blocked)
+            .text_color(t.background)
+            .text_size(TEXT.caption)
+            .cursor_pointer()
+            .tooltip(`Crowley: ${waiting} to decide in this repo`)
+            .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+            .on_click((_event, cx) => {
+              cx.stop_propagation();
+              this.host.run("tsukimori-clearing.decide");
+            })
+            .child(`✉ ${waiting}`),
+        ),
+      )
       .child(
         div()
           .flex_1()

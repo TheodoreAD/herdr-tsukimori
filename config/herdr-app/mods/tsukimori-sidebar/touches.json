@@ -39,6 +39,7 @@
     "tsukimori-sidebar.tab",
     "tsukimori-sidebar.view",
     "tsukimori.agent-models",
+    "tsukimori.desk",
     "tsukimori.dismissed-questions",
     "tsukimori.open-call",
     "tsukimori.questions",

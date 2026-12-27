@@ -1,7 +1,8 @@
 // What waits on the decision pages, one page for each project, out of the `waiting.json` that plan-conveyor's desk
 // keeps for each.
 
-import { isRecord, textOrNull } from "./meadow.js";
+import { folderKey } from "../shared/desk-count.js";
+import { isRecord } from "../shared/json.js";
 
 export const SCHEMA = "desk-waiting/1";
 
@@ -18,6 +19,9 @@ export const SCHEMA = "desk-waiting/1";
  * @property {number} putOff
  * @property {string[]} sessions the names or ids of those that asked
  */
+
+/** @param {unknown} value */
+const textOrNull = (value) => (typeof value === "string" && value !== "" ? value : null);
 
 /** @param {unknown} value */
 const count = (value) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0);
@@ -69,4 +73,22 @@ export function deskSubjects(files) {
       .toSorted((a, b) => b.blocking - a.blocking || b.questions - a.questions || (a.title < b.title ? -1 : 1)),
     hidden: kept.reduce((sum, one) => sum + one.questions, 0),
   };
+}
+
+/**
+ * What Herdr shows: the number on the decision pages, and each project's own. A project that may not be shown counts
+ * in the total and has no entry of its own.
+ * @param {readonly string[]} files the text of each project's `waiting.json`
+ * @returns {import("../shared/desk-count.js").DeskCounts}
+ */
+export function deskCounts(files) {
+  const { subjects, hidden } = deskSubjects(files);
+  /** @type {Record<string, number>} */
+  const repos = {};
+  for (const { repo, questions } of subjects) {
+    if (repo === "" || questions === 0) continue;
+    const key = folderKey(repo);
+    repos[key] = (repos[key] ?? 0) + questions;
+  }
+  return { total: subjects.reduce((sum, one) => sum + one.questions, hidden), repos };
 }

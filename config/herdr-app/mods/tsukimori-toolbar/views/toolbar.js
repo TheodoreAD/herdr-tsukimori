@@ -23,6 +23,7 @@ import { createCommandHandler } from "../flows/commands.js";
 import { createPanelMemory } from "../flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { toolbarModel } from "../flows/toolbar-model.js";
+import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
 import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT, windowButton } from "./ui.js";
 
 /** @import { Context, AsyncContext, Element } from "gpui-kit" */
@@ -36,6 +37,9 @@ const MEMORY_EVERY_MS = 300;
 const FIRST_WIDTH = 1200;
 /** The popup the + opens: Herdr's own menu of what a new tab can be. */
 const NEW_TAB_MENU = { mod: "new-menu", kind: /** @type {const} */ ("popup"), width: 250, height: 512 };
+/** The room the Crowley button takes, with its gap, without and with a number, in px. */
+const CROWLEY_WIDTH = 88;
+const CROWLEY_COUNT_WIDTH = 30;
 
 export class ToolbarView {
   /** @param {Host} host */
@@ -120,13 +124,20 @@ export class ToolbarView {
     if (missing) cx.timer.after(FILES_EVERY_MS, (cx) => void cx.spawn((cx) => this.lookForFiles(cx)));
   }
 
+  /** @returns {import("../flows/toolbar-model.js").ToolbarModel} what fits beside the Crowley button */
+  model() {
+    const desk = deskTotal(this.host.shared(DESK_KEY));
+    const taken = desk === null ? 0 : CROWLEY_WIDTH + (desk > 0 ? CROWLEY_COUNT_WIDTH : 0);
+    return toolbarModel(this.host, this.buttons, this.files, this.width - taken);
+  }
+
   // ---- the ⋮ menu
 
   /** Opens the ⋮ menu: a popup that is another copy of this mod, handed what it needs as props. */
   openMenu() {
     const { host } = this;
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.files, this.width);
+    const model = this.model();
     const at = menuAnchor(this.moreBounds, this.barBounds, this.settings.menuWidth * zoom);
     // A bar's place is only measured when the pointer crosses it, so a menu opened first from the keyboard
     // has no anchor, and a popup with none opens at the pointer, which can be anywhere. Centered, it is at
@@ -228,7 +239,8 @@ export class ToolbarView {
     const { host } = this;
     const t = host.theme();
     const zoom = host.zoom();
-    const model = toolbarModel(host, this.buttons, this.files, this.width);
+    const model = this.model();
+    const desk = deskTotal(host.shared(DESK_KEY));
     this.visibleIds = model.visible.map((button) => button.id);
     const drag = this.drag?.active ? this.drag : undefined;
     const root = h_flex()
@@ -274,6 +286,7 @@ export class ToolbarView {
       .when(model.search.kind !== "none", (el) => el.child(this.search(model, t)))
       .when(model.search.kind === "field" && model.search.commands, (el) => el.child(this.commands(model, t)))
       .when(model.search.kind !== "none", (el) => el.child(div().flex_1().min_w(0)))
+      .when(desk !== null, (el) => el.child(this.crowley(desk ?? 0, t)))
       .child(this.toolbar(model, t, drag))
       .when(model.controls.length > 0, (el) =>
         el.child(
@@ -379,6 +392,40 @@ export class ToolbarView {
             .id("commands-shortcut")
             .child(commandsShortcut ?? ""),
         ),
+      );
+  }
+
+  /**
+   * The way to the decision page, with how many questions wait there.
+   * @param {number} waiting
+   * @param {import("../flows/host-type.js").Theme} t
+   * @returns {Element}
+   */
+  crowley(waiting, t) {
+    const label = waiting === 0 ? "Crowley: nothing waits" : `Crowley: ${waiting} to decide`;
+    return h_flex()
+      .id("crowley")
+      .h(BUTTON_HEIGHT)
+      .flex_none()
+      .px(9)
+      .gap(6)
+      .items_center()
+      .rounded(7)
+      .border(1)
+      .border_color(waiting > 0 ? t.blocked : t.border)
+      .text_color(waiting > 0 ? t.foreground : t.muted)
+      .cursor_pointer()
+      .tooltip(label)
+      .accessibility_label(label)
+      .hover((s) => s.bg(t.hover))
+      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+      .on_click((_event, cx) => {
+        cx.stop_propagation();
+        if (!this.clickIsStale()) runCommand(this.host, "Crowley", "tsukimori-clearing.decide");
+      })
+      .child("✉ Crowley")
+      .when(waiting > 0, (el) =>
+        el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.chrome).text_size(11).child(String(waiting))),
       );
   }
 

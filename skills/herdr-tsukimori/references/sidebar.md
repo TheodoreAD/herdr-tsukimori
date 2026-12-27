@@ -64,6 +64,9 @@ first while **Recent** is chosen; an `agents` block is always as **Waiting** is.
   it does, and so does **No answer needed** on the question's card. The reply is read for Claude
   Code, Codex, Copilot and Antigravity, and not for a session that another agent started, whose
   questions go to that agent.
+- **✉ 2** on a space's row is how many questions wait on the decision page for the project in that
+  folder; a click opens the page. A project the page keeps private has none. It needs the
+  herdr-sessions mod.
 - **Questions** belong to the session that asked. While it has open ones, its row shows `?` and
   their number where its age was, in the colour of a blocked agent; a pinned agent keeps its pin
   beside it. Click that to show or hide them: a bulleted row for each hangs from the session, before

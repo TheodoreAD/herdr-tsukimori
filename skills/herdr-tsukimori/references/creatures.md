@@ -163,7 +163,8 @@ light theme shows the same place at dusk.
   palette has it as "Decision page". The button shows only when the page was there as the clearing
   opened; without a page you are told so. On Windows it opens in your default browser, which has to
   be Chrome, Edge, Brave or Vivaldi for a window without tabs; elsewhere it opens as a tab, and an
-  open one is not found.
+  open one is not found. The button says how many questions wait, as **✉ 4**, when the
+  herdr-sessions mod runs.
 - **Tiny creatures at a session's feet** are its running subagents, each a creature of the model it
   runs on: up to six, and from seven on five and a number. Hover over one for its name. In a smaller
   window they are small lights over the session.

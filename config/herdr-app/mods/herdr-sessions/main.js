@@ -34,6 +34,7 @@ import { restingAgents } from "./core/closing.js";
 import { withOthers } from "./core/models.js";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
+import { DESK_KEY } from "./shared/desk-count.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
@@ -184,6 +185,12 @@ export default class HerdrSessions extends View {
           if (JSON.stringify(value) !== JSON.stringify(shared(key))) setShared(key, value);
       } catch (error) {
         console.warn(`herdr-sessions: agents: ${oneLine(error)}`);
+      }
+      try {
+        const desk = await (await this.commands).desk();
+        if (JSON.stringify(desk) !== JSON.stringify(shared(DESK_KEY) ?? null)) setShared(DESK_KEY, desk);
+      } catch (error) {
+        console.warn(`herdr-sessions: decision pages: ${oneLine(error)}`);
       }
       this.reading = false;
     });

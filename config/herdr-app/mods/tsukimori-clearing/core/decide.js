@@ -4,7 +4,7 @@
 /** @typedef {{ command: string, args: string[] }} CommandLine */
 
 /** The one place that says where the page is. @type {Page} */
-export const PAGE = { port: 8791, path: "/decide/index.html", title: "Decide" };
+export const PAGE = { port: 8790, path: "/", title: "Crowley" };
 
 /** @param {Page} page */
 export const addressOf = ({ port, path }) => `http://127.0.0.1:${port}${path}`;
@@ -28,7 +28,7 @@ const LISTENS = (port) =>
  * "none" where nothing listens.
  *
  * It is the default browser that opens it, since the page keeps there what is half typed. A browser that knows no
- * window without tabs opens it as it opens any address. A window is known by its title, "Decide" or "(3) Decide",
+ * window without tabs opens it as it opens any address. A window is known by its title, "Crowley" or "(3) Crowley",
  * with the browser's name after it when the page is a tab. UI Automation finds it, which needs nothing compiled.
  * There is no double quote in it, since it is handed over as one argument.
  * @param {Page} page

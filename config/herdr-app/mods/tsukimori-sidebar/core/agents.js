@@ -102,6 +102,15 @@ export function leadPane(tabId, panes) {
 }
 
 /**
+ * Whether a terminal's title only says where its shell is, as an agent that sets none leaves it.
+ * @param {string | undefined} title
+ */
+function isPath(title) {
+  // cleanTitle would strip a path's leading ~ or /: test the title with only its status glyph gone.
+  return /^[~/]|^[A-Za-z]:\\/u.test((title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+}
+
+/**
  * What a tab is called for a row: its own name, unless nobody named it and its terminal has a
  * telling title of its own, which Herdr's tab bar shows as well.
  * @param {{ name: string, named: boolean }} tab
@@ -111,13 +120,11 @@ export function leadPane(tabId, panes) {
 export function tabTitle(tab, lead) {
   const program = lead?.program?.name ?? null;
   const live = cleanTitle(lead?.title);
-  // cleanTitle would strip a path's leading ~ or /: test the title with only its status glyph gone.
-  const path = /^[~/]|^[A-Za-z]:\\/u.test((lead?.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling =
     live !== "" &&
     live !== (lead?.terminal ?? lead?.address) &&
     live !== program &&
-    !path &&
+    !isPath(lead?.title) &&
     !live.includes("@") &&
     live.toLowerCase() !== lead?.program?.key;
   return (tab.name === program || !tab.named) && telling ? live : tab.name;
@@ -342,7 +349,7 @@ export function stampAgentChanges(changes, agents, now) {
  */
 export function rowName(agent, label, nameBy) {
   const tab = agent.tab_name || label;
-  return nameBy === "title" ? cleanTitle(agent.title) || tab : tab;
+  return nameBy === "title" && !isPath(agent.title) ? cleanTitle(agent.title) || tab : tab;
 }
 
 /**

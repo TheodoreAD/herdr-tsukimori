@@ -10,6 +10,7 @@ export const REPLY_CHARS = 160;
 export const RECAP_CHARS = 600;
 const MARKS = ['"type":"user"', '"type":"assistant"', '"queued_command"', '"away_summary"'];
 const NOT_A_PROMPT = ["isSidechain", "isMeta", "isCompactSummary", "isVisibleInTranscriptOnly"];
+const PASTE_TAG = /<\/?pasted_content\b[^>]*>/gu;
 
 /**
  * @typedef {object} Turn
@@ -61,7 +62,8 @@ export function typed(record) {
       .map((block) => (Object.hasOwn(block, "text") ? textOf(block.text) : ""))
       .join(" ");
   }
-  const text = squeeze(textOf(content));
+  // Claude Code wraps a paste in a tag, and a prompt that begins with one is still the person's.
+  const text = squeeze(textOf(content).replace(PASTE_TAG, " "));
   return text === "" || text.startsWith("<") || text.startsWith("[Request interrupted") ? undefined : text;
 }
 

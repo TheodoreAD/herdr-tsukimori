@@ -46,6 +46,4 @@ packages = ["tasks"]
 default-groups = ["dev", "docs"]
 
 [tool.uv.sources]
-# Pinned to a commit of repo-tasks, because the release tasks this repository needs are newer than its last
-# release (v0.15.0). Go back to a tag with the next one: `tag = "vX.Y.Z"` here, then `uv lock`.
-repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", rev = "0558f68e769a6eb09cdb04f6ffddef18effec4fb" }
+repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.18.0" }

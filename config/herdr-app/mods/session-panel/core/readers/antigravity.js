@@ -29,6 +29,9 @@ const TOOLS = {
   ],
   read_file: (args) => ["Read", { file_path: args.Path, from: args.StartLine, to: args.EndLine }],
   search_web: (args) => ["WebSearch", args],
+  write_file: (args) => ["Write", { file_path: args.Path, content: args.Content }],
+  // What the subagent does is in a conversation of its own, which is not read: the call says what it was asked.
+  invoke_subagent: (args) => ["Agent", { description: args.Role, prompt: args.Prompt, subagent_type: args.TypeName }],
   edit_file: (args) => {
     const edits = asList(args.Edits).map((edit) => replaced(asRecord(edit)));
     if (edits.length === 0) return ["Edit", { file_path: args.Path, ...replaced(args) }];

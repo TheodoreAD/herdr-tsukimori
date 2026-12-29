@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { apiPrice } from "../../../config/herdr-app/mods/session-panel/core/readers/api-prices.js";
+import { readCodex } from "../../../config/herdr-app/mods/session-panel/core/readers/codex.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { answer, createFakeHost, HOME } from "./support/fake-host.js";
 
@@ -284,4 +285,17 @@ test("a call over 272,000 tokens costs twice as much, and an unknown model nothi
   assert.equal(apiPrice("gpt-6.2-sol", tokens).toFixed(4), "0.3000");
   assert.equal(apiPrice("gpt-6.2-sol", { ...tokens, in: 300_000 }).toFixed(4), "1.3500");
   assert.equal(apiPrice("gpt-9-moon", tokens), 0);
+});
+
+test("a command's row has the script, however the shell was started", () => {
+  const said = (/** @type {string[]} */ argv) => {
+    const [call] = readCodex(JSON.parse(command("c", "", { command: argv })), {});
+    return call?.kind === "call" ? [call.like, call.args.command] : undefined;
+  };
+  const pwsh = "C:\\bin\\pwsh.exe";
+
+  assert.deepEqual(said([pwsh, "-NoProfile", "-Command", "git status"]), ["PowerShell", "git status"]);
+  assert.deepEqual(said([pwsh, "-Command", "git status"]), ["PowerShell", "git status"]);
+  assert.deepEqual(said(["/bin/bash", "-lc", "git status"]), ["Bash", "git status"]);
+  assert.deepEqual(said(["git", "log", "-n", "1"]), ["Bash", "git log -n 1"]);
 });

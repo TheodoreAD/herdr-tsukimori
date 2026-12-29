@@ -38,7 +38,8 @@ const TOOLS = {
   web_search: ["WebSearch", (args) => args],
   task: ["Agent", agent],
   search_code_subagent: ["Agent", agent],
-  ask_user: ["AskUserQuestion", (args) => ({ questions: [{ question: args.question }] })],
+  // 1.0.129 asks with `message` and a form to fill in.
+  ask_user: ["AskUserQuestion", (args) => ({ questions: [{ question: args.message ?? args.question }] })],
 };
 
 /**

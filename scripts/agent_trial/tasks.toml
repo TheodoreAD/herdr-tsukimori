@@ -88,3 +88,70 @@ subagent's first prompt, as records of type `attachment` with older times, so th
 `beganAt` must return the time of the first record of type `user` or `assistant`; when the text that was read holds no
 such record, the last time found in it; and undefined when there is no time. A line can be cut off or invalid.
 """
+
+# The second round, 2026-12-30: tasks of the size Sonnet gets, and two that nobody had done yet, whose checks lie in
+# checks/. They are listed after their parent commit, so no clone holds them.
+
+[tasks.wsl-noise]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "f46cc122a9e87aba4a81f467980b0be56bf11421"
+checks = "checks/wsl-noise"
+setup = ["uv", "sync", "--frozen"]
+check = ["uv", "run", "--frozen", "pytest", "-q", "-p", "no:cacheprovider", "tests/unit/test_wsl_noise_check.py"]
+brief = """
+tests/unit/test_herdr_deployed_mods.py fails on a Linux machine where no desktop portal runs: `herdr-app check` passes
+each mod and exits 0, but also prints a D-Bus notice such as
+`zbus::proxy: Failed to populate the cache: org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable`,
+and the test asserts that the output does not hold "error" in any case. Add a function `error_lines(said: str) ->
+list[str]` to that test file that returns the lines of the output that count as errors: every line that holds "error",
+in any letter case, except such D-Bus notices from `zbus`. Make the test use it in place of the substring assertion. A
+line that reports a real error must still fail the test, also when it stands beside a notice.
+"""
+
+[tasks.runner-tests]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "f46cc122a9e87aba4a81f467980b0be56bf11421"
+checks = "checks/runner-tests"
+timeout = 1500
+setup = ["uv", "sync", "--frozen"]
+check = ["uv", "run", "--frozen", "python", "mutate.py"]
+brief = """
+scripts/agent_trial/run.py has no unit tests. Write them with pytest in tests/unit/test_agent_trial.py. Cover what each
+of the five readers (claude_told, codex_told, cursor_told, agy_told, copilot_told) makes of the lines a program prints,
+and task_of, events, total, answered, clean_env, batch (above all that an agent whose limit is used up gets no more
+tasks) and table. Feed made-up lines of the shape the readers expect. No test may start a real agent, use the network,
+or read or write anything in the real home folder. The tests must pass on the code as it is, and should fail if its
+behaviour changes. Follow the style of the other tests in tests/unit.
+"""
+
+[tasks.step-pills]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "b637b0bc8a37d26309c7c9266b0308a608b0e27e"
+fixed = "0924d46ad325fb1c18aaaf82ce17b3dbb19678ab"
+timeout = 1500
+tests = ["tests/herdr_mods/session-panel/command-gist.test.js"]
+check = ["node", "--test", "tests/herdr_mods/session-panel/command-gist.test.js"]
+brief = """
+In config/herdr-app/mods/session-panel, a command's closed row in the timeline says what the command does:
+`commandGist` in core/commands/gist.js returns `{ does, also, line }`, and views/timeline.js draws `does` with a `+N`.
+Replace `also` with `steps` and draw a pill for each step.
+
+- `steps` is a list of `{ does, main, when }` in the order the steps run, each `does` only once; `does` of the gist is
+  among them with `main: true`.
+- A step that only looks (such as git status, cat, ls, Get-ChildItem) or only gets things ready is not listed beside one
+  that acts. Where the command only looks, all its looks are listed.
+- A file that is written is a step `write <file name>`: by Set-Content, Add-Content, Out-File, tee, or by a redirect of
+  a command that does no work of its own (a command that does work, such as a test run, keeps its name, and its
+  redirect is only its log). Where the file's name cannot be told it is `write`. Output thrown away and a redirect of
+  errors alone write nothing. A redirect's file is no longer read as an argument, also in `line`.
+- `when` is "each" for a step inside a loop (of bash or PowerShell, ForEach-Object included), "if" for one that runs only
+  on a condition, else "". What a condition or a loop itself asks is not inside it. A function's body is not a
+  condition.
+- In the row the main pill is in colour and the others faint, at most three pills, fewer beside a description, and `+N`
+  for the steps with no room. A pill says `each` or `if` before its step.
+
+The cached data of the panel changes shape, so see to its version.
+"""

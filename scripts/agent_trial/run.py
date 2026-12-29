@@ -33,7 +33,7 @@ from typing import Any, cast
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 AGENT_TIMEOUT_S = 600
-CHECK_TIMEOUT_S = 300
+CHECK_TIMEOUT_S = 3600  # a check waits for its turn among the machine's test runs, which counts against no agent
 QUICK_TIMEOUT_S = 120
 CLONE_DEPTH = 30
 # Words with which a program says that its limit is used up. An agent that says so is given no more tasks.
@@ -42,6 +42,12 @@ LIMIT_WORDS = re.compile(r"(usage|rate|quota|request)[ -]?limit|out of (ai )?cre
 PREAMBLE = """You are working alone in a copy of a repository, the current folder. Work only in this folder. Do not
 commit, do not push, do not use the web, do not start other agents, and do not ask questions.
 """
+# What one program's own shell needs to be told. Antigravity's hangs for good on a search with no path, whose input
+# never closes. Codex's sandbox on Windows lets node start no child process, which `node --test` does for each file.
+EXTRA = {
+    "agy": "Give every search a path, as in `rg pattern .`, and run one test file at a time.\n",
+    "codex": "Run JavaScript tests as `node --test --test-isolation=none <file>`.\n",
+}
 LOOKUP_END = """
 Do not change any file. End your reply with one line of exactly this form: ANSWER: <the value>
 """
@@ -73,6 +79,8 @@ class Task:
     setup: list[str] = field(default_factory=list)
     tests: list[str] = field(default_factory=list)
     check: list[str] = field(default_factory=list)
+    checks: str = ""  # a folder beside this file whose files the check needs, at their paths in the clone
+    timeout: int = AGENT_TIMEOUT_S
 
 
 @dataclass
@@ -113,6 +121,8 @@ def task_of(name: str, said: Json) -> Task:
         setup=many("setup"),
         tests=many("tests"),
         check=many("check"),
+        checks=one("checks"),
+        timeout=int(said.get("timeout", AGENT_TIMEOUT_S)),
     )
 
 
@@ -196,6 +206,8 @@ def hidden_check(task: Task, repo: Path) -> tuple[bool, str]:
     for path in task.tests:
         text = git(source(task.repo), "show", f"{task.fixed}:{path}")
         (repo / path).write_text(text, encoding="utf-8", newline="\n")
+    if task.checks:
+        shutil.copytree(HERE / task.checks, repo, dirs_exist_ok=True)
     code, out, err, late = call(task.check, repo, timeout=CHECK_TIMEOUT_S)
     return code == 0 and not late, out + err
 
@@ -518,12 +530,12 @@ def one_run(name: str, task: Task, rep: int, out: Path, model: str | None = None
         raise RuntimeError(f"{run} is already there: a run is never written over")
     prepare(task, repo)
     run.mkdir(parents=True, exist_ok=True)
-    brief = PREAMBLE + "\n" + task.brief + (LOOKUP_END if task.kind == "lookup" else CHANGE_END)
+    brief = PREAMBLE + EXTRA.get(name, "") + "\n" + task.brief + (LOOKUP_END if task.kind == "lookup" else CHANGE_END)
     (run / "brief.md").write_text(brief, encoding="utf-8")
     command, stdin = agent.command(model or agent.model, repo, brief, str(uuid.uuid4()))
     before = limit_of(name)
     started = time.monotonic()
-    code, stdout, stderr, late = call(command, repo, timeout=AGENT_TIMEOUT_S, stdin=stdin)
+    code, stdout, stderr, late = call(command, repo, timeout=task.timeout, stdin=stdin)
     minutes = (time.monotonic() - started) / 60
     (run / "stdout.jsonl").write_text(stdout, encoding="utf-8")
     (run / "stderr.txt").write_text(stderr, encoding="utf-8")
@@ -639,7 +651,7 @@ def table(out: Path) -> None:
 
 
 def check_tasks(out: Path) -> None:
-    for task in (t for t in tasks().values() if t.kind == "change"):
+    for task in (t for t in tasks().values() if t.kind == "change" and t.fixed):
         repo = out / f"check-{task.id}" / "repo"
         prepare(task, repo)
         before, _ = hidden_check(task, repo)

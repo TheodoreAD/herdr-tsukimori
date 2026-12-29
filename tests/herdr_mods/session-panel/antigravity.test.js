@@ -2,6 +2,7 @@
 // 2026-12-21, with invented words: a session of someone's does not go into this repository.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readAntigravity } from "../../../config/herdr-app/mods/session-panel/core/readers/antigravity.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { answer, createFakeHost, HOME } from "./support/fake-host.js";
 
@@ -169,4 +170,22 @@ test("the conversation is the last one the terminal's own process wrote to", asy
   assert.deepEqual(await createPanelService(fake.host).session({ program: "antigravity", pid: 8 }), {
     error: "no running Antigravity session under that process",
   });
+});
+
+test("a written file is an edit, and a subagent's start says what it was asked", () => {
+  const events = readAntigravity(
+    JSON.parse(
+      model(1, [
+        { name: "write_file", args: { Path: "/work/b.txt", Content: "new\n", Overwrite: true } },
+        { name: "invoke_subagent", args: { Role: "Auditor", Prompt: "Count the files.", TypeName: "research" } },
+      ]),
+    ),
+    {},
+  );
+  const calls = events.flatMap((event) => (event.kind === "call" ? [[event.like, event.args]] : []));
+
+  assert.deepEqual(calls, [
+    ["Write", { file_path: "/work/b.txt", content: "new\n" }],
+    ["Agent", { description: "Auditor", prompt: "Count the files.", subagent_type: "research" }],
+  ]);
 });

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { agentPatch, unifiedRows } from "../../../config/herdr-app/mods/session-panel/core/patch.js";
 import { workspaceFields } from "../../../config/herdr-app/mods/session-panel/shared/copilot-sessions.js";
+import { readCopilot } from "../../../config/herdr-app/mods/session-panel/core/readers/copilot.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { answer, createFakeHost, HOME } from "./support/fake-host.js";
 
@@ -249,4 +250,11 @@ test("a patch is read file by file, and a unified diff without its header", () =
 test("the names in a workspace file are read with and without quotes", () => {
   assert.deepEqual(workspaceFields('name: "a\\"b"\ncwd: C:\\x y\nlist:\n  - 1\n'), { name: 'a"b', cwd: "C:\\x y", list: "" });
   assert.deepEqual(workspaceFields(null), {});
+});
+
+test("a question to the person has its words, which 1.0.129 calls a message", () => {
+  const asked = JSON.parse(start("q1", "ask_user", { message: "Which file next?", requestedSchema: {} }));
+  const [call] = readCopilot(asked, {});
+
+  assert.deepEqual(call?.kind === "call" && call.args, { questions: [{ question: "Which file next?" }] });
 });

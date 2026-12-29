@@ -5,10 +5,6 @@ letter of a colour font moves without a script. Every letter is `EM` pixels high
 so one text size draws them all in the same scale.
 """
 
-# fontTools ships no type stubs, so everything it returns is unknown to the checker.
-# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownVariableType=false
-# pyright: reportUnknownArgumentType=false, reportUnknownParameterType=false
-
 from io import BytesIO
 
 from .clearing_spirits import every_spirit

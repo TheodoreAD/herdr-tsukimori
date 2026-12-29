@@ -83,7 +83,7 @@ const PROGRAMS = new Map([
   )
     .split(" ")
     .map((name) => /** @type {[string, Program]} */ ([name, PLAIN])),
-  ..."pytest ruff tsc eslint prettier biome jest vitest msbuild basedpyright pyright mypy"
+  ..."pytest ruff tsc eslint prettier biome jest vitest msbuild basedpyright pyright pyrefly mypy"
     .split(" ")
     .map((name) => /** @type {[string, Program]} */ ([name, program(0)])),
 ]);

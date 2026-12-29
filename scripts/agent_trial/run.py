@@ -33,7 +33,7 @@ from typing import Any, cast
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 AGENT_TIMEOUT_S = 600
-CHECK_TIMEOUT_S = 300
+CHECK_TIMEOUT_S = 3600  # a check waits for its turn among the machine's test runs, which counts against no agent
 QUICK_TIMEOUT_S = 120
 CLONE_DEPTH = 30
 # Words with which a program says that its limit is used up. An agent that says so is given no more tasks.

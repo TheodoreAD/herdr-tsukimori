@@ -42,8 +42,12 @@ LIMIT_WORDS = re.compile(r"(usage|rate|quota|request)[ -]?limit|out of (ai )?cre
 PREAMBLE = """You are working alone in a copy of a repository, the current folder. Work only in this folder. Do not
 commit, do not push, do not use the web, do not start other agents, and do not ask questions.
 """
-# Antigravity's shell hangs for good on a search with no path: its input never closes.
-EXTRA = {"agy": "Give every search a path, as in `rg pattern .`, and run one test file at a time.\n"}
+# What one program's own shell needs to be told. Antigravity's hangs for good on a search with no path, whose input
+# never closes. Codex's sandbox on Windows lets node start no child process, which `node --test` does for each file.
+EXTRA = {
+    "agy": "Give every search a path, as in `rg pattern .`, and run one test file at a time.\n",
+    "codex": "Run JavaScript tests as `node --test --test-isolation=none <file>`.\n",
+}
 LOOKUP_END = """
 Do not change any file. End your reply with one line of exactly this form: ANSWER: <the value>
 """

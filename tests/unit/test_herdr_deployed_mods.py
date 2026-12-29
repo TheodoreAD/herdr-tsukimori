@@ -64,9 +64,22 @@ def _app_check(mod: Path, output: Path) -> tuple[int, str]:
     pytest.fail(f"herdr-app check gave no answer in {ANSWER_SECONDS} s, {ATTEMPTS} times")
 
 
+def error_lines(said: str) -> list[str]:
+    """The lines of a check's output that count as errors.
+
+    On Linux with no desktop portal running, a passing check also prints a notice from `zbus`, its D-Bus
+    library, that names `org.freedesktop.DBus.Error.ServiceUnknown`. That says nothing about the mod."""
+    return [
+        line
+        for line in said.splitlines()
+        if "error" in line.lower()
+        and not ("zbus::proxy:" in line and "org.freedesktop.DBus.Error.ServiceUnknown:" in line)
+    ]
+
+
 @pytest.mark.parametrize("mod", herdr.own_mod_names())
 def test_a_deployed_own_mod_passes_herdr_apps_own_check(deployed: Path, tmp_path: Path, mod: str) -> None:
     code, said = _app_check(deployed / "mods" / mod, tmp_path)
 
     assert code == 0, said
-    assert "error" not in said.lower()
+    assert error_lines(said) == [], said

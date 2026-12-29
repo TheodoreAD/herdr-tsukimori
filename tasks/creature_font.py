@@ -9,12 +9,12 @@ and frame. `config/herdr-app/shared/creature.js` computes the same code points.
 `fontTools` is imported inside `build`, so importing `tasks` needs no dev dependency.
 """
 
-# fontTools ships no type stubs, so everything it returns is unknown to the checker.
-# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownVariableType=false
-# pyright: reportUnknownArgumentType=false, reportUnknownParameterType=false, reportMissingParameterType=false
-
 from io import BytesIO
 from itertools import cycle
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fontTools.fontBuilder import FontBuilder
 
 # Herdr loads a font file once, by its path, and new files at the next change of the look. So a changed
 # font takes the next number, here, in its file's name and in the two modules that draw with it, and
@@ -231,7 +231,7 @@ def names(family: str) -> dict[str, str]:
     return {"familyName": family, "styleName": "Regular", "psName": f"{family.replace(' ', '')}-Regular"}
 
 
-def set_colours(builder, stacks: dict[str, list[tuple[str, int]]]) -> None:
+def set_colours(builder: "FontBuilder", stacks: dict[str, list[tuple[str, int]]]) -> None:
     """Each letter's coloured layers, in both versions of the COLR table. On Linux Herdr draws a letter in
     colour only from version 1 (`has_glyph` in its vendor/gpui-pre-wgpu/src/colr.rs), and else as a plain
     silhouette. On Windows it asks for version 0 only (vendor/gpui-pre-windows/src/direct_write.rs)."""

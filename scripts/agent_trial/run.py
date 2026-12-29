@@ -10,8 +10,8 @@ folder under `--out`: the clone, the brief, everything the agent printed, its di
 What an agent does not tell is recorded as null, never estimated. No agent is given a flag that skips permission checks.
 """
 
+# pyrefly: ignore-errors[explicit-any]
 # Nearly everything read here is JSON of five programs, whose shape is theirs: `Any` is what it is.
-# pyright: reportAny=false, reportExplicitAny=false
 
 import argparse
 import json
@@ -299,7 +299,7 @@ def cursor_command(model: str, repo: Path, brief: str, _session: str) -> tuple[l
         app = HOME / "scoop" / "apps" / "cursor-cli" / "current"
     rules = ["Read(**)", "Write(**)", *(f"Shell({name})" for name in ("node", "python", "git", "rg"))]
     (repo / ".cursor").mkdir()
-    permissions = {"permissions": {"allow": rules, "deny": []}}
+    permissions = {"permissions": {"allow": rules, "deny": list[str]()}}
     (repo / ".cursor" / "cli.json").write_text(json.dumps(permissions), encoding="utf-8")
     with (repo / ".git" / "info" / "exclude").open("a", encoding="utf-8") as exclude:
         exclude.write(".cursor/cli.json\n")

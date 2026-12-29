@@ -67,14 +67,26 @@ def _app_check(mod: Path, output: Path) -> tuple[int, str]:
 def error_lines(said: str) -> list[str]:
     """The lines of a check's output that count as errors.
 
-    On Linux with no desktop portal running, a passing check also prints a notice from `zbus`, its D-Bus
-    library, that names `org.freedesktop.DBus.Error.ServiceUnknown`. That says nothing about the mod."""
+    On Linux a passing check also prints notices that say nothing about the mod: one from `zbus`, its D-Bus
+    library, where no desktop portal runs, and Mesa's where there is no graphics card to drive, as in WSL."""
     return [
         line
         for line in said.splitlines()
         if "error" in line.lower()
         and not ("zbus::proxy:" in line and "org.freedesktop.DBus.Error.ServiceUnknown:" in line)
+        and not line.startswith("MESA: error:")
     ]
+
+
+def test_notices_of_linux_are_no_errors_and_the_rest_are() -> None:
+    notices = (
+        "WARN  zbus::proxy: Failed: org.freedesktop.DBus.Error.ServiceUnknown: The name is not provided\n"
+        "libEGL warning: egl: failed to create dri2 screen\n"
+        "MESA: error: ZINK: failed to choose pdev\n"
+    )
+
+    assert error_lines(f"{notices}check passed: /mods/a") == []
+    assert error_lines(f"{notices}SyntaxError: unexpected token") == ["SyntaxError: unexpected token"]
 
 
 @pytest.mark.parametrize("mod", herdr.own_mod_names())

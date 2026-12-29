@@ -79,9 +79,10 @@ const done = (times, call, back) => [
 function command(item, times) {
   const argv = asList(item.command).map(pyStr);
   const program = (argv[0] ?? "").split(/[\\/]/u).at(-1) ?? "";
-  // A shell, its option and the script; anything else ran as it stands.
-  const inShell = argv.length === 3 && /^-/u.test(argv[1] ?? "");
-  const args = { command: inShell ? argv[2] : argv.join(" "), description: purpose(item.parsed_cmd) };
+  // A shell, its options and the script; anything else ran as it stands. PowerShell has `-NoProfile` before
+  // `-Command`, so the script is found by the option before it and not by how many words there are.
+  const inShell = argv.length >= 3 && /^-(?:l?c|command)$/iu.test(argv.at(-2) ?? "");
+  const args = { command: inShell ? argv.at(-1) : argv.join(" "), description: purpose(item.parsed_cmd) };
   const like = /^(pwsh|powershell)(\.exe)?$/iu.test(program) ? "PowerShell" : "Bash";
   const back = { text: text(item.aggregated_output), failed: item.status !== "completed" };
   return done(times, { id: pyStr(item.id), tool: "shell", like, args }, back);

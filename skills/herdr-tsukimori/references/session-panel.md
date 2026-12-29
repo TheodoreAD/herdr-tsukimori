@@ -126,7 +126,8 @@ missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 m
 
 - The cost is at Google's list prices for the Gemini API.
 - It does not say how large a model's context is, so the context has its tokens and no share.
-- Its subagents are not shown: no conversation with one was there to learn from.
+- A subagent's start is a row with what it was asked. What the subagent then does is not shown: it
+  is in a conversation of its own, which the panel does not read.
 
 A session nobody named is called by its first prompt.
 

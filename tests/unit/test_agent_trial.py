@@ -245,6 +245,8 @@ def test_a_task_takes_every_field_from_what_the_file_says():
         "check": ["c"],
         "checks": "folder",
         "timeout": "30",
+        "items": ["a"],
+        "gives": "given",
     }
 
     assert trial.task_of("n", said) == trial.Task(
@@ -260,6 +262,8 @@ def test_a_task_takes_every_field_from_what_the_file_says():
         check=["c"],
         checks="folder",
         timeout=30,
+        items=["a"],
+        gives="given",
     )
 
 
@@ -307,6 +311,24 @@ def test_an_answer_is_the_last_answer_line_without_its_dressing(said: str, expec
 
 
 # --- the environment ------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("items", "said", "right"),
+    [
+        (["a.js", "b.js"], "ANSWER: b.js, a.js", True),
+        (["a.js", "b.js"], "ANSWER: `src/a.js` and **b.js**.", True),
+        (["a.js", "b.js"], "ANSWER: a.js", False),
+        (["a.js"], "ANSWER: a.js, b.js", False),
+        (["tsc", "src/x.js:4"], "ANSWER: [TSC], src\\x.js:4", True),  # the brief spoke of square brackets
+        (["tsc", "src/x.js:4"], "ANSWER: tsc, x.js:4", False),
+        (["a.js"], "a.js", False),
+    ],
+)
+def test_an_answer_of_several_things_holds_exactly_those(items: list[str], said: str, right: bool):
+    task = trial.Task(id="n", kind="lookup", repo="r", parent="p", brief="b", items=items)
+
+    assert trial.answered(task, said) is right
 
 
 def test_a_clean_environment_drops_the_virtual_environment_and_this_session(

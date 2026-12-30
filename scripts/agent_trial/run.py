@@ -81,6 +81,8 @@ class Task:
     check: list[str] = field(default_factory=list)
     checks: str = ""  # a folder beside this file whose files the check needs, at their paths in the clone
     timeout: int = AGENT_TIMEOUT_S
+    items: list[str] = field(default_factory=list)  # a look-up's answer of several things, in any order
+    gives: str = ""  # a folder beside this file whose files the agent is given
 
 
 @dataclass
@@ -123,6 +125,8 @@ def task_of(name: str, said: Json) -> Task:
         check=many("check"),
         checks=one("checks"),
         timeout=int(said.get("timeout", AGENT_TIMEOUT_S)),
+        items=many("items"),
+        gives=one("gives"),
     )
 
 
@@ -196,6 +200,8 @@ def clone(task: Task, to: Path) -> None:
 
 def prepare(task: Task, repo: Path) -> None:
     clone(task, repo)
+    if task.gives:
+        shutil.copytree(HERE / task.gives, repo, dirs_exist_ok=True)
     if task.setup:
         code, out, err, _ = call(task.setup, repo, timeout=CHECK_TIMEOUT_S)
         if code != 0:
@@ -315,7 +321,7 @@ def cursor_command(model: str, repo: Path, brief: str, _session: str) -> tuple[l
     (repo / ".cursor" / "cli.json").write_text(json.dumps(permissions), encoding="utf-8")
     with (repo / ".git" / "info" / "exclude").open("a", encoding="utf-8") as exclude:
         exclude.write(".cursor/cli.json\n")
-    command = [str(app / "node.exe"), str(app / "index.js"), "-p", "--trust", "--model", model]
+    command = [str(app / "node.exe"), str(app / "index.js"), "-p", "--model", model]
     command += ["--output-format", "stream-json", brief]
     return command, None
 
@@ -518,16 +524,53 @@ def limit_of(name: str) -> Json | None:
 # --- one run, a batch, the table ------------------------------------------------------------------------------------
 
 
+def answered_items(items: list[str], answer: str) -> bool:
+    """Whether the last answer line holds exactly these. Where an item has no folder, a given path's name counts."""
+    found = re.findall(r"ANSWER:([^\n]*)", answer)
+    if not found:
+        return False
+    given = [part.strip(" `*.\"'[]").replace("\\", "/") for part in re.split(r",| and ", found[-1])]
+    bare = not any("/" in item for item in items)
+    said = {part.rsplit("/", 1)[-1] if bare else part for part in given if part}
+    return {part.lower() for part in said} == {item.lower() for item in items}
+
+
 def answered(task: Task, answer: str) -> bool:
+    if task.items:
+        return answered_items(task.items, answer)
     found = re.findall(r"ANSWER:\s*`?\**\s*([^\n`*]+)", answer)
     return bool(found) and re.sub(r"[,_ .]|minutes|tokens", "", found[-1].strip().lower()) == task.answer
 
 
-def one_run(name: str, task: Task, rep: int, out: Path, model: str | None = None, clones: Path | None = None) -> Json:
+def empty_trial_clone(folder: Path) -> None:
+    """Removes a folder that an earlier run cloned into, and refuses any other folder that holds something."""
+    if not folder.is_dir():
+        return
+    if any(folder.iterdir()) and not (folder / ".git" / "refs" / "heads" / "trial").is_file():
+        raise RuntimeError(f"{folder} holds something that is not a trial's clone")
+
+    def writable(remove: Callable[[str], object], path: str, _error: BaseException) -> None:
+        Path(path).chmod(0o700)  # git's objects are read-only, which Windows does not delete
+        remove(path)
+
+    shutil.rmtree(folder, onexc=writable)
+
+
+def one_run(
+    name: str,
+    task: Task,
+    rep: int,
+    out: Path,
+    model: str | None = None,
+    clones: Path | None = None,
+    at: Path | None = None,
+) -> Json:
     agent, run = AGENTS[name], out / f"{name}-{task.id}-{rep}"
-    repo = (clones or out) / run.name / "repo"
+    repo = at or (clones or out) / run.name / "repo"
     if run.exists():
         raise RuntimeError(f"{run} is already there: a run is never written over")
+    if at:
+        empty_trial_clone(at)
     prepare(task, repo)
     run.mkdir(parents=True, exist_ok=True)
     brief = PREAMBLE + EXTRA.get(name, "") + "\n" + task.brief + (LOOKUP_END if task.kind == "lookup" else CHANGE_END)
@@ -670,6 +713,9 @@ def main() -> int:
     parser.add_argument("action", choices=["check", "run", "batch", "table", "reread"])
     parser.add_argument("--out", type=Path, required=True, help="where the clones and the results go")
     parser.add_argument("--clones", type=Path, help="clone there, not under --out: an agent is told its path")
+    parser.add_argument(
+        "--at", type=Path, help="clone into this folder for one `run`, emptied first: one already trusted"
+    )
     parser.add_argument("--agent", action="append", choices=list(AGENTS))
     parser.add_argument("--task", action="append")
     parser.add_argument("--model", help="another model for one `run`")
@@ -679,7 +725,7 @@ def main() -> int:
     out: Path = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     clones: Path | None = args.clones.resolve() if args.clones else None
-    if args.action in ("run", "batch") and HOME.name in str(clones or out):
+    if args.action in ("run", "batch") and HOME.name in str(args.at or clones or out):
         print("note: the clones' path holds your user name, and each agent sends it on; see --clones", flush=True)
     known = tasks()
     chosen = [known[name] for name in args.task or known]
@@ -694,7 +740,7 @@ def main() -> int:
     else:
         for name in args.agent or []:
             for task in chosen:
-                print(line(one_run(name, task, args.rep, out, args.model, clones)), flush=True)
+                print(line(one_run(name, task, args.rep, out, args.model, clones, args.at)), flush=True)
     return 0
 
 

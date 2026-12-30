@@ -155,3 +155,83 @@ Replace `also` with `steps` and draw a pill for each step.
 
 The cached data of the panel changes shape, so see to its version.
 """
+
+# The third round, 2026-12-30: jobs of the size Haiku gets. A look-up with `items` is right when its answer holds
+# exactly those, in any order. `gives` is a folder beside this file that is copied into the clone before the agent
+# starts.
+
+[tasks.find-unshared]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+items = ["creature.js", "manifest.toml"]
+brief = """
+config/herdr-app/shared holds source files that are copied into the `shared` folder of each mod that uses them. Which
+files of config/herdr-app/shared have no copy in any mod's `shared` folder? Answer with their file names, separated by
+commas.
+"""
+
+[tasks.count-waits]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+answer = "7"
+brief = """
+How many constants whose name ends in _MS do the files in config/herdr-app/mods/herdr-sessions/flows export? Answer
+with a whole number.
+"""
+
+[tasks.callers-read]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+items = ["calls.js", "codex.js", "transcripts.js", "transcript-reader.js"]
+brief = """
+Which files under config/herdr-app/mods call the function `readAppended`? Leave out the files in `shared` folders.
+Answer with the file names, separated by commas.
+"""
+
+[tasks.log-pytest]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+gives = "gives/log-pytest"
+items = ["test_a_lease_is_given_back_after_a_crash", "src/leasing/store.py:88"]
+brief = """
+test-run.txt is the output of a test run. Which test failed, and at which file and line was the exception raised?
+Answer with two things separated by a comma: the test function's name, then file:line.
+"""
+
+[tasks.log-gate]
+kind = "lookup"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+gives = "gives/log-gate"
+items = ["tsc", "config/app/mods/panel/flows/limits.js:44"]
+brief = """
+gate.txt is the output of a quality gate that failed. Which step failed (the word in square brackets), and at which
+file and line is the fault? Answer with two things separated by a comma: the step, then file:line.
+"""
+
+[tasks.edit-gap]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+checks = "checks/edit-gap"
+check = ["uv", "run", "--no-project", "python", "check_edit_gap.py"]
+brief = """
+The pause between two launches when sessions are restored (LAUNCH_GAP_MS, in the herdr-sessions mod) is to be 3 seconds
+instead of 2. Change that one line, and add the test file tests/herdr_mods/herdr-sessions/restore-gap.test.js, with
+node:test, which asserts the new value.
+"""
+
+[tasks.edit-rename]
+kind = "change"
+repo = "herdr-tsukimori"
+parent = "4577e821263cd2a46f0ab83d96fc0de3b8fada55"
+checks = "checks/edit-rename"
+check = ["uv", "run", "--no-project", "python", "check_edit_rename.py"]
+brief = """
+In the herdr-sessions mod, rename the function `subagentOf` to `readSubagent` everywhere it is named, its tests
+included. Change nothing else.
+"""

@@ -45,4 +45,4 @@ packages = ["tasks"]
 default-groups = ["dev", "docs"]
 
 [tool.uv.sources]
-repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.20.0" }
+repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.21.0" }

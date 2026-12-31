@@ -14,6 +14,9 @@ the focused session stands and how much is left; what the session did is in the
   that wait for an answer, each session once; a click goes to the next one, round the list, in the
   order the sidebar shows. Nobody waiting, nothing is drawn. A question whose session has ended has
   nowhere to go and is not counted; the sidebar lists those.
+- **✉ 4** is how many questions wait on the decision page (plan-conveyor's desk, Crowley), over all
+  projects; a click opens the page. Nothing waiting, nothing is drawn. It needs the herdr-sessions
+  mod, and the click the clearing.
 - **Then the limits**, a program at a time, its logo first: Claude Code, Codex, Copilot and
   Antigravity, each where it has said something. For each limit there is an hourglass (a limit of
   hours) or a calendar (of days, a week or a month), a battery of what is left and the time until it

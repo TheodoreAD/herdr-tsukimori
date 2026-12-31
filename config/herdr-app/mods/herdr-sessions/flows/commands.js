@@ -7,6 +7,7 @@ import { inOrder } from "../core/questions.js";
 import { loadSettings, SETTINGS_FILE } from "../core/settings.js";
 import { createAgentSessions } from "./agent-sessions.js";
 import { createClosings } from "./closings.js";
+import { readDesk } from "./desk.js";
 import { readDrivers } from "./drivers.js";
 import { listSnapshots } from "./list.js";
 import { createModels } from "./models.js";
@@ -114,6 +115,8 @@ export function createCommands(host, settings) {
         drivers: await readDrivers(host, sessions),
       };
     },
+    /** @returns {ReturnType<typeof readDesk>} */
+    desk: () => readDesk(host),
     /** @returns {Promise<string[]>} */
     list: () => listSnapshots(host, settings),
   };

@@ -16,6 +16,7 @@
     "layout",
     "panels",
     "tsukimori-toolbar.arrangement",
+    "tsukimori.desk",
     "tsukimori.open-call"
   ],
   "clipboard": false,

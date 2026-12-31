@@ -1,0 +1,111 @@
+$ inv quality.precommit
+[ruff] ruff check --fix .
+All checks passed!
+[ruff] ruff format .
+212 files already formatted
+[dprint] dprint fmt
+Formatted 2 files.
+[biome] biome check --write .
+config/app/mods/panel/core/part1.js:3:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part2.js:6:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part3.js:9:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part4.js:12:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part5.js:15:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part6.js:18:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part7.js:21:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part8.js:24:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part9.js:27:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part10.js:30:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part11.js:33:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part12.js:36:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part13.js:39:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part14.js:42:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part15.js:45:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part16.js:48:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part17.js:51:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part18.js:54:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part19.js:57:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part20.js:60:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part21.js:63:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part22.js:66:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part23.js:69:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+config/app/mods/panel/core/part24.js:72:5 lint/style/useTemplate  FIXABLE  (info, not an error)
+Checked 143 files. Fixed 6 files. No errors.
+[tsc] tsc --checkJs -p tsconfig.strict.json
+config/app/mods/panel/flows/limits.js(44,31): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+Found 1 error in config/app/mods/panel/flows/limits.js:44
+[tsc] exit status 2
+[node] node --test (continuing to collect all results)
+ok 1 - an unreadable file is an error the panel shows, case 1
+ok 2 - an unreadable file is an error the panel shows, case 2
+ok 3 - an unreadable file is an error the panel shows, case 3
+ok 4 - an unreadable file is an error the panel shows, case 4
+ok 5 - an unreadable file is an error the panel shows, case 5
+ok 6 - an unreadable file is an error the panel shows, case 6
+ok 7 - an unreadable file is an error the panel shows, case 7
+ok 8 - an unreadable file is an error the panel shows, case 8
+ok 9 - an unreadable file is an error the panel shows, case 9
+ok 10 - an unreadable file is an error the panel shows, case 10
+ok 11 - an unreadable file is an error the panel shows, case 11
+    Error: ENOENT: no such file, open 'fixtures/missing-11.jsonl' (thrown by the test on purpose)
+ok 12 - an unreadable file is an error the panel shows, case 12
+ok 13 - an unreadable file is an error the panel shows, case 13
+ok 14 - an unreadable file is an error the panel shows, case 14
+ok 15 - an unreadable file is an error the panel shows, case 15
+ok 16 - an unreadable file is an error the panel shows, case 16
+ok 17 - an unreadable file is an error the panel shows, case 17
+ok 18 - an unreadable file is an error the panel shows, case 18
+ok 19 - an unreadable file is an error the panel shows, case 19
+ok 20 - an unreadable file is an error the panel shows, case 20
+ok 21 - an unreadable file is an error the panel shows, case 21
+ok 22 - an unreadable file is an error the panel shows, case 22
+    Error: ENOENT: no such file, open 'fixtures/missing-22.jsonl' (thrown by the test on purpose)
+ok 23 - an unreadable file is an error the panel shows, case 23
+ok 24 - an unreadable file is an error the panel shows, case 24
+ok 25 - an unreadable file is an error the panel shows, case 25
+ok 26 - an unreadable file is an error the panel shows, case 26
+ok 27 - an unreadable file is an error the panel shows, case 27
+ok 28 - an unreadable file is an error the panel shows, case 28
+ok 29 - an unreadable file is an error the panel shows, case 29
+ok 30 - an unreadable file is an error the panel shows, case 30
+ok 31 - an unreadable file is an error the panel shows, case 31
+ok 32 - an unreadable file is an error the panel shows, case 32
+ok 33 - an unreadable file is an error the panel shows, case 33
+    Error: ENOENT: no such file, open 'fixtures/missing-33.jsonl' (thrown by the test on purpose)
+ok 34 - an unreadable file is an error the panel shows, case 34
+ok 35 - an unreadable file is an error the panel shows, case 35
+ok 36 - an unreadable file is an error the panel shows, case 36
+ok 37 - an unreadable file is an error the panel shows, case 37
+ok 38 - an unreadable file is an error the panel shows, case 38
+ok 39 - an unreadable file is an error the panel shows, case 39
+ok 40 - an unreadable file is an error the panel shows, case 40
+ok 41 - an unreadable file is an error the panel shows, case 41
+ok 42 - an unreadable file is an error the panel shows, case 42
+ok 43 - an unreadable file is an error the panel shows, case 43
+ok 44 - an unreadable file is an error the panel shows, case 44
+    Error: ENOENT: no such file, open 'fixtures/missing-44.jsonl' (thrown by the test on purpose)
+ok 45 - an unreadable file is an error the panel shows, case 45
+ok 46 - an unreadable file is an error the panel shows, case 46
+ok 47 - an unreadable file is an error the panel shows, case 47
+ok 48 - an unreadable file is an error the panel shows, case 48
+ok 49 - an unreadable file is an error the panel shows, case 49
+ok 50 - an unreadable file is an error the panel shows, case 50
+ok 51 - an unreadable file is an error the panel shows, case 51
+ok 52 - an unreadable file is an error the panel shows, case 52
+ok 53 - an unreadable file is an error the panel shows, case 53
+ok 54 - an unreadable file is an error the panel shows, case 54
+ok 55 - an unreadable file is an error the panel shows, case 55
+    Error: ENOENT: no such file, open 'fixtures/missing-55.jsonl' (thrown by the test on purpose)
+ok 56 - an unreadable file is an error the panel shows, case 56
+ok 57 - an unreadable file is an error the panel shows, case 57
+ok 58 - an unreadable file is an error the panel shows, case 58
+ok 59 - an unreadable file is an error the panel shows, case 59
+# tests 59
+# pass 59
+# fail 0
+[pyrefly] pyrefly check
+ INFO 0 errors
+[pytest] pytest -q
+........................................................................ [100%]
+72 passed in 14.2s
+quality.precommit failed: 1 step

@@ -1,0 +1,67 @@
+$ pytest -q -rA tests/unit
+platform linux -- Python 3.12.4, pytest-8.3.2
+collected 126 items
+
+tests/unit/test_store.py::test_store_reads_an_empty_file PASSED [3%]
+tests/unit/test_store.py::test_store_keeps_the_order PASSED [10%]
+tests/unit/test_store.py::test_store_rejects_an_error_code PASSED [17%]
+tests/unit/test_store.py::test_store_writes_once PASSED [24%]
+WARNING  leasing.store:store.py:35 error budget for store is low, going on
+ERROR    leasing.store:store.py:45 could not reach the cache (expected in this test)
+tests/unit/test_lease.py::test_lease_reads_an_empty_file PASSED [3%]
+tests/unit/test_lease.py::test_lease_keeps_the_order PASSED [10%]
+tests/unit/test_lease.py::test_lease_rejects_an_error_code PASSED [17%]
+tests/unit/test_lease.py::test_lease_writes_once PASSED [24%]
+WARNING  leasing.lease:lease.py:35 error budget for lease is low, going on
+ERROR    leasing.lease:lease.py:45 could not reach the cache (expected in this test)
+tests/unit/test_queue.py::test_queue_reads_an_empty_file PASSED [3%]
+tests/unit/test_queue.py::test_queue_keeps_the_order PASSED [10%]
+tests/unit/test_queue.py::test_queue_rejects_an_error_code PASSED [17%]
+tests/unit/test_queue.py::test_queue_writes_once PASSED [24%]
+WARNING  leasing.queue:queue.py:35 error budget for queue is low, going on
+ERROR    leasing.queue:queue.py:45 could not reach the cache (expected in this test)
+tests/unit/test_clock.py::test_clock_reads_an_empty_file PASSED [3%]
+tests/unit/test_clock.py::test_clock_keeps_the_order PASSED [10%]
+tests/unit/test_clock.py::test_clock_rejects_an_error_code PASSED [17%]
+tests/unit/test_clock.py::test_clock_writes_once PASSED [24%]
+WARNING  leasing.clock:clock.py:35 error budget for clock is low, going on
+ERROR    leasing.clock:clock.py:45 could not reach the cache (expected in this test)
+tests/unit/test_config.py::test_config_reads_an_empty_file PASSED [3%]
+tests/unit/test_config.py::test_config_keeps_the_order PASSED [10%]
+tests/unit/test_config.py::test_config_rejects_an_error_code PASSED [17%]
+tests/unit/test_config.py::test_config_writes_once PASSED [24%]
+WARNING  leasing.config:config.py:36 error budget for config is low, going on
+ERROR    leasing.config:config.py:46 could not reach the cache (expected in this test)
+tests/unit/test_report.py::test_report_reads_an_empty_file PASSED [3%]
+tests/unit/test_report.py::test_report_keeps_the_order PASSED [10%]
+tests/unit/test_report.py::test_report_rejects_an_error_code PASSED [17%]
+tests/unit/test_report.py::test_report_writes_once PASSED [24%]
+WARNING  leasing.report:report.py:36 error budget for report is low, going on
+ERROR    leasing.report:report.py:46 could not reach the cache (expected in this test)
+tests/unit/test_lease.py::test_a_lease_is_given_back_after_a_crash FAILED [71%]
+tests/unit/test_report.py::test_a_report_of_nothing_is_empty PASSED [99%]
+
+=================================== FAILURES ===================================
+__________________ test_a_lease_is_given_back_after_a_crash ____________________
+
+    def test_a_lease_is_given_back_after_a_crash(tmp_path):
+        store = Store(tmp_path)
+        store.take('a')
+>       store.recover()
+
+tests/unit/test_lease.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/leasing/store.py:121: in recover
+    self._release(holder)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def _release(self, holder):
+>       del self.held[holder['name']]
+E       KeyError: 'a'
+
+src/leasing/store.py:88: KeyError
+----------------------------- Captured log call --------------------------------
+ERROR    leasing.clock:clock.py:45 could not reach the cache (expected in this test)
+=========================== short test summary info ============================
+FAILED tests/unit/test_lease.py::test_a_lease_is_given_back_after_a_crash - KeyError: 'a'
+======================== 1 failed, 125 passed in 9.41s =========================

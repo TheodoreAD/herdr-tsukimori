@@ -39,6 +39,7 @@
   "keys": [
     "tsukimori-sidebar.agent-order",
     "tsukimori.agent-models",
+    "tsukimori.desk",
     "tsukimori.open-call",
     "tsukimori.other-models",
     "tsukimori.questions"

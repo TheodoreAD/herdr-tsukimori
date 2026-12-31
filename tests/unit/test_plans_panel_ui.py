@@ -3,7 +3,6 @@
 Skipped where node is absent.
 """
 
-# pyright: reportAny=false, reportExplicitAny=false
 # pyrefly: ignore-errors[explicit-any]
 # Structural: the listing is JSON shaped like plans.py's.
 

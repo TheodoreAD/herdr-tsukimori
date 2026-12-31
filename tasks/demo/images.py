@@ -6,7 +6,6 @@ moving picture, `frames`, a list of `[path, seconds]`, stands in place of `sourc
 """
 
 # Pillow exists only in that run, so the checkers can't see it.
-# pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
 # pyrefly: ignore-errors[missing-import]
 
 import json

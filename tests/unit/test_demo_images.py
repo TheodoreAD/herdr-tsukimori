@@ -1,7 +1,5 @@
 """The cutting of the site's pictures. It needs Pillow, which this repository does not install."""
 
-# pyright: reportAny=false
-
 import importlib
 import json
 from pathlib import Path

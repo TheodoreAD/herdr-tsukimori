@@ -46,7 +46,11 @@ primary = "white"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark"
 
-[project.plugins.llmstxt]
+# What `llms.txt` lists: without sections it holds the title and one line.
+[project.plugins.llmstxt.sections]
+"Start" = ["index.md", "use-cases.md", "gallery.md", "for-agents.md"]
+"Guide" = ["guide/*.md"]
+"How it is built" = ["contributing/*.md"]
 
 [project.markdown_extensions]
 admonition = {}

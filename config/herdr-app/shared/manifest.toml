@@ -20,6 +20,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."copilot-sessions.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."desk-count.js"]
+mods = ["herdr-sessions", "session-panel", "tsukimori-clearing", "tsukimori-sidebar", "tsukimori-toolbar"]
+
 [modules."errors.js"]
 mods = ["herdr-sessions", "plans-panel", "session-panel"]
 

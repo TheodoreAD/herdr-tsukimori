@@ -6,7 +6,6 @@ Where Herdr is installed, every builder method the mods call is also checked aga
 app's type file, so a method Herdr doesn't have fails here rather than in the window.
 """
 
-# pyright: reportAny=false, reportExplicitAny=false
 # pyrefly: ignore-errors[explicit-any]
 # Structural: the records are JSON shaped like Claude Code's.
 

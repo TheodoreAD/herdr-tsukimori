@@ -57,6 +57,7 @@ export const cases = [
   { name: "a row is its tab's name", fn: "rowName", args: [agent("a1", { tab_name: "api", title: "✦ Doing" }), "label", "tab"], expect: "api" },
   { name: "or, by the setting, the terminal's live title", fn: "rowName", args: [agent("a1", { tab_name: "api", title: "✦ Doing" }), "label", "title"], expect: "Doing" },
   { name: "a title setting falls back to the tab when the title is empty", fn: "rowName", args: [agent("a1", { tab_name: "api", title: "" }), "label", "title"], expect: "api" },
+  { name: "a title that is only the shell's folder is not a name", fn: "rowName", args: [agent("a1", { tab_name: "api", title: "C:\\work\\api" }), "label", "title"], expect: "api" },
   { name: "and the tab falls back to the label", fn: "rowName", args: [agent("a1", { tab_name: "", title: "" }), "from the tab", "tab"], expect: "from the tab" },
 
   { name: "a sub-agent's raw word is used when it has no pane", fn: "kidStatus", args: [{ address: "t2", status: "working" }, []], expect: "working" },

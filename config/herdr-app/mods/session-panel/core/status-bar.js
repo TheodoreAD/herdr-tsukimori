@@ -101,6 +101,7 @@ export function withModel(standing, runsOn) {
  * @property {string} [context] the tokens as drawn
  * @property {string} [cache] the time left, as drawn
  * @property {string} [need] the whole of "3 need you"
+ * @property {string} [desk] how many questions wait on the decision page, as drawn
  * @property {string[][]} [limits] for each program, the time to each window's reset as drawn; the program whose
  *   limits matter most here comes first
  */
@@ -121,6 +122,7 @@ export const DROP_ORDER = /** @type {const} */ ([
   "model",
   "limits",
   "need",
+  "desk",
 ]);
 
 /** @typedef {Record<(typeof DROP_ORDER)[number], boolean>} Shown */
@@ -161,6 +163,7 @@ export function barWidth(c, shown) {
   if (shown.context && c.context !== undefined) pills.push(PILL + MARK + wide(c.context) + MARK);
   if (shown.cache && c.cache !== undefined) pills.push(PILL + MARK + wide(c.cache));
   if (shown.need && c.need !== undefined) pills.push(PILL + wide(c.need));
+  if (shown.desk && c.desk !== undefined) pills.push(PILL + wide(c.desk));
   if (shown.limits)
     for (const [at, windows] of (c.limits ?? []).entries()) {
       if (at > 0 && !shown.others) break;

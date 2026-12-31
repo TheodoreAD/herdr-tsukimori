@@ -3,10 +3,6 @@ promises the mod builds on (hooves that stand still, one letter for every frame,
 for it).
 """
 
-# fontTools ships no type stubs.
-# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownVariableType=false
-# pyright: reportUnknownArgumentType=false
-
 import json
 import re
 import zlib

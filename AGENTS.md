@@ -31,7 +31,7 @@ engine has and lacks, and how to probe the running app without leaving anything 
 ## The gate
 
 ```shell
-inv quality.precommit   # fix, then check: ruff, dprint, Biome, tsc --checkJs, basedpyright, every test
+inv quality.precommit   # fix, then check: ruff, dprint, Biome, tsc --checkJs, pyrefly, every test
 ```
 
 Run it before every commit, markdown included. **Never call `ruff`, `dprint`, `biome` or `tsc`

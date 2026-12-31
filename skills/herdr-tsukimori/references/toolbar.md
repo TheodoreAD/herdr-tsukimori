@@ -19,6 +19,9 @@ the bar and end at the window's edge, so a pointer thrown into the corner closes
 - **Commands**, beside the field, opens Herdr's command palette (`app.palette`), which finds
   commands only, and shows the keys bound to it. It is there while the field beside it has 300 px,
   enough to say all of what it finds.
+- **✉ Crowley**, before the panel buttons, opens the decision page and says how many questions wait
+  there, over all projects. It is there while the herdr-sessions mod runs on a computer with
+  plan-conveyor's desk, and the click needs the clearing.
 - **Panel buttons** show or hide their panel, and the one on show is selected: click it again to
   close the panel. **Hold a button and move** (400 ms and 12 px by default) to drag it: a line shows
   the gap it will land in, and the order is saved on release. A quicker press is a click. Drop it on

@@ -5,6 +5,7 @@
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { agents } from "herdr";
+import { SIZE } from "../shared/type-scale.js";
 import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { codeChip, languageTag, scriptView, toggle } from "./script.js";
 import { creatureFor, sprig } from "./sprigs.js";
@@ -107,7 +108,7 @@ export function timelineView(panel, t) {
         .gap(5)
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
-        .text_size(11.5)
+        .text_size(SIZE.small)
         .text_color(t.dim)
         .on_click((_e, cx) => panel.older(cx))
         .child(icon("unfold", t.dim, 11))
@@ -199,7 +200,7 @@ function delimiter(_panel, t, turn, older, running) {
     .flex_wrap()
     .items_center()
     .font_family(monoFont())
-    .text_size(10.5)
+    .text_size(SIZE.small)
     .text_color(valueColor(t))
     .child(spentCreature(turn))
     .when(turn.start != null, (el) =>
@@ -349,7 +350,7 @@ function replied(panel, t, turn) {
       v_flex()
         .flex_1()
         .min_w(0)
-        .text_size(12.5)
+        .text_size(SIZE.body)
         .children(said)
         .children(earlier(panel, t, turn)),
     );
@@ -548,7 +549,7 @@ const branch = (t, children) => v_flex().ml(9).pl(7).border_l(1).border_color(t.
  * @param {string | number} text
  */
 const badge = (t, text) =>
-  div().flex_none().px(5).rounded(7).bg(t.raised).text_size(10.5).text_color(t.muted).child(String(text));
+  div().flex_none().px(5).rounded(7).bg(t.raised).text_size(SIZE.small).text_color(t.muted).child(String(text));
 
 /**
  * @param {string} key
@@ -584,7 +585,7 @@ function earlier(panel, t, turn) {
           .border_l(1)
           .border_color(t.border)
           .text_color(t.muted)
-          .child(div().text_size(10.5).text_color(t.dim).child(clock(reply.at)))
+          .child(div().text_size(SIZE.small).text_color(t.dim).child(clock(reply.at)))
           .child(markdown(`said-${turn.id}-${i}-text`, reply.text)),
       );
     });
@@ -598,7 +599,7 @@ function earlier(panel, t, turn) {
  * @param {Turn} turn
  */
 function tree(panel, t, turn) {
-  const body = v_flex().px(8).pt(2).pb(6).text_size(12).min_w(0);
+  const body = v_flex().px(8).pt(2).pb(6).text_size(SIZE.body).min_w(0);
   for (const section of SECTIONS) {
     let calls = turn.calls.filter((c) => section.kinds.includes(c.kind));
     // A file that was changed has its row from the turn's file list; only failed edits need one here.
@@ -679,7 +680,7 @@ function ellipsis(t, key, mark, label, onClick) {
     .rounded(5)
     .cursor_pointer()
     .hover((s) => s.bg(t.hover))
-    .text_size(11)
+    .text_size(SIZE.small)
     .text_color(t.dim)
     .on_click((_e, cx) => onClick(cx))
     .child(mark)
@@ -875,7 +876,7 @@ function pathChip(t, path) {
     .border_color(tint(color, "55") ?? t.border)
     .bg(tint(color, "24") ?? t.raised)
     .font_family(monoFont())
-    .text_size(10.5)
+    .text_size(SIZE.small)
     .child(path.length > PATH_CHARS ? `…${path.slice(1 - PATH_CHARS)}` : path);
 }
 
@@ -964,7 +965,7 @@ function pillsOf({ steps }, chars) {
 function stepPill(t, { words, main, when }, color) {
   const [program, ...verbs] = words.split(" ");
   const chip = h_flex().flex_none().items_center().gap(5).px(4).rounded(4).bg(t.raised).font_family(codeFont());
-  chip.text_size(10.5);
+  chip.text_size(SIZE.small);
   if (when) chip.child(div().text_color(t.dim).child(when));
   chip.child(
     div()
@@ -996,7 +997,7 @@ function gistPills(t, id, { steps }, pills, color) {
     .gap(3)
     .children(pills.map((pill) => stepPill(t, pill, color)));
   const more = steps.length - pills.length;
-  if (more > 0) row.child(div().text_color(t.dim).text_size(10.5).child(`+${more}`));
+  if (more > 0) row.child(div().text_color(t.dim).text_size(SIZE.small).child(`+${more}`));
   if (steps.length > 1) {
     const named = steps.slice(0, ALSO_NAMED).map((step) => step.does);
     row.tooltip(`Runs ${named.join(", ")}${steps.length > ALSO_NAMED ? ", …" : ""}`);
@@ -1089,7 +1090,7 @@ function codeBlock(t, key, text, color, buttons = []) {
     .border_1()
     .border_color(t.border)
     .font_family(codeFont())
-    .text_size(11)
+    .text_size(SIZE.small)
     .text_color(color)
     .child(text)
     .when(buttons.length > 0, (el) => el.child(h_flex().absolute().top(4).right(4).children(buttons)));
@@ -1160,7 +1161,7 @@ function detail(panel, t, call) {
     box.child(
       div()
         .text_color(t.dim)
-        .text_size(11)
+        .text_size(SIZE.small)
         .child(d.done ? "No output" : "Still running"),
     );
   if (lines.length > INLINE_LINES) {
@@ -1190,7 +1191,7 @@ function subagent(panel, t, call) {
   const found = panel.details.get(call.id);
   const d = found?.data;
   const box = v_flex().gap(4).pl(16).pt(2).pb(6).min_w(0);
-  const facts = h_flex().flex_wrap().gap(10).text_size(11);
+  const facts = h_flex().flex_wrap().gap(10).text_size(SIZE.small);
   if (a.type)
     facts.child(stat(`a-type-${call.id}`, "agent", a.type, "Kind of subagent", t.muted, kindColor(t, "agent")));
   if (a.seconds != null)
@@ -1233,7 +1234,8 @@ function subagent(panel, t, call) {
     ]),
   );
   if (a.calls.length) {
-    if (a.earlier) box.child(div().text_color(t.dim).text_size(11).child(`${a.earlier} earlier calls not shown`));
+    if (a.earlier)
+      box.child(div().text_color(t.dim).text_size(SIZE.small).child(`${a.earlier} earlier calls not shown`));
     box.child(
       branch(
         t,
@@ -1245,7 +1247,7 @@ function subagent(panel, t, call) {
     return box.child(
       div()
         .text_color(t.dim)
-        .text_size(11)
+        .text_size(SIZE.small)
         .child(call.done ? "No report" : "Still working"),
     );
   return box.child(
@@ -1261,7 +1263,7 @@ function subagent(panel, t, call) {
         h_flex()
           .gap(4)
           .items_center()
-          .text_size(10)
+          .text_size(SIZE.small)
           .text_color(t.dim)
           .child(icon("reply", t.dim, 11))
           .child("report")
@@ -1307,7 +1309,7 @@ function diff(panel, t, call) {
     .border_1()
     .border_color(t.border)
     .font_family(codeFont())
-    .text_size(11);
+    .text_size(SIZE.small);
   for (const [i, [sign, text]] of shown.entries()) {
     const color = sign === "+" ? t.ansi2 : sign === "-" ? t.ansi1 : t.dim;
     const back = sign === "+" || sign === "-" ? tint(color, "18") : null;

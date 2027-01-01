@@ -4,6 +4,7 @@
 import { Editor, EditorState, h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
+import { SIZE } from "../shared/type-scale.js";
 import { answer, codeFont, errorText, icon, iconButton, KIND_ICON, kindColor, panel } from "./ui.js";
 
 /** @typedef {{ program?: string, session: string, call: string, title?: string, overlay: string }} CallProps */
@@ -56,7 +57,7 @@ export function openCallWindow(given, cx) {
         readonly: true,
         value: win.text,
         font_family: codeFont(),
-        font_size: 12.5,
+        font_size: SIZE.body,
         syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4 },
       });
       win.state.set_soft_wrap(true);
@@ -100,7 +101,7 @@ export function callWindowView(win, t) {
     );
   }
   head.child(iconButton("window-close", "cross", "Close", t, () => closeOverlay(win.props.overlay)));
-  const root = v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(13).child(head);
+  const root = v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(SIZE.body).child(head);
   if (!win.state) return root.child(div().p(16).text_color(t.dim).child(win.message));
   return root.child(v_flex().flex_1().min_h(0).child(Editor.new(win.state).flex_1().min_h(0)));
 }

@@ -23,6 +23,7 @@ import { nextWaiting, waitingAgents } from "../core/need-you.js";
 import { fitBar, withModel } from "../core/status-bar.js";
 import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "../shared/polling.js";
+import { SIZE } from "../shared/type-scale.js";
 import { monoFont } from "./glyphs.js";
 import { cachePill, contextPill, gitPill, limitWindow, modelPill, pill, timeLeft, toolchainsPill } from "./pills.js";
 import { errorText, panel, whole } from "./ui.js";
@@ -305,7 +306,7 @@ export class StatusBar {
       .border_t(1)
       .border_color(t.border)
       .font_family(monoFont())
-      .text_size(11)
+      .text_size(SIZE.small)
       .text_color(t.foreground)
       .on_size_change((size, cx) => {
         const width = size.width / Number(settings().zoom || 1);

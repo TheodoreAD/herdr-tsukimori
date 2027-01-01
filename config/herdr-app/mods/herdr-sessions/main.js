@@ -35,6 +35,7 @@ import { withOthers } from "./core/models.js";
 import { createCommands, readSettings } from "./flows/commands.js";
 import { createHost } from "./host.js";
 import { DESK_KEY } from "./shared/desk-count.js";
+import { SIZE } from "./shared/type-scale.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
@@ -350,7 +351,7 @@ export default class HerdrSessions extends View {
       .bg(t.chrome)
       .border_t(1)
       .border_color(t.border)
-      .text_size(11.8)
+      .text_size(SIZE.body)
       .text_color(this.failed ? t.blocked : t.dim)
       .cursor_pointer()
       .on_click(() => run("herdr-sessions.restore"))
@@ -387,7 +388,7 @@ export default class HerdrSessions extends View {
     const buttons = h_flex()
       .justify_end()
       .gap(8)
-      .text_size(12)
+      .text_size(SIZE.body)
       .child(button("no", p.restorable ? "Cancel" : "Close", t.raised, t.foreground, () => closeOverlay(p.overlay)));
     if (p.restorable) buttons.child(button("yes", "Restore", t.solid, t.solid_foreground, () => this.confirm()));
     return v_flex()
@@ -405,10 +406,10 @@ export default class HerdrSessions extends View {
       .gap(12)
       .rounded(8)
       .bg(t.popover)
-      .text_size(13)
+      .text_size(SIZE.body)
       .child(
         div()
-          .text_size(15)
+          .text_size(SIZE.title)
           .font_semibold()
           .text_color(t.foreground)
           .child(p.title ?? "Sessions"),
@@ -419,7 +420,7 @@ export default class HerdrSessions extends View {
           .flex_1()
           .min_h(0)
           .overflow_y_scrollbar()
-          .text_size(12)
+          .text_size(SIZE.body)
           .text_color(t.muted)
           .children(
             (p.text ?? "")

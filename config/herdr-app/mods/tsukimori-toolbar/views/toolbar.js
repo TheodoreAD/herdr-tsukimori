@@ -24,6 +24,7 @@ import { createPanelMemory } from "../flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../flows/settings-file.js";
 import { toolbarModel } from "../flows/toolbar-model.js";
 import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
+import { SIZE } from "../shared/type-scale.js";
 import { BUTTON_HEIGHT, boundsOf, dropLine, GAP, icon, squareButton, TEXT, windowButton } from "./ui.js";
 
 /** @import { Context, AsyncContext, Element } from "gpui-kit" */
@@ -352,7 +353,7 @@ export class ToolbarView {
           div()
             .id("search-shortcut")
             .flex_none()
-            .text_size(11)
+            .text_size(SIZE.small)
             .child(model.shortcut ?? ""),
         ),
       );
@@ -375,7 +376,7 @@ export class ToolbarView {
       .justify_between()
       .rounded(7)
       .bg(t.hover)
-      .text_size(11)
+      .text_size(SIZE.small)
       .text_color(t.dim)
       .cursor_pointer()
       .tooltip("Run a command")
@@ -425,7 +426,9 @@ export class ToolbarView {
       })
       .child("✉ Crowley")
       .when(waiting > 0, (el) =>
-        el.child(div().px(6).rounded(8).bg(t.blocked).text_color(t.chrome).text_size(11).child(String(waiting))),
+        el.child(
+          div().px(6).rounded(8).bg(t.blocked).text_color(t.chrome).text_size(SIZE.small).child(String(waiting)),
+        ),
       );
   }
 

@@ -2,6 +2,7 @@
 // core/meadow.js says who stands where; this draws them.
 
 import { div } from "gpui-kit";
+import { SIZE } from "../shared/type-scale.js";
 import { spirit } from "./creature.js";
 
 /** @import { arrange, Place, Session, Sign } from "../core/meadow.js" */
@@ -41,7 +42,7 @@ function name({ paint, look }, id, { x, y, width, text, bold = false, alarm = fa
         .rounded(4)
         .bg(alarm ? look.alarm : look.paper)
         .opacity(faint ? 0.72 : 0.94)
-        .text_size(bold ? 12 : 11)
+        .text_size(bold ? SIZE.body : SIZE.small)
         .font_weight(bold ? 700 : 400)
         .line_height(`${LINE}px`)
         .text_color(alarm ? look.paper : faint ? look.dim : look.text)
@@ -81,7 +82,7 @@ export function helpers({ paint, look, needing }, { session, x, y }) {
       .tooltip(`${helper.name}, a subagent of ${session.name}`),
   );
   if (more === 0) return drawn;
-  const rest = div().text_size(11).line_height(`${LINE}px`).text_color(look.text).child(`+${more}`);
+  const rest = div().text_size(SIZE.small).line_height(`${LINE}px`).text_color(look.text).child(`+${more}`);
   return [
     ...drawn,
     paint

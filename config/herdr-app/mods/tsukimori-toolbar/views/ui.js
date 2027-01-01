@@ -5,12 +5,13 @@
 import { div, svg } from "gpui-kit";
 import { iconPath } from "../core/buttons.js";
 import { METRICS } from "../core/overflow.js";
+import { SIZE } from "../shared/type-scale.js";
 
 /** @import { Element } from "gpui-kit" */
 /** @import { Theme } from "../flows/host-type.js" */
 /** @import { Bounds } from "../core/drag.js" */
 
-export const TEXT = { button: 12, menu: 12.8 };
+export const TEXT = { button: SIZE.body, menu: SIZE.body };
 /** The height of a toolbar button, and of the square controls beside it. */
 export const BUTTON_HEIGHT = 26;
 /** The height of a row of the ⋮ menu. */

@@ -35,6 +35,7 @@ import {
 import { hasView } from "./core/layout-tree.js";
 import { OPEN_CALL_KEY, openCallOf } from "./shared/open-call.js";
 import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./shared/polling.js";
+import { SIZE } from "./shared/type-scale.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { StatusBar } from "./views/status-bar.js";
 import { timelineView } from "./views/timeline.js";
@@ -504,7 +505,7 @@ export default class SessionPanel extends View {
       .size_full()
       .min_h(0)
       .bg(t.surface)
-      .text_size(13)
+      .text_size(SIZE.body)
       .text_color(t.foreground)
       .child(timelineView(this, t));
   }

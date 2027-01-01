@@ -143,7 +143,6 @@ function header(panel, t, d) {
           .min_w(0)
           .truncate()
           .font_medium()
-          .text_color(valueColor(t))
           .child(d.title ?? "Session without a name"),
       )
       // The timeline stays where it is while the session is read again; only this mark says so.
@@ -269,8 +268,6 @@ function turnBlock(panel, t, turn, index, status) {
     .border_1()
     .border_color(running ? t.working : t.border)
     .bg(t.background)
-    // The words of a card are a step fainter than the theme's text: at full strength they glare.
-    .text_color(valueColor(t))
     .overflow_hidden()
     .child(head);
   // Prompt and reply read as one exchange; the line under them opens what was done.

@@ -7,6 +7,7 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { SIZE } from "../shared/type-scale.js";
 import { fact, monoFont } from "./glyphs.js";
 import { cachePill, contextPill, gitPill, group, limitWindow, modelPill, pill, toolchainsPill } from "./pills.js";
 import { duration, figure, fresh, kindColor, price, timeColor, tint, total, valueColor, whole } from "./ui.js";
@@ -162,7 +163,7 @@ export function headerRows(t, d, { standingShown = true } = {}) {
     .border_b(1)
     .border_color(t.border)
     .font_family(monoFont())
-    .text_size(10.5)
+    .text_size(SIZE.small)
     .child(work)
     .when(standingShown, (el) => el.child(standing(t, f)));
 }

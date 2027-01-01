@@ -3,6 +3,7 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { SIZE } from "../shared/type-scale.js";
 import { monoFont } from "./glyphs.js";
 import { codeFont, tint } from "./ui.js";
 
@@ -70,7 +71,7 @@ export function languageTag(t, lang) {
     .border_color(tint(color, "80") ?? color)
     .bg(tint(color, "22") ?? t.raised)
     .font_family(codeFont())
-    .text_size(10)
+    .text_size(SIZE.small)
     .font_semibold()
     .text_color(color)
     .child(known.tag);
@@ -133,7 +134,7 @@ export const codeChip = (t, pieces) =>
     .border_color(t.border)
     .bg(t.raised)
     .font_family(monoFont())
-    .text_size(10.5)
+    .text_size(SIZE.small)
     .children(patternPieces(t, pieces));
 
 // The words of a step, wrapping between words like the text they are.
@@ -254,7 +255,7 @@ export const toggle = (t, key, label, onClick) =>
   div()
     .id(key)
     .cursor_pointer()
-    .text_size(10.5)
+    .text_size(SIZE.small)
     .text_color(t.dim)
     .hover((s) => s.text_color(t.foreground))
     .on_click((_e, cx) => onClick(cx))
@@ -283,7 +284,7 @@ function body(panel, t, key, block) {
     h_flex()
       .gap(5)
       .items_center()
-      .text_size(10)
+      .text_size(SIZE.small)
       .text_color(t.dim)
       .when(!!known, (el) => el.child(languageTag(t, block.lang)))
       .child(prose ? "commit message" : known ? `${known.name} script` : "text"),
@@ -299,7 +300,10 @@ function body(panel, t, key, block) {
   // Past what the service sends, only a window has it.
   if (open && block.cut > 0)
     box.child(
-      div().text_size(10.5).text_color(t.dim).child(`${block.cut} lines past these: copy the command for all of it`),
+      div()
+        .text_size(SIZE.small)
+        .text_color(t.dim)
+        .child(`${block.cut} lines past these: copy the command for all of it`),
     );
   return box;
 }
@@ -326,7 +330,7 @@ export function scriptView(panel, t, key, lines, buttons) {
     .border_1()
     .border_color(t.border)
     .font_family(codeFont())
-    .text_size(11);
+    .text_size(SIZE.small);
   const rest = `${key}-rest`;
   const all = panel.isOpen(rest, false);
   lines.slice(0, all ? lines.length : INLINE_STEPS).forEach((line, i) => {

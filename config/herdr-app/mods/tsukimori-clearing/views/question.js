@@ -2,6 +2,7 @@
 
 import { div } from "gpui-kit";
 import { ago } from "../core/queue.js";
+import { SIZE } from "../shared/type-scale.js";
 
 /** @import { Entry } from "../core/queue.js" */
 /** @import { Element } from "./draw.js" */
@@ -43,24 +44,24 @@ export function questionPaper({ entry, place, now, room, look, buttons }) {
       line()
         .flex()
         .gap(8)
-        .text_size(11)
+        .text_size(SIZE.small)
         .text_color(look.pencil)
         .child(div().flex_1().min_w(0).truncate().child(who))
         .child(div().flex_none().child(place)),
     )
-    .child(line().text_size(14).font_weight(700).child(short(title)))
+    .child(line().text_size(SIZE.title).font_weight(700).child(short(title)))
     .when(text !== null, (el) =>
       el.child(
         line()
-          .text_size(12)
+          .text_size(SIZE.body)
           .child(short(text ?? "")),
       ),
     )
-    .when(dialog, (el) => el.child(line().text_size(11).text_color(look.pencil).child(DIALOG)))
+    .when(dialog, (el) => el.child(line().text_size(SIZE.small).text_color(look.pencil).child(DIALOG)))
     .when(blocks !== null && !dialog, (el) =>
       el.child(
         line()
-          .text_size(11)
+          .text_size(SIZE.small)
           .text_color(look.pencil)
           .child(`Holds up: ${short(blocks ?? "")}`),
       ),
@@ -82,7 +83,7 @@ export function questionPaper({ entry, place, now, room, look, buttons }) {
               .border_1()
               .border_color(look.pencil)
               .cursor_pointer()
-              .text_size(12)
+              .text_size(SIZE.body)
               .hover((s) => s.bg(look.press))
               .on_click((_event, cx) => {
                 act();

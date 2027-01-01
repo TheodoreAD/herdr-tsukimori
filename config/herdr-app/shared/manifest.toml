@@ -71,6 +71,16 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."text.js"]
 mods = ["herdr-sessions", "plans-panel", "session-panel"]
 
+[modules."type-scale.js"]
+mods = [
+  "herdr-sessions",
+  "plans-panel",
+  "session-panel",
+  "tsukimori-clearing",
+  "tsukimori-sidebar",
+  "tsukimori-toolbar",
+]
+
 [modules."waiting.js"]
 mods = ["session-panel", "tsukimori-clearing", "tsukimori-sidebar"]
 

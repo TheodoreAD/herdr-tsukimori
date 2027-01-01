@@ -10,6 +10,7 @@ import { entries, following, putOffIds, withPutOff } from "../core/queue.js";
 import { decisions, listen, openDecisions, stagCalled } from "../flows/commands.js";
 import { isSeen, MODE_KEY, toggle } from "../flows/toggle.js";
 import { DESK_KEY, deskTotal } from "../shared/desk-count.js";
+import { SIZE } from "../shared/type-scale.js";
 import { clearing } from "./clearing.js";
 import { brush, fitPixel, HIGH, WIDE } from "./draw.js";
 import { festival } from "./festival.js";
@@ -434,7 +435,7 @@ export class SceneView {
           .border_color(look.line)
           .bg(look.panel)
           .opacity(0.94)
-          .text_size(12)
+          .text_size(SIZE.body)
           .child(this.button("mode-clearing", "Clearing", "Your sessions, as they are now", !festive, show("clearing")))
           .child(
             this.button("mode-festival", "Festival", "All sixteen creatures under the moon", festive, show("festival")),

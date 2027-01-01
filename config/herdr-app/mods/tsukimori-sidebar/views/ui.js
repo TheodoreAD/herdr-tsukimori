@@ -4,13 +4,14 @@
 
 import { h_flex } from "gpui-base";
 import { div, image, svg } from "gpui-kit";
+import { SIZE } from "../shared/type-scale.js";
 import { creature } from "./creature.js";
 
 /** @import { Element } from "gpui-kit" */
 /** @import { TabIcon } from "../core/lists.js" */
 /** @import { Theme } from "../flows/host-type.js" */
 
-export const TEXT = { body: 12.5, label: 11.5, caption: 10.5 };
+export const TEXT = { body: SIZE.body, label: SIZE.small, caption: SIZE.small };
 /** The height of every row of a list, so the tree lines of a column of rows meet. */
 export const ROW_HEIGHT = 26;
 /** The width of one column of tree line. */

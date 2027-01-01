@@ -6,6 +6,7 @@ import { NOT_KNOWN } from "../core/meadow.js";
 import { heapOf, lines, swarm, troop } from "../core/places.js";
 import { ago } from "../core/queue.js";
 import { PLACES } from "../core/spots.js";
+import { SIZE } from "../shared/type-scale.js";
 import { closesIt, told } from "./clearing.js";
 import { spirit } from "./creature.js";
 
@@ -68,7 +69,7 @@ function sign({ paint, go }, { id, name, x, y, more }) {
     .bg(WOOD.board)
     .border_t(px(1))
     .border_color(WOOD.lit)
-    .text_size(13)
+    .text_size(SIZE.body)
     .font_weight(700)
     .text_color(WOOD.text)
     .whitespace_nowrap()
@@ -123,7 +124,7 @@ function tag({ paint, look, now, toured, close }, { session, x, y }) {
     .px(4)
     .rounded(5)
     .bg(`${look.paper}${safe ? "d9" : "80"}`)
-    .text_size(10)
+    .text_size(SIZE.small)
     .line_height(`${LINE}px`)
     .text_color(safe ? look.close : look.dim)
     .whitespace_nowrap()
@@ -166,7 +167,7 @@ function helpers({ paint, look }, { session, x }, foot) {
     .px(3)
     .rounded(4)
     .bg(`${look.paper}ad`)
-    .text_size(10)
+    .text_size(SIZE.small)
     .line_height(`${LINE}px`)
     .text_color(look.text)
     .child(`+${rest}`);
@@ -195,7 +196,7 @@ function member(scene, { session, x, y }) {
     .py(1)
     .rounded(5)
     .bg(alarm ? look.alarm : `${look.paper}${status === "idle" ? "80" : "ad"}`)
-    .text_size(11)
+    .text_size(SIZE.small)
     .line_height(`${LINE}px`)
     .text_color(alarm ? look.paper : look.text)
     .whitespace_nowrap()

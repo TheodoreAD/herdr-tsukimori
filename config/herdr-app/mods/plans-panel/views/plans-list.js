@@ -4,6 +4,7 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { SIZE } from "../shared/type-scale.js";
 
 /** @import { Element } from "gpui-kit" */
 /** @import { FinishedPlan, Plan, Plans, Theme } from "./types.js" */
@@ -46,7 +47,13 @@ function countsLine(counts) {
  * @returns {Element}
  */
 export function plansList(panel, t) {
-  const root = v_flex().id("plans-panel").size_full().min_h(0).bg(t.surface).text_size(13).text_color(t.foreground);
+  const root = v_flex()
+    .id("plans-panel")
+    .size_full()
+    .min_h(0)
+    .bg(t.surface)
+    .text_size(SIZE.body)
+    .text_color(t.foreground);
   if (!panel.plans) return root.child(div().p(16).text_color(t.dim).child(panel.message));
   const { counts, plans, finished = [] } = panel.plans;
   const header = h_flex()
@@ -56,7 +63,7 @@ export function plansList(panel, t) {
     .items_center()
     .border_b(1)
     .border_color(t.border)
-    .text_size(11.5)
+    .text_size(SIZE.small)
     .text_color(t.dim)
     .child(
       div()
@@ -73,7 +80,9 @@ export function plansList(panel, t) {
     .overflow_y_scrollbar()
     .children(plans.map((plan) => planRow(panel, t, plan)));
   if (finished.length) {
-    list.child(div().px(14).pt(14).pb(4).text_size(11.5).font_semibold().text_color(t.dim).child("Recently finished"));
+    list.child(
+      div().px(14).pt(14).pb(4).text_size(SIZE.small).font_semibold().text_color(t.dim).child("Recently finished"),
+    );
     for (const plan of finished) list.child(finishedRow(t, plan));
   }
   return root.child(header).child(list);
@@ -94,7 +103,9 @@ function finishedRow(t, plan) {
     .border_b(1)
     .border_color(t.border)
     .child(div().h(18).truncate().text_color(t.muted).child(plan.title))
-    .child(div().text_size(11.5).text_color(t.dim).child([plan.status, plan.finished].filter(Boolean).join(" · ")));
+    .child(
+      div().text_size(SIZE.small).text_color(t.dim).child([plan.status, plan.finished].filter(Boolean).join(" · ")),
+    );
 }
 
 /**
@@ -151,7 +162,7 @@ function planRow(panel, t, plan) {
           .items_center()
           .child(
             div()
-              .text_size(17)
+              .text_size(SIZE.title)
               .text_color(t.muted)
               .child(open ? "▾" : "▸"),
           ),
@@ -171,7 +182,7 @@ function planRow(panel, t, plan) {
         .min_w(0)
         .gap(3)
         .child(div().h(18).truncate().text_color(t.foreground).child(plan.title))
-        .child(div().text_size(11.5).text_color(t.dim).child(facts.join(" · "))),
+        .child(div().text_size(SIZE.small).text_color(t.dim).child(facts.join(" · "))),
     );
   const start = div()
     .id(`start-${plan.file}`)
@@ -180,7 +191,7 @@ function planRow(panel, t, plan) {
     .rounded(5)
     .border_1()
     .border_color(t.border)
-    .text_size(11)
+    .text_size(SIZE.small)
     .text_color(t.muted)
     .cursor_pointer()
     .hover((s) => s.bg(t.raised))
@@ -202,7 +213,7 @@ function planRow(panel, t, plan) {
       .pl(30)
       .pr(14)
       .pb(10)
-      .text_size(12)
+      .text_size(SIZE.body)
       .text_color(t.muted)
       .children(
         questions.map((question, i) =>

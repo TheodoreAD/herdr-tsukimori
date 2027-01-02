@@ -25,6 +25,7 @@ import {
   KIND_ICON,
   kindColor,
   money,
+  pillFill,
   price,
   stat,
   timeColor,
@@ -546,7 +547,7 @@ const branch = (t, children) => v_flex().ml(9).pl(7).border_l(1).border_color(t.
  * @param {string | number} text
  */
 const badge = (t, text) =>
-  div().flex_none().px(5).rounded(7).bg(t.raised).text_size(SIZE.small).text_color(t.muted).child(String(text));
+  div().flex_none().px(5).rounded(7).bg(pillFill(t)).text_size(SIZE.small).text_color(t.muted).child(String(text));
 
 /**
  * @param {string} key
@@ -961,7 +962,7 @@ function pillsOf({ steps }, chars) {
  */
 function stepPill(t, { words, main, when }, color) {
   const [program, ...verbs] = words.split(" ");
-  const chip = h_flex().flex_none().items_center().gap(5).px(4).rounded(4).bg(t.raised).font_family(codeFont());
+  const chip = h_flex().flex_none().items_center().gap(5).px(4).rounded(4).bg(pillFill(t)).font_family(codeFont());
   chip.text_size(SIZE.small);
   if (when) chip.child(div().text_color(t.dim).child(when));
   chip.child(

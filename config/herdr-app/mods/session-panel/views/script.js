@@ -5,7 +5,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { SIZE } from "../shared/type-scale.js";
 import { monoFont } from "./glyphs.js";
-import { codeFont, tint } from "./ui.js";
+import { codeFont, pillFill, tint } from "./ui.js";
 
 const INLINE_STEPS = 24; // steps and blocks shown until the rest is asked for
 const INLINE_ROWS = 6; // and rows of one block
@@ -132,7 +132,7 @@ export const codeChip = (t, pieces) =>
     .rounded(4)
     .border_1()
     .border_color(t.border)
-    .bg(t.raised)
+    .bg(pillFill(t))
     .font_family(monoFont())
     .text_size(SIZE.small)
     .children(patternPieces(t, pieces));

@@ -48,6 +48,11 @@ Code that two mods need is written once in `config/herdr-app/shared/` and **copi
   under the home folder and makes the folders that are missing; `mkdir` and `unlink` are refused.
   Node allows all of it, so no unit test notices.
 
+## Keys
+
+The mods and the layout bind none. One that does may not need F11 or F12, which some keyboards do
+not have.
+
 ## Python
 
 `tasks/` is for development only: the gate, the fonts and landscapes, the demo, the site. Nothing of

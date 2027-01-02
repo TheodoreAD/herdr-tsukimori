@@ -109,6 +109,11 @@ export const tint = (color, alpha) =>
     ? /** @type {import("herdr").HexColour} */ (color.slice(0, 7) + alpha)
     : null;
 
+// The ground of a pill: a wash of the text's colour, so that it stands out from whatever is under it, and is
+// lighter still on a marked row. A theme's `raised` is too close to its background to see on the dark ones.
+/** @param {import("./types.js").Theme} t */
+export const pillFill = (t) => tint(t.foreground, "30") ?? t.raised;
+
 // Each kind of tool call: its icon and its colour.
 /** @type {Record<import("./types.js").Kind, string>} The name of each kind's icon file. */
 export const KIND_ICON = {

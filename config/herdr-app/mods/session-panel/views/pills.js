@@ -6,7 +6,7 @@ import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { isShortWindow, windowWord } from "../core/limits.js";
 import { AFTER_GLYPH, battery, fact, glyph, pie } from "./glyphs.js";
-import { duration, figure, timeColor, valueColor, whole } from "./ui.js";
+import { duration, figure, pillFill, timeColor, valueColor, whole } from "./ui.js";
 
 /** @typedef {import("herdr").HexColour} Colour */
 /** @typedef {import("./types.js").Theme} Theme */
@@ -66,7 +66,7 @@ export const pill = (t, key) =>
     .line_height(1.45)
     .min_h(17)
     .rounded(4)
-    .bg(t.raised);
+    .bg(pillFill(t));
 /**
  * @param {Element} mark
  * @param {Colour} color
